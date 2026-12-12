@@ -273,7 +273,6 @@ function loadAsylum() {
   }).catch(() => { asyP = null; toast('Could not load the asylum support figures.'); });
   return asyP;
 }
-if (S.layers.asylum) loadAsylum();
 
 function sortAsy() { if (ASY.all) ASY.list = [...ASY.all].sort((a, b) => asyRate(b) - asyRate(a) || asyVal(b) - asyVal(a)); }
 function setAsyMode(m) {
@@ -297,7 +296,6 @@ function loadArchive() {
   }).catch(() => { archiveP = null; toast('Could not load the older geolocations.'); });
   return archiveP;
 }
-if (S.layers.archive) loadArchive();
 
 /* ---------- theatre switch ---------- */
 const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Home Office data', cam: [54.6, -3.2, 5.6]}};
@@ -538,6 +536,8 @@ function syncText() {
 
 /* ---------- boot ---------- */
 document.body.dataset.theatre = S.theatre; renderLayers(); syncText(); refresh(true);
+if (S.layers.archive) loadArchive();
+if (S.theatre === 'uk') loadAsylum();
 loadGoogle()
   .then(() => M.init())
   .then(() => { ready = true; setTheatre(S.theatre, S.theatre === 'uk'); setTimeout(() => $('#boot').classList.add('gone'), 300); })
