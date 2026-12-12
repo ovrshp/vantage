@@ -36,7 +36,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 
 /* ---------- state ---------- */
 const S = {
-  theatre: 'ua', basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
+  theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
@@ -156,8 +156,8 @@ const M = {
   },
   asyLayer(sel) {
     return new deck.GeoJsonLayer({id: 'asylum', data: ASY.fc, pickable: true, stroked: true, filled: true,
-      getFillColor: f => f.properties.id === sel ? [255, 255, 255, 120] : ASY.color(f.properties.rate), getLineColor: f => f.properties.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 70],
-      getLineWidth: f => f.properties.id === sel ? 2.5 : .6, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}});
+      getFillColor: f => f.properties.id === sel ? [255, 255, 255, 120] : ASY.color(asyRate(byId.get(f.properties.id))), getLineColor: f => f.properties.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 70],
+      getLineWidth: f => f.properties.id === sel ? 2.5 : .6, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: [sel, S.asyMode], getLineColor: sel, getLineWidth: sel}});
   },
   renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
   restyle() { this.draw(); },
@@ -209,10 +209,10 @@ function renderUK() {
   $('#feedTitle').textContent = 'Councils';
   if (!ASY.fc) { $('#feed').innerHTML = '<div class="empty">Loading Home Office figures…</div>'; setStats([['–', 'Supported'], ['–', 'Per 10k'], ['–', 'Councils']]); return; }
   const all = ASY.list, q = S.q, L = q ? all.filter(z => z.hay.includes(q)) : all;
-  const tot = all.reduce((s, z) => s + z.total, 0), pop = all.reduce((s, z) => s + z.pop, 0);
-  setStats([[tot, 'Supported'], [(tot / pop * 1e4).toFixed(1), 'Per 10k (UK)'], [all.length, 'Councils']]);
+  const H = S.asyMode === 'hotel', tot = all.reduce((s, z) => s + asyVal(z), 0), pop = all.reduce((s, z) => s + z.pop, 0);
+  setStats([[tot, H ? 'In hotels' : 'Supported'], [(tot / pop * 1e4).toFixed(1), 'Per 10k (UK)'], [H ? all.filter(z => z.hotel > 0).length : all.length, H ? 'Councils using hotels' : 'Councils']]);
   $('#feedCount').textContent = 'by rate per 10,000';
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map((z, i) => `<button class="item council${z.id === S.selected ? ' sel' : ''}" data-id="${z.id}"><span class="wd rank"><b>${all.indexOf(z) + 1}</b></span><span><span class="t">${esc(z.n)}</span><span class="m"><span class="c-asy">${z.rate.toFixed(1)} per 10k</span><span>·</span><span>${Math.round(z.total).toLocaleString()} supported</span></span><i class="cbar" style="width:${Math.min(100, z.rate / all[0].rate * 100)}%;background:rgb(${ASY.color(z.rate).slice(0, 3).join(',')})"></i></span></button>`).join('')
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map((z, i) => `<button class="item council${z.id === S.selected ? ' sel' : ''}" data-id="${z.id}"><span class="wd rank"><b>${all.indexOf(z) + 1}</b></span><span><span class="t">${esc(z.n)}</span><span class="m"><span class="c-asy">${asyRate(z).toFixed(1)} per 10k</span><span>·</span><span>${Math.round(asyVal(z)).toLocaleString()} ${H ? 'in hotels' : 'supported'}</span></span><i class="cbar" style="width:${Math.min(100, asyRate(z) / Math.max(.01, asyRate(all[0])) * 100)}%;background:rgb(${ASY.color(asyRate(z)).slice(0, 3).join(',')})"></i></span></button>`).join('')
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '') || '<div class="empty">No councils match.</div>';
 }
 
@@ -240,9 +240,14 @@ $('#feed').addEventListener('click', e => {
 });
 
 /* ---------- UK asylum support by council (Home Office, aggregate counts only) ---------- */
+const ASY_MODES = {
+  all: {lbl: 'All asylum support', legend: 'Supported asylum seekers per 10,000 residents', stops: [0, 5, 10, 20, 35, 60], val: z => z.total},
+  hotel: {lbl: 'Hotels (contingency)', legend: 'Asylum seekers in hotels and other contingency housing, per 10,000 residents', stops: [0, 1, 3, 6, 12, 25], val: z => z.hotel},
+};
+const asyVal = z => ASY_MODES[S.asyMode].val(z), asyRate = z => z.pop ? asyVal(z) / z.pop * 1e4 : 0;
 const ASY = {
   stops: [[0, [40, 52, 74]], [5, [44, 94, 122]], [10, [52, 140, 146]], [20, [140, 196, 110]], [35, [246, 206, 88]], [60, [255, 120, 70]]],
-  color(r) { const s = this.stops; let i = s.length - 1; while (i > 0 && r < s[i][0]) i--; const a = s[i], b = s[Math.min(i + 1, s.length - 1)];
+  color(r) { const k = ASY_MODES[S.asyMode].stops; const s = this.stops.map((p, i) => [k[i], p[1]]); let i = s.length - 1; while (i > 0 && r < s[i][0]) i--; const a = s[i], b = s[Math.min(i + 1, s.length - 1)];
     const t = b[0] === a[0] ? 0 : Math.min(1, (r - a[0]) / (b[0] - a[0])); return [...a[1].map((c, k) => Math.round(c + (b[1][k] - c) * t)), 175]; },
 };
 let asyP = null;
@@ -260,14 +265,25 @@ function loadAsylum() {
                 ['Other accommodation', KEY(v, /Other Accommodation/i)], ['Subsistence only', KEY(v, /Subsistence/i)]]};
       const c = a.g.type === 'Polygon' ? a.g.coordinates[0] : a.g.coordinates[0][0]; let sx = 0, sy = 0; for (const [x, y] of c) { sx += x; sy += y; }
       z.lng = sx / c.length; z.lat = sy / c.length; z.hay = (a.n + ' asylum').toLowerCase(); byId.set(id, z);
-      return {type: 'Feature', properties: {id, rate: z.rate}, geometry: a.g};
+      z.hotel = KEY(v, /Contingency/i);
+      return {type: 'Feature', properties: {id}, geometry: a.g};
     })};
-    ASY.list = ASY.fc.features.map(f => byId.get(f.properties.id)).sort((a, b) => b.rate - a.rate);
+    ASY.all = ASY.fc.features.map(f => byId.get(f.properties.id)); sortAsy();
     toast(''); $('#asyLegend').hidden = S.theatre !== 'uk'; refresh(); $('#asyAsAt').textContent = 'As at ' + A.as_at + ' · Home Office'; if (ready) M.draw();
   }).catch(() => { asyP = null; toast('Could not load the asylum support figures.'); });
   return asyP;
 }
 if (S.layers.asylum) loadAsylum();
+
+function sortAsy() { if (ASY.all) ASY.list = [...ASY.all].sort((a, b) => asyRate(b) - asyRate(a) || asyVal(b) - asyVal(a)); }
+function setAsyMode(m) {
+  S.asyMode = m; sortAsy();
+  const M_ = ASY_MODES[m];
+  $('#asyLegend .lt').textContent = M_.legend;
+  $('#asyLegend .ticks').innerHTML = M_.stops.map((s, i) => `<span>${s}${i === M_.stops.length - 1 ? '+' : ''}</span>`).join('');
+  renderLayers(); if (ready) M.draw(); refresh();
+  if (S.selected && byId.get(S.selected)?.kind === 'asylum') renderDetail(byId.get(S.selected));
+}
 
 /* ---------- older geolocations, loaded on demand ---------- */
 let archiveP = null;
@@ -328,7 +344,8 @@ function renderLayers() {
   if (S.theatre === 'uk') {
     $('#layerList').innerHTML = section('uk', 'Layers',
       row('asylum', 'Asylum support by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', 361, 'Home Office quarterly figures. Counts by council only, no addresses')
-      + `<div class="lnote">Supported asylum seekers per 10,000 residents, as at ${esc((ASY.meta || {}).as_at || 'the latest quarter')}. Click a council for the breakdown.</div>`);
+      + `<div class="seg asymode" id="asyMode">${Object.entries(ASY_MODES).map(([k, m]) => `<button data-m="${k}" class="${S.asyMode === k ? 'on' : ''}">${m.lbl}</button>`).join('')}</div>`
+      + `<div class="lnote">${esc(ASY_MODES[S.asyMode].legend)}, as at ${esc((ASY.meta || {}).as_at || 'the latest quarter')}. Click a council for the breakdown.</div>`);
     return;
   }
   const n = c => events.filter(e => e.cat === c).length, evIc = events[0] && events[0].ic;
@@ -360,6 +377,7 @@ function renderLayers() {
     + section('soon', 'Coming soon', `<button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#7dd3fc"></i></span><span class="lbl">Weather radar</span><span class="note">Soon</span></button>
         <button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Soon</span></button>`, false);
 }
+$('#layerList').addEventListener('click', e => { const b = e.target.closest('#asyMode button'); if (b && b.dataset.m !== S.asyMode) setAsyMode(b.dataset.m); });
 $('#layerList').addEventListener('toggle', e => { const d = e.target.closest('details.lsec'); if (d) { OPEN[d.dataset.sec] = d.open; try { localStorage.setItem('vantage.sections', JSON.stringify(OPEN)); } catch (_) {} } }, true);
 $('#layerList').addEventListener('click', e => {
   const b = e.target.closest('.lrow[data-k]'); if (!b) return;
@@ -401,10 +419,11 @@ function select(id, fly) {
   if (it) { it.classList.add('sel'); const f = $('#feed'), top = it.offsetTop - f.offsetTop; if (top < f.scrollTop || top + it.offsetHeight > f.scrollTop + f.clientHeight) f.scrollTo({top: top - 40, behavior: 'smooth'}); }
   renderDetail(x);
 }
-const RAMP = [[0, 0], [5, 8], [10, 17], [20, 33], [35, 58], [60, 100]];
+const RAMP_P = [0, 8, 17, 33, 58, 100];
 function markLegend(r) {
   const m = $('#asyMark'); if (!m) return;
   if (r === null || r === undefined) { m.hidden = true; return; }
+  const RAMP = ASY_MODES[S.asyMode].stops.map((s, i) => [s, RAMP_P[i]]);
   let p = 100; for (let i = 0; i < RAMP.length - 1; i++) { const [a, pa] = RAMP[i], [b, pb] = RAMP[i + 1]; if (r <= b) { p = pa + (pb - pa) * (r - a) / (b - a); break; } }
   m.hidden = false; m.style.left = p + '%'; m.querySelector('b').textContent = r.toFixed(1);
 }
@@ -430,8 +449,9 @@ function renderDetail(x) {
     x = {...x, l: lastLinks};
   } else if (x.kind === 'asylum') {
     tag = 'Asylum support';
-    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big">${Math.round(x.total).toLocaleString()}</div><div class="dwk">supported asylum seekers</div></div><div class="srow"><div class="big sm" style="color:rgb(${ASY.color(x.rate).slice(0, 3).join(',')})">${x.rate.toFixed(1)}</div><div class="dwk">per 10,000 residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length}</div></div></div>`;
-    markLegend(x.rate);
+    const H = S.asyMode === 'hotel', rr = asyRate(x);
+    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big">${Math.round(asyVal(x)).toLocaleString()}</div><div class="dwk">${H ? 'asylum seekers in hotels and contingency housing' : 'supported asylum seekers'}</div></div><div class="srow"><div class="big sm" style="color:rgb(${ASY.color(rr).slice(0, 3).join(',')})">${rr.toFixed(1)}</div><div class="dwk">per 10,000 residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length}${H ? ` · ${Math.round(x.total).toLocaleString()} supported in total` : ''}</div></div></div>`;
+    markLegend(rr);
     const mx = Math.max(1, ...x.parts.map(p => p[1]));
     body = '';
     x = {...x, _bars: `<div class="bars">${x.parts.map(([l, v]) => `<div class="bar"><span>${l}</span><b>${Math.round(v).toLocaleString()}</b><i style="width:${v / mx * 100}%"></i></div>`).join('')}</div>
@@ -476,7 +496,7 @@ $('#dClose').onclick = closeDetail; $('#dPrev').onclick = () => step(-1); $('#dN
 /* ---------- tooltip / toast ---------- */
 function showTip(x, ev) {
   if (!x || !ev) return;
-  const sub = x.kind === 'asylum' ? `${Math.round(x.total).toLocaleString()} supported · ${x.rate.toFixed(1)} per 10k` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
+  const sub = x.kind === 'asylum' ? `${Math.round(asyVal(x)).toLocaleString()} ${S.asyMode === 'hotel' ? 'in hotels' : 'supported'} · ${asyRate(x).toFixed(1)} per 10k` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
   const t = $('#tip');
   t.innerHTML = `${x.ic && x.kind !== 'event' ? `<img src="${iconUri(x.ic)}" alt="" style="height:28px;float:left;margin:0 9px 0 0">` : ''}${esc(x.n || ZONE_G[x.g]?.lbl || '')}<small>${esc(sub)}</small>`;
   t.style.left = Math.min(innerWidth - 300, ev.clientX + 14) + 'px';
