@@ -26,7 +26,7 @@ const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${Str
 const dayNum = iso => Math.round(Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10)) / DAY);
 const prepEv = e => ({...e, kind: 'event', dn: e.date ? dayNum(e.date) : null, hay: (e.n + ' ' + (e.d || '')).toLowerCase()});
 const events = [...D.events, ...(D.geos || [])].map(prepEv);
-const SRC = {main: {name: D.meta.title, url: D.meta.source}, uacm: {name: 'Ukraine Control Map (@UAControlMap)', url: 'https://uacontrolmap.com/map-viewer'}};
+const SRC = {main: {name: D.meta.title, url: D.meta.source}, uacm: {name: 'Ukraine Control Map (@UAControlMap)', url: 'https://www.google.com/maps/d/viewer?mid=1xPxgT8LtUjuspSOGHJc2VzA5O5jWMTE'}};
 const SIDE = {ru: 'On a Russian-held position', ua: 'On a Ukrainian-held position'};
 const units = D.units.map(u => ({...u, kind: 'unit', hay: u.n.toLowerCase()}));
 const places = D.infra.filter(i => !i.line).map(i => ({...i, kind: 'infra', hay: (i.n + ' ' + i.type).toLowerCase()}));
@@ -207,7 +207,7 @@ function renderFeed() {
   let h = '';
   for (let i = 0; i < n; i++) {
     const e = L[i], src = e.l[0] ? (SRC_NAME[domain(e.l[0])] || domain(e.l[0])) : '';
-    h += `<button class="item${e.id === S.selected ? ' sel' : ''}" data-id="${e.id}"><span class="when"><b>${e.date ? new Date(e.date + 'T12:00:00').getDate() : '–'}</b>${e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(e.n)}</span><span class="m"><span class="c-${e.cat}">${catLabel(e)}</span>${src ? `<span>·</span><span>${esc(src)}</span>` : ''}</span></span></button>`;
+    h += `<button class="item${e.id === S.selected ? ' sel' : ''}" data-id="${e.id}"><span class="wd"><b>${e.date ? new Date(e.date + 'T12:00:00').getDate() : '–'}</b>${e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(e.n)}</span><span class="m"><span class="c-${e.cat}">${catLabel(e)}</span>${src ? `<span>·</span><span>${esc(src)}</span>` : ''}</span></span></button>`;
   }
   if (L.length > n) h += `<button class="more" id="moreBtn">Show more</button>`;
   $('#feed').innerHTML = h;

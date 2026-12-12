@@ -15,7 +15,7 @@ from pathlib import Path
 
 MAP_ID = "1gzOhGdBcaGduxnL7XULkXNqS1BK1nz4"
 # Second source: "Ukraine Control Map v2" (@UAControlMap). Put its My Maps id here to auto-sync it.
-UACM_MAP_ID = ""
+UACM_MAP_ID = "1xPxgT8LtUjuspSOGHJc2VzA5O5jWMTE"
 KML_URL = f"https://www.google.com/maps/d/kml?mid={MAP_ID}"  # KMZ: includes the custom unit icons
 NS = {"k": "http://www.opengis.net/kml/2.2"}
 OUT = Path(__file__).resolve().parent.parent / "data"

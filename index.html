@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vantage — Russia–Ukraine monitor</title>
+<title>Vantage · Live conflict map</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230b0f14'/%3E%3Cpath d='M8.6 9.2 16 23.4 23.4 9.2' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='23.4' r='2.6' fill='%23ff5d4f'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#07090c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -16,10 +18,18 @@
 <!-- Top bar -->
 <header id="topbar">
   <div class="brand">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"/><ellipse cx="16" cy="16" rx="6" ry="13.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><path d="M2.5 16h27" stroke="currentColor" stroke-width="1.5" opacity=".35"/><circle cx="20.5" cy="11" r="3" fill="#ff5d4f"/></svg>
+    <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb0c2"/></linearGradient>
+      <radialGradient id="vr"><stop offset="0" stop-color="#ff7a6e"/><stop offset="1" stop-color="#ff3b2f"/></radialGradient></defs>
+      <circle cx="16" cy="16" r="13" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+      <path d="M3 16h3.5M25.5 16H29M16 3v3.5" stroke="rgba(255,255,255,.35)" stroke-width="1.2" stroke-linecap="round"/>
+      <g class="sweep"><path d="M16 16 L16 3 A13 13 0 0 1 27.3 9.5 Z" fill="url(#vr)" opacity=".16"/></g>
+      <path d="M8.6 9.2 16 23.4 23.4 9.2" fill="none" stroke="url(#vg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="23.4" r="2.3" fill="url(#vr)"/><circle cx="16" cy="23.4" r="4.4" fill="none" stroke="#ff5d4f" stroke-opacity=".45" stroke-width="1"/>
+    </svg></span>
     <div>
       <div class="name">Vantage</div>
-      <div class="sub">Russia–Ukraine war map</div>
+      <div class="sub"><span class="dotlive"></span>Live · Russia–Ukraine</div>
     </div>
   </div>
   <div class="seg small" id="basemapSeg" aria-label="Basemap">
@@ -89,8 +99,17 @@
 <div id="toast"></div>
 <div id="boot">
   <div class="bootin">
-    <svg class="mark big" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".35"/><ellipse cx="16" cy="16" rx="6" ry="13.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/><path d="M2.5 16h27" stroke="currentColor" stroke-width="1.2" opacity=".35"/><circle cx="20.5" cy="11" r="3" fill="#ff5d4f"/></svg>
-    <div id="bootMsg">Loading map</div>
+    <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="vg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb0c2"/></linearGradient>
+      <radialGradient id="vr2"><stop offset="0" stop-color="#ff7a6e"/><stop offset="1" stop-color="#ff3b2f"/></radialGradient></defs>
+      <circle cx="16" cy="16" r="13" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+      <path d="M3 16h3.5M25.5 16H29M16 3v3.5" stroke="rgba(255,255,255,.35)" stroke-width="1.2" stroke-linecap="round"/>
+      <g class="sweep"><path d="M16 16 L16 3 A13 13 0 0 1 27.3 9.5 Z" fill="url(#vr2)" opacity=".16"/></g>
+      <path d="M8.6 9.2 16 23.4 23.4 9.2" fill="none" stroke="url(#vg2)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="23.4" r="2.3" fill="url(#vr2)"/><circle cx="16" cy="23.4" r="4.4" fill="none" stroke="#ff5d4f" stroke-opacity=".45" stroke-width="1"/>
+    </svg></span>
+    <div class="bootword">Vantage</div>
+    <div id="bootMsg">Loading the front</div>
   </div>
 </div>
 
