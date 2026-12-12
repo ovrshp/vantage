@@ -37,7 +37,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
@@ -135,6 +135,7 @@ const M = {
       onHover: info => { if (info.object && info.layer && info.layer.id === 'sea-dots') { showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
+    fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
     this.zoom = 7;
     this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (oz >= 8.5) !== (z >= 8.5) || (oz >= 4.5) !== (z >= 4.5)) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
@@ -208,6 +209,14 @@ const M = {
         outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}));
       layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: 11, getColor: d => d.k === act ? [10, 12, 16, 255] : [255, 255, 255, 255],
         fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', updateTriggers: {getColor: act}}));
+    }
+    if (S.layers.borders && this.borders) {
+      const bl = [
+        new deck.PathLayer({id: 'borders-shadow', data: this.borders, getPath: d => d, getColor: [6, 8, 11, 150], getWidth: 3.4, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
+        new deck.PathLayer({id: 'borders', data: this.borders, getPath: d => d, getColor: [255, 255, 255, 215], getWidth: 1.3, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
+      ];
+      const at = layers.findIndex(l => l && /^(zones|asylum)$/.test(l.id));
+      layers.splice(at >= 0 ? at + 1 : 0, 0, ...bl);
     }
     this.overlay.setProps({layers: layers.filter(Boolean)});
   },
@@ -537,7 +546,7 @@ function section(id, title, inner, def = true) {
   return `<details class="lsec" data-sec="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="lbody">${inner}</div></details>`;
 }
 function overlays() {
-  return section('live', 'Live overlays', `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
+  return section('live', 'Map', row('borders', 'Country borders', '<span class="pinsw"><i class="lsw" style="background:#fff;box-shadow:0 0 0 1.5px #06080b"></i></span>', '', 'Crisp borders drawn over the map so they stay visible under zones and markers') + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
 }
 function renderLayers() {
   if (S.theatre === 'sea') {
@@ -596,7 +605,7 @@ $('#layerList').addEventListener('click', e => {
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
-  if (ready && (k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
+  if (ready && (k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 });
 
