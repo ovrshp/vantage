@@ -211,6 +211,19 @@ def afpost_items(names, pos, city, states):
     return out
 
 
+def article_meta(u):
+    """Cover image and short summary from the linked article (og tags)."""
+    try:
+        page = get(u, 25)
+    except Exception:
+        return "", ""
+    img = meta(page, "og:image") or meta(page, "twitter:image")
+    if img.startswith("//"): img = "https:" + img
+    desc = meta(page, "og:description") or meta(page, "description")
+    if len(desc) > 240: desc = desc[:237].rsplit(" ", 1)[0] + "…"
+    return (img if img.startswith("http") else ""), desc
+
+
 def resolve(u):
     try:
         r = urllib.request.urlopen(urllib.request.Request(u, headers=UA, method="HEAD"), timeout=15)
@@ -258,12 +271,17 @@ def main():
             continue
         key = "afpost:" + a["href"]
         if key in old:
+            if not old[key].get("img") and not old[key].get("_tried"):
+                old[key]["img"], d = article_meta(old[key]["url"]); old[key]["_tried"] = 1
+                if d and not old[key].get("d"): old[key]["d"] = d
+                new += 1
             continue
         places = locate(a["t"], names, pos, city, states)
         if not places:
             continue
         real = resolve(a["href"])
-        old[key] = {"url": real, "key": key, "src": "afpost", "t": a["t"], "d": "", "at": a["at"], "img": "", "places": places,
+        img, desc = article_meta(real)
+        old[key] = {"url": real, "key": key, "src": "afpost", "t": a["t"], "d": desc, "at": a["at"], "img": img, "places": places,
                     "score": a["score"], "seen": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
         new += 1
 

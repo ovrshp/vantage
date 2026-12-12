@@ -395,7 +395,7 @@ function loadNews() {
 }
 function newsFiltered(ignorePlace) {
   const r = dayRange(), q = S.q;
-  return (NEWS.items || []).filter(a => S.layers['n_' + (a.src || 'disclose')] !== false && (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => (p.k || p.iso) === S.newsPlace)));
+  return (NEWS.items || []).filter(a => (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => (p.k || p.iso) === S.newsPlace)));
 }
 function buildNewsPlaces() {
   const m = new Map();
@@ -413,9 +413,9 @@ function renderNews() {
   buildNewsPlaces(); if (ready) M.draw();
   const L = newsFiltered(), all = newsFiltered(true);
   setStats([[all.length, 'Articles'], [new Set(NEWS.places.map(p => p.iso)).size, 'Countries'], [all.filter(a => Date.now() - new Date(a.at || a.seen) < 864e5).length, 'Last 24h']]);
-  $('#feedCount').innerHTML = S.newsPlace ? '<button class="linkbtn" id="clearPlace">Show all</button>' : 'Disclose.tv';
+  $('#feedCount').innerHTML = S.newsPlace ? '<button class="linkbtn" id="clearPlace">Show all</button>' : '';
   if (!L.length) { $('#feed').innerHTML = `<div class="empty">${NEWS.err || !NEWS.items.length ? 'No headlines collected yet. The first batch arrives within 30 minutes.' : 'No headlines in this period.'}</div>`; return; }
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item news${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}">${a.img ? `<img class="thumb" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="thumb src-${a.src}">${a.src === 'afpost' ? 'AF' : 'DTV'}</span>`}<span><span class="t">${esc(a.t)}</span><span class="m"><span>${ago(a.at || a.seen)}</span><span>·</span><span>${a.src === 'afpost' ? 'AF Post' : 'Disclose.tv'}</span>${a.places.slice(0, 2).map(p => `<span>·</span><span class="c-news">${esc(p.name)}</span>`).join('')}</span></span></button>`).join('')
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item news${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}">${a.img ? `<img class="thumb" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="thumb"></span>'}<span><span class="t">${esc(a.t)}</span><span class="m"><span>${ago(a.at || a.seen)}</span>${a.places.slice(0, 2).map(p => `<span>·</span><span class="c-news">${esc(p.name)}</span>`).join('')}</span></span></button>`).join('')
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
 }
 $('#feed').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
@@ -503,7 +503,7 @@ function loadArchive() {
 }
 
 /* ---------- theatre switch ---------- */
-const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Home Office data', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news · Disclose.tv', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
+const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Home Office data', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
 function setTheatre(t, fly = true) {
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
   try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
@@ -556,10 +556,8 @@ function renderLayers() {
     return;
   }
   if (S.theatre === 'news') {
-    const nc = s => (NEWS.items || []).filter(a => a.src === s).length;
-    $('#layerList').innerHTML = section('news', 'Sources', row('n_disclose', 'Disclose.tv', '<span class="pinsw"><span class="thumb src-disclose mini">DTV</span></span>', nc('disclose'), 'War & Geopolitics, Europe and Military Secrets sections')
-      + row('n_afpost', 'AF Post', '<span class="pinsw"><span class="thumb src-afpost mini">AF</span></span>', nc('afpost'), 'Urgent items from AF Post\'s news feed only (conflict, attacks, major government action)')
-      + `<div class="lnote">Checked every 30 minutes and pinned to the place each story names. Dots are sized by the number of stories; click one to filter. Both outlets move fast and have their own slant (AF Post describes itself as "America First"), so check the original reporting before you rely on a story.</div>`) + overlays();
+    $('#layerList').innerHTML = section('news', 'About', ''
+      + `<div class="lnote">Checked every 30 minutes and pinned to the place each story names. Dots are sized by the number of stories; click one to filter. These outlets move fast and have their own slant, so check the original reporting before you rely on a story.</div>`) + overlays();
     return;
   }
   if (S.theatre === 'uk') {
@@ -711,7 +709,7 @@ function renderDetail(x) {
     title = x.t; body = x.d;
     const nimg = x.img;
     x = {...x, l: [], img: [], _bars: `${nimg ? `<img class="newsimg" src="${esc(nimg)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
-      <a class="cta" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="pi ${/(^|\.)x\.com|twitter\.com/.test(x.url) ? 'x' : 'link'}">${/(^|\.)x\.com|twitter\.com/.test(x.url) ? BRAND.x : BRAND.link}</span><span class="ct"><b>${x.src === 'afpost' ? 'Open the source · via AF Post' : 'Read on Disclose.tv'}</b><small>${esc(x.url.replace(/^https?:\/\//, ''))}</small></span>${ARROW}</a>
+      <a class="cta" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="pi ${/(^|\.)x\.com|twitter\.com/.test(x.url) ? 'x' : 'link'}">${/(^|\.)x\.com|twitter\.com/.test(x.url) ? BRAND.x : BRAND.link}</span><span class="ct"><b>Read the full story</b><small>${esc(x.url.replace(/^https?:\/\//, ''))}</small></span>${ARROW}</a>
       ${x.places.length ? `<div class="dsec">Places mentioned</div><div class="dlinks">${x.places.map(p => `<button class="chip" data-place="${esc(p.k || p.iso)}">${esc(p.name)}</button>`).join('')}</div>` : ''}`};
   } else if (x.kind === 'belt') {
     tag = 'Fortress belt';
