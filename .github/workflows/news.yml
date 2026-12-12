@@ -1,0 +1,28 @@
+name: News (Disclose.tv geopolitics)
+on:
+  push:
+    paths: ["tools/build_news.py", ".github/workflows/news.yml"]
+  schedule:
+    - cron: "7,37 * * * *"   # every 30 minutes
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: news, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install geonamescache
+      - name: Collect headlines
+        continue-on-error: true
+        run: python tools/build_news.py
+      - name: Commit if changed
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          for f in data/news.js data/news_debug.txt; do [ -f "$f" ] && git add "$f"; done
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "News $(date -u +%Y-%m-%dT%H:%MZ)" && git pull --rebase && git push; fi
