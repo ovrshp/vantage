@@ -99,12 +99,12 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.iso === S.newsPlace ? null : info.object.iso); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name, kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     this.zoom = 7;
-    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(); const ob = this.band(this.zoom), nb = this.band(z); this.zoom = z; if (ob !== nb || (this.zoom >= 8.5) !== (z >= 8.5)) this.draw(); $('#btn3d').hidden = z < 10.5; });
+    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (oz >= 8.5) !== (z >= 8.5) || (oz >= 4.5) !== (z >= 4.5)) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
@@ -156,8 +156,11 @@ const M = {
       const P = NEWS.places, act = S.newsPlace;
       layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 14 + Math.sqrt(d.n) * 7, getFillColor: [255, 93, 79, 40], stroked: false}));
       layers.push(new deck.ScatterplotLayer({id: 'news-dots', data: P, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 7 + Math.sqrt(d.n) * 3.2,
-        getFillColor: d => d.iso === act ? [255, 255, 255, 255] : [255, 93, 79, 235], stroked: true, getLineColor: [255, 255, 255, 230], getLineWidth: 1.5, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: act}}));
-      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: 11, getColor: d => d.iso === act ? [10, 12, 16, 255] : [255, 255, 255, 255],
+        getFillColor: d => d.k === act ? [255, 255, 255, 255] : d.lvl === 'country' ? [255, 93, 79, 150] : [255, 93, 79, 240], stroked: true, getLineColor: [255, 255, 255, 230], getLineWidth: 1.5, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: act}}));
+      if (this.zoom >= 4.5) layers.push(new deck.TextLayer({id: 'news-label', data: P.filter(p => p.lvl !== 'country'), getPosition: d => [d.lng, d.lat], getText: d => d.name,
+        getSize: 12, getColor: [255, 225, 220, 255], fontWeight: 600, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', getPixelOffset: d => [0, -(14 + Math.sqrt(d.n) * 3.2)],
+        outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}));
+      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: 11, getColor: d => d.k === act ? [10, 12, 16, 255] : [255, 255, 255, 255],
         fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', updateTriggers: {getColor: act}}));
     }
     this.overlay.setProps({layers: layers.filter(Boolean)});
@@ -241,24 +244,24 @@ function loadNews() {
 }
 function newsFiltered(ignorePlace) {
   const r = dayRange(), q = S.q;
-  return (NEWS.items || []).filter(a => (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => p.iso === S.newsPlace)));
+  return (NEWS.items || []).filter(a => (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => (p.k || p.iso) === S.newsPlace)));
 }
 function buildNewsPlaces() {
   const m = new Map();
-  for (const a of newsFiltered(true)) for (const p of a.places) { const e = m.get(p.iso) || {...p, n: 0}; e.n++; m.set(p.iso, e); }
+  for (const a of newsFiltered(true)) for (const p of a.places) { const k = p.k || p.iso; const e = m.get(k) || {...p, k, n: 0}; e.n++; m.set(k, e); }
   NEWS.places = [...m.values()].sort((a, b) => a.n - b.n);
 }
 function setNewsPlace(iso) {
   S.newsPlace = iso; S.feedLimit = 120; refresh();
-  if (iso) { const p = NEWS.places.find(x => x.iso === iso); toast(`Showing news about ${p ? p.name : iso}. Click again to clear.`); }
+  if (iso) { const p = NEWS.places.find(x => x.k === iso); toast(`Showing news about ${p ? p.name : iso}. Click again to clear.`); }
 }
 const ago = s => { if (!s) return ''; const m = Math.round((Date.now() - new Date(s)) / 6e4); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
 function renderNews() {
-  $('#feedTitle').textContent = S.newsPlace ? 'News · ' + ((NEWS.places || []).find(p => p.iso === S.newsPlace) || {}).name : 'Headlines';
+  $('#feedTitle').textContent = S.newsPlace ? 'News · ' + ((NEWS.places || []).find(p => p.k === S.newsPlace) || {}).name : 'Headlines';
   if (!NEWS.items) { $('#feed').innerHTML = '<div class="empty">Loading headlines…</div>'; setStats([['–', 'Articles'], ['–', 'Countries'], ['–', 'Last 24h']]); return; }
   buildNewsPlaces(); if (ready) M.draw();
   const L = newsFiltered(), all = newsFiltered(true);
-  setStats([[all.length, 'Articles'], [NEWS.places.length, 'Countries'], [all.filter(a => Date.now() - new Date(a.at || a.seen) < 864e5).length, 'Last 24h']]);
+  setStats([[all.length, 'Articles'], [new Set(NEWS.places.map(p => p.iso)).size, 'Countries'], [all.filter(a => Date.now() - new Date(a.at || a.seen) < 864e5).length, 'Last 24h']]);
   $('#feedCount').innerHTML = S.newsPlace ? '<button class="linkbtn" id="clearPlace">Show all</button>' : 'Disclose.tv';
   if (!L.length) { $('#feed').innerHTML = `<div class="empty">${NEWS.err || !NEWS.items.length ? 'No headlines collected yet. The first batch arrives within 30 minutes.' : 'No headlines in this period.'}</div>`; return; }
   $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item news${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}">${a.img ? `<img class="thumb" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="thumb"></span>'}<span><span class="t">${esc(a.t)}</span><span class="m"><span>${ago(a.at || a.seen)}</span>${a.places.slice(0, 2).map(p => `<span>·</span><span class="c-news">${esc(p.name)}</span>`).join('')}</span></span></button>`).join('')
@@ -518,7 +521,7 @@ function renderDetail(x) {
     const nimg = x.img;
     x = {...x, l: [], img: [], _bars: `${nimg ? `<img class="newsimg" src="${esc(nimg)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <a class="cta" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Read on Disclose.tv</b><small>${esc(x.url.replace(/^https?:\/\//, ''))}</small></span>${ARROW}</a>
-      ${x.places.length ? `<div class="dsec">Places mentioned</div><div class="dlinks">${x.places.map(p => `<button class="chip" data-place="${p.iso}">${esc(p.name)}</button>`).join('')}</div>` : ''}`};
+      ${x.places.length ? `<div class="dsec">Places mentioned</div><div class="dlinks">${x.places.map(p => `<button class="chip" data-place="${esc(p.k || p.iso)}">${esc(p.name)}</button>`).join('')}</div>` : ''}`};
   } else if (x.kind === 'belt') {
     tag = 'Fortress belt';
     hero = `<div class="dhero"><span class="beltbig"></span><div><div class="dmon">${esc(x.n)}</div><div class="dwk">Fortress belt city · key objective</div></div></div>`;
@@ -545,7 +548,7 @@ function renderDetail(x) {
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
       ${x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
-  document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.iso === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(4.5); } });
+  document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
   $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' ? 'visible' : 'hidden';

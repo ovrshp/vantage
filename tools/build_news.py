@@ -68,27 +68,76 @@ def build_gazetteer():
         if v: names.setdefault(k, v)
     for st in US_STATES + ["new york", "new jersey", "new mexico", "north carolina", "south carolina", "north dakota", "south dakota", "west virginia", "rhode island", "new hampshire"]:
         names.setdefault(st, "US")
-    big = {c["name"].lower(): c for c in cities.values() if int(c.get("population", 0)) >= 1_500_000 and len(c["name"]) > 4}
-    return names, pos, big
+    # cities: exact names (and common English spellings) -> best candidate per name
+    STOP = {"nice", "mobile", "reading", "split", "bath", "most", "male", "sale", "best", "deal", "ede", "eagle", "march", "about", "union", "victoria",
+            "florida", "georgia", "jordan", "chad", "trump", "media", "hope", "independence", "liberty", "president", "university", "university park",
+            "progreso", "colon", "concordia", "providence", "phoenix", "gary", "lincoln", "douglas", "orange", "marion", "salem", "aurora", "crawley"}
+    cnames = {c["name"].lower() for c in countries.values()} | {"united states", "russia", "britain", "england", "turkey", "palestine", "syria", "iran", "taiwan"}
+    city = {}
+    for c in cities.values():
+        pop = int(c.get("population", 0))
+        for nm in {c["name"]} | {a for a in c.get("alternatenames", []) if a.isascii() and " " not in a.strip() and a[:1].isupper() and len(a) > 4}:
+            k = nm.lower()
+            if len(k) < 4 or k in STOP or k in cnames: continue
+            prev = city.get(k)
+            if not prev or pop > int(prev.get("population", 0)):
+                city[k] = c
+    states = {}
+    for st in gc.get_us_states().values():
+        cands = [c for c in cities.values() if c["countrycode"] == "US" and c["admin1code"] == st["code"]]
+        if cands:
+            top = max(cands, key=lambda c: int(c["population"]))
+            states[st["name"].lower()] = (float(top["latitude"]), float(top["longitude"]), st["name"])
+    return names, pos, city, states
 
 
-def locate(text, names, pos, big):
+def locate(text, names, pos, city, states, body=""):
+    """Countries mentioned, plus the most specific city/region the story names (from headline, summary, then opening paragraphs)."""
     t = " " + re.sub(r"[^\w\s.'-]", " ", text.lower()) + " "
     hits = []
     mu = re.search(r"(?<![\w.])(US|U\.S\.|USA)(?![\w])", text)
     if mu and "US" in pos:
-        lat, lng, cname = pos["US"]; hits.append({"iso": "US", "name": cname, "lat": lat, "lng": lng, "_i": mu.start()})
+        lat, lng, cname = pos["US"]; hits.append({"iso": "US", "name": cname, "lat": lat, "lng": lng, "_i": mu.start(), "lvl": "country"})
     for name, iso in sorted(names.items(), key=lambda kv: -len(kv[0])):
         m = re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(name), t)
         if iso in pos and m and iso not in [h["iso"] for h in hits]:
-            lat, lng, cname = pos[iso]; hits.append({"iso": iso, "name": cname, "lat": lat, "lng": lng, "_i": m.start()})
-    if not hits:  # fall back to big cities
-        for name, c in big.items():
-            if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(name), t):
-                hits.append({"iso": c["countrycode"], "name": c["name"], "lat": float(c["latitude"]), "lng": float(c["longitude"])}); break
-    hits.sort(key=lambda h: h.get("_i", 0))  # title first, in reading order
-    for h in hits: h.pop("_i", None)
-    return hits[:3]
+            lat, lng, cname = pos[iso]; hits.append({"iso": iso, "name": cname, "lat": lat, "lng": lng, "_i": m.start(), "lvl": "country"})
+    hits.sort(key=lambda h: h["_i"])
+    isos = {h["iso"] for h in hits}
+    # specific places: capitalised words in the original text that are known cities / US states
+    specific = []
+    for src_i, src in enumerate([text, body[:2500]]):
+        for m in re.finditer(r"\b([A-Z][a-zà-ÿ'’-]+(?:[ -][A-Z][a-zà-ÿ'’-]+){0,2})\b", src):
+            for k in {m.group(1).lower(), m.group(1).split()[0].lower(), m.group(1).split()[-1].lower()}:
+                c = city.get(k)
+                if k in states and (not isos or "US" in isos):
+                    lat, lng, nm = states[k]; specific.append({"iso": "US", "name": nm, "lat": lat, "lng": lng, "lvl": "region", "_s": (src_i, m.start())}); break
+                if not c: continue
+                pop = int(c.get("population", 0))
+                # trust it if its country is already mentioned, or it is a sizeable city named in the headline/summary,
+                # or a "in/near/over <Place>" mention in the body
+                ctx = src[max(0, m.start() - 12):m.start()].lower()
+                if c["countrycode"] in isos or (src_i == 0 and pop >= 100_000) or (re.search(r"\b(in|near|over|outside|at|on|from|of)\s+$", ctx) and (pop >= 30_000 or c["countrycode"] in isos)):
+                    specific.append({"iso": c["countrycode"], "name": c["name"], "lat": float(c["latitude"]), "lng": float(c["longitude"]), "lvl": "city", "_s": (src_i, m.start())})
+                    break
+    out, seen = [], set()
+    for p in sorted(specific, key=lambda p: p["_s"]):
+        if p["name"] not in seen:
+            seen.add(p["name"]); out.append(p)
+    # keep countries that have no specific place of their own
+    for h in hits:
+        if not any(p["iso"] == h["iso"] for p in out):
+            out.append(h)
+    for p in out:
+        p.pop("_i", None); p.pop("_s", None)
+        p["k"] = p["iso"] + ":" + p["name"]
+    return out[:4]
+
+
+def body_text(page):
+    paras = re.findall(r"<p[^>]*>(.*?)</p>", page, re.S | re.I)
+    txt = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", p)) for p in paras)
+    return re.sub(r"\s+", " ", txt).strip()
 
 
 # ---------- collection ----------
@@ -134,10 +183,12 @@ def main():
                 old[a["url"]] = a
         except Exception:
             pass
-    names, pos, big = build_gazetteer()
+    names, pos, city, states = build_gazetteer()
+    links = article_links()
+    links += [u for u, a in old.items() if a.get("v") != 2 and u not in links]
     new = 0
-    for u in article_links():
-        if u in old:
+    for u in links:
+        if u in old and old[u].get("v") == 2:
             continue
         try:
             page = get(u)
@@ -151,9 +202,9 @@ def main():
         m = re.search(r'"datePublished"\s*:\s*"([^"]+)"', page)
         if not when and m: when = m.group(1)
         img = meta(page, "og:image")
-        places = locate(title + " " + desc, names, pos, big)
+        places = locate(title + " " + desc, names, pos, city, states, body_text(page))
         old[u] = {"url": u, "t": title, "d": desc, "at": when, "img": img, "places": places,
-                  "seen": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+                  "seen": (old.get(u) or {}).get("seen") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 2}
         new += 1
     cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
     items = sorted((a for a in old.values() if (a.get("at") or a["seen"])[:10] >= cutoff), key=lambda a: a.get("at") or a["seen"], reverse=True)
