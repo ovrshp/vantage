@@ -47,6 +47,10 @@
 
 <!-- Left panel -->
 <aside id="panel">
+  <div class="seg theatre" id="theatre" role="tablist" aria-label="Theatre">
+    <button data-t="ua" class="on"><span class="flag ua"></span>Russia–Ukraine</button>
+    <button data-t="uk"><span class="flag uk"></span>United Kingdom</button>
+  </div>
   <div class="search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
     <input id="q" type="search" placeholder="Search reports, places, units" autocomplete="off">
@@ -65,7 +69,7 @@
   </details>
 
   <div class="feedhead">
-    <span>Reports</span>
+    <span id="feedTitle">Reports</span>
     <span id="feedCount" class="muted"></span>
   </div>
   <div class="when" id="when" role="group" aria-label="Date range">
@@ -97,7 +101,7 @@
 </div>
 <div id="asyLegend" class="legendcard" hidden>
   <div class="lt">Supported asylum seekers per 10,000 residents</div>
-  <div class="ramp"></div><div class="ticks"><span>0</span><span>5</span><span>10</span><span>20</span><span>35</span><span>60+</span></div>
+  <div class="rampwrap"><div class="ramp"></div><div class="mark" id="asyMark" hidden><b></b><i></i></div></div><div class="ticks"><span>0</span><span>5</span><span>10</span><span>20</span><span>35</span><span>60+</span></div>
   <div class="la" id="asyAsAt"></div>
 </div>
 <div id="tip" role="tooltip"></div>

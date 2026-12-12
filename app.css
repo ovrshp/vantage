@@ -339,3 +339,40 @@ body.nopanel .legendcard{left:14px}
 .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(88,213,201,.35),rgba(88,213,201,.12));border-radius:12px}
 .tag.asylum{background:rgba(88,213,201,.14);color:#8ee8de}
 @media (max-width:900px){.legendcard{left:14px;right:14px;width:auto}}
+
+/* ===== v10: theatre switch, tidy layers, stat hero, legend marker ===== */
+.seg.theatre{margin:12px 12px 2px;height:46px;display:grid;grid-template-columns:1fr 1fr;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.06)!important;background:rgba(255,255,255,.05)!important;backdrop-filter:none!important}
+.seg.theatre button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;padding:0 8px;white-space:nowrap}
+.flag{width:16px;height:11px;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.flag.ua{background:linear-gradient(#2f6fd6 50%,#f5c400 50%)}
+.flag.uk{background:linear-gradient(90deg,transparent 42%,#c8102e 42% 58%,transparent 58%),linear-gradient(transparent 38%,#c8102e 38% 62%,transparent 62%),linear-gradient(90deg,transparent 36%,#fff 36% 64%,transparent 64%),linear-gradient(transparent 30%,#fff 30% 70%,transparent 70%),#012169}
+.search{margin-top:8px}
+.layers>summary{display:none}
+.layers{border:0;margin:6px 8px 0}
+.lsec{border-radius:14px;margin-bottom:4px;background:rgba(255,255,255,.03)}
+.lsec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:9px 12px;font-size:12.5px;font-weight:600;color:var(--ink);border-radius:14px}
+.lsec>summary::-webkit-details-marker{display:none}
+.lsec>summary::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);transform:rotate(45deg);transition:transform .2s;margin-right:3px}
+.lsec[open]>summary::after{transform:rotate(-135deg)}
+.lsec>summary:hover{background:rgba(255,255,255,.04)}
+.lbody{padding:0 4px 6px}
+.lnote{font-size:11.5px;color:var(--ink3);padding:4px 10px 6px;line-height:1.45}
+.lrow{padding:6px 8px}
+#layerList{max-height:44vh}
+body[data-theatre=uk] #when,body[data-theatre=uk] #custom{display:none!important}
+.dhero.stat{flex-direction:column;align-items:stretch;gap:6px}
+.dhero.stat .dmon{font-size:18px}
+.dhero.stat .srow{display:flex;align-items:baseline;gap:10px;min-width:0}
+.dhero.stat .big{font:600 40px/1.05 Geist,system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;flex:none}
+.dhero.stat .big.sm{font-size:26px}
+.dhero.stat .dwk{min-width:0}
+.rampwrap{position:relative;padding-top:22px}
+.legendcard .mark{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;transition:left .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.legendcard .mark b{font:600 11px "Geist Mono",monospace;color:#fff;background:rgba(10,12,16,.9);padding:2px 6px;border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.legendcard .mark i{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #fff;margin-top:1px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.item.council{grid-template-columns:34px minmax(0,1fr)}
+.item .wd.rank{width:34px;height:34px}
+.item .wd.rank b{font-size:13px}
+.item .m .c-asy{color:#8ee8de}
+.item .cbar{display:block;height:3px;border-radius:2px;margin-top:6px;opacity:.85}
+body[data-theatre=uk] .stats b{color:var(--ink)}body[data-theatre=uk] .stats #sStrike{color:#8ee8de}

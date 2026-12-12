@@ -36,10 +36,11 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 
 /* ---------- state ---------- */
 const S = {
-  basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
+  theatre: 'ua', basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false},
 };
-try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); } catch (_) {}
+try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
+S.layers.asylum = S.theatre === 'uk';
 if (innerWidth < 900) document.body.classList.add('nopanel');
 
 function dayRange() {
@@ -54,6 +55,7 @@ function dayRange() {
   }
 }
 function filtered() {
+  if (S.theatre === 'uk') return {ev: [], un: [], pl: []};
   const L = S.layers, q = S.q, r = dayRange();
   return {
     ev: events.filter(e => L[e.cat] && (e.src !== 'uacm' || L.geo) && (!e.arch || L.archive) && (!q || e.hay.includes(q)) && (!r || (e.dn !== null && e.dn >= r[0] && e.dn <= r[1]))),
@@ -124,14 +126,12 @@ const M = {
     if (!this.overlay) return;
     const b = this.band(this.zoom), sel = S.selected, L = S.layers;
     const sizeOf = d => { const base = d.kind === 'event' || d.type === 'Site' ? [18, 24, 28, 32, 34][b] : d.kind === 'unit' ? (d.id >= 1e7 ? [14, 14, 18, 24, 30][b] : [14, 22, 28, 34, 40][b]) : [12, 18, 22, 26, 30][b]; return d.id === sel ? base * 1.45 : base; };
-    const layers = [
+    const UA = S.theatre === 'ua';
+    const layers = UA ? [
       new deck.PolygonLayer({id: 'zones', data: zones.filter(z => L['z_' + z.g]), getPolygon: d => d.c, pickable: true,
         getFillColor: d => hex(d.col, Math.round((d.id === sel ? Math.min(.75, d.a + .25) : d.a) * 255)),
         getLineColor: d => d.id === sel ? [255, 255, 255, 255] : hex(d.col), getLineWidth: d => d.id === sel ? 3 : 1.2, lineWidthUnits: 'pixels',
         updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}}),
-      L.asylum && ASY.fc && new deck.GeoJsonLayer({id: 'asylum', data: ASY.fc, pickable: true, stroked: true, filled: true,
-        getFillColor: f => f.properties.id === sel ? [255, 255, 255, 120] : ASY.color(f.properties.rate), getLineColor: f => f.properties.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 70],
-        getLineWidth: f => f.properties.id === sel ? 2.5 : .6, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}}),
       L.lines && new deck.PathLayer({id: 'infra-lines', data: lines, getPath: d => d.line, getColor: d => hex(d.col), getWidth: d => +d.w || 1.2, widthUnits: 'pixels'}),
       L.forts && this.forts && this.zoom >= 8.5 && new deck.PathLayer({id: 'forts', data: this.forts, getPath: d => d.p, getColor: d => d.c, getWidth: d => d.w, widthUnits: 'pixels', capRounded: true, jointRounded: true}),
       L.belt && new deck.PathLayer({id: 'belt-line', data: [{p: BELT.map(c => [c.lng, c.lat])}], getPath: d => d.p, getColor: [...GOLD, 200], getWidth: 2, widthUnits: 'pixels',
@@ -153,13 +153,19 @@ const M = {
         getPosition: d => [d.lng, d.lat],
         getIcon: d => { const s = (D.meta.icons || {})[d.ic] || [64, 64]; return {id: 'i' + d.ic, url: iconUri(d.ic), width: s[0], height: s[1], anchorY: d.kind === 'event' || d.type === 'Site' ? s[1] : s[1] / 2}; },
         getSize: sizeOf, updateTriggers: {getSize: [b, sel]}}),
-    ].filter(Boolean);
-    this.overlay.setProps({layers});
+    ] : [];
+    if (!UA && ASY.fc && S.layers.asylum) layers.push(this.asyLayer(sel));
+    this.overlay.setProps({layers: layers.filter(Boolean)});
+  },
+  asyLayer(sel) {
+    return new deck.GeoJsonLayer({id: 'asylum', data: ASY.fc, pickable: true, stroked: true, filled: true,
+      getFillColor: f => f.properties.id === sel ? [255, 255, 255, 120] : ASY.color(f.properties.rate), getLineColor: f => f.properties.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 70],
+      getLineWidth: f => f.properties.id === sel ? 2.5 : .6, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}});
   },
   renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
   restyle() { this.draw(); },
   render(f) { this.setPoints(f); },
-  flyTo(x) { this.map.panTo({lat: x.lat, lng: x.lng}); if (this.map.getZoom() < 10) setTimeout(() => this.map.setZoom(11), 300); },
+  flyTo(x) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   setBasemap(b) { this.map.setMapTypeId(b === 'sat' ? 'hybrid' : 'roadmap'); },
 };
 
@@ -192,10 +198,25 @@ function refresh(now) {
   const f = filtered();
   S.list = [...f.ev].sort((a, b) => (b.dn ?? -1) - (a.dn ?? -1) || b.id - a.id);
   if (ready) M.render(f);
-  $('#sTotal').textContent = f.ev.length.toLocaleString();
-  $('#sStrike').textContent = f.ev.filter(e => e.cat === 'strike').length.toLocaleString();
-  $('#sGround').textContent = f.ev.filter(e => e.cat === 'ground').length.toLocaleString();
+  if (S.theatre === 'uk') { renderUK(); return; }
+  setStats([[f.ev.length, 'Reports'], [f.ev.filter(e => e.cat === 'strike').length, 'Strikes'], [f.ev.filter(e => e.cat === 'ground').length, 'Ground']]);
+  $('#feedTitle').textContent = 'Reports';
   renderFeed();
+}
+
+function setStats(a) {
+  const ids = ['sTotal', 'sStrike', 'sGround'];
+  a.forEach(([v, l], i) => { const b = $('#' + ids[i]); b.textContent = typeof v === 'number' ? Math.round(v).toLocaleString() : v; b.nextElementSibling.textContent = l; });
+}
+function renderUK() {
+  $('#feedTitle').textContent = 'Councils';
+  if (!ASY.fc) { $('#feed').innerHTML = '<div class="empty">Loading Home Office figures…</div>'; setStats([['–', 'Supported'], ['–', 'Per 10k'], ['–', 'Councils']]); return; }
+  const all = ASY.list, q = S.q, L = q ? all.filter(z => z.hay.includes(q)) : all;
+  const tot = all.reduce((s, z) => s + z.total, 0), pop = all.reduce((s, z) => s + z.pop, 0);
+  setStats([[tot, 'Supported'], [(tot / pop * 1e4).toFixed(1), 'Per 10k (UK)'], [all.length, 'Councils']]);
+  $('#feedCount').textContent = 'by rate per 10,000';
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map((z, i) => `<button class="item council${z.id === S.selected ? ' sel' : ''}" data-id="${z.id}"><span class="wd rank"><b>${all.indexOf(z) + 1}</b></span><span><span class="t">${esc(z.n)}</span><span class="m"><span class="c-asy">${z.rate.toFixed(1)} per 10k</span><span>·</span><span>${Math.round(z.total).toLocaleString()} supported</span></span><i class="cbar" style="width:${Math.min(100, z.rate / all[0].rate * 100)}%;background:rgb(${ASY.color(z.rate).slice(0, 3).join(',')})"></i></span></button>`).join('')
+    + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '') || '<div class="empty">No councils match.</div>';
 }
 
 /* ---------- feed ---------- */
@@ -244,7 +265,8 @@ function loadAsylum() {
       z.lng = sx / c.length; z.lat = sy / c.length; z.hay = (a.n + ' asylum').toLowerCase(); byId.set(id, z);
       return {type: 'Feature', properties: {id, rate: z.rate}, geometry: a.g};
     })};
-    toast(''); $('#asyLegend').hidden = !S.layers.asylum; $('#asyAsAt').textContent = 'As at ' + A.as_at + ' · Home Office'; if (ready) M.draw();
+    ASY.list = ASY.fc.features.map(f => byId.get(f.properties.id)).sort((a, b) => b.rate - a.rate);
+    toast(''); $('#asyLegend').hidden = S.theatre !== 'uk'; refresh(); $('#asyAsAt').textContent = 'As at ' + A.as_at + ' · Home Office'; if (ready) M.draw();
   }).catch(() => { asyP = null; toast('Could not load the asylum support figures.'); });
   return asyP;
 }
@@ -264,6 +286,25 @@ function loadArchive() {
 }
 if (S.layers.archive) loadArchive();
 
+/* ---------- theatre switch ---------- */
+const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Home Office data', cam: [54.6, -3.2, 5.6]}};
+function setTheatre(t, fly = true) {
+  S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
+  try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
+  S.layers.asylum = t === 'uk';
+  document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.body.dataset.theatre = t;
+  $('.brand .sub').lastChild.textContent = THEATRE[t].sub;
+  $('#q').placeholder = t === 'uk' ? 'Search councils' : 'Search reports, places, units';
+  $('#asyLegend').hidden = t !== 'uk';
+  closeDetail();
+  if (t === 'uk') loadAsylum();
+  renderLayers();
+  if (ready) { if (fly) { const [la, ln, z] = THEATRE[t].cam; M.map.setCenter({lat: la, lng: ln}); M.map.setZoom(z); } M.renderStatic(); }
+  refresh();
+}
+$('#theatre').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t !== S.theatre) setTheatre(b.dataset.t); });
+
 /* ---------- date filter ---------- */
 function setWhen(w) {
   S.when = w; S.feedLimit = 120;
@@ -278,47 +319,58 @@ $('#dFrom').max = $('#dTo').max = todayISO;
 
 /* ---------- layers & legend ---------- */
 function row(k, lbl, sw, ct, hint) {
-  return `<button class="lrow" data-k="${k}" aria-pressed="${!!S.layers[k]}">${sw}<span class="lbl">${lbl}${hint ? `<small>${hint}</small>` : ''}</span><span class="ct">${ct}</span><span class="tg"></span></button>`;
+  return `<button class="lrow" data-k="${k}" aria-pressed="${!!S.layers[k]}" ${hint ? `title="${esc(hint)}"` : ''}>${sw}<span class="lbl">${lbl}</span><span class="ct">${ct}</span><span class="tg"></span></button>`;
 }
 const imgSw = ic => ic ? `<img class="pinsw patch" src="${iconUri(ic)}" alt="">` : '<span class="pinsw"></span>';
+const OPEN = (() => { try { return JSON.parse(localStorage.getItem('vantage.sections') || '{}'); } catch (_) { return {}; } })();
+function section(id, title, inner, def = true) {
+  const open = OPEN[id] ?? def;
+  return `<details class="lsec" data-sec="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="lbody">${inner}</div></details>`;
+}
 function renderLayers() {
+  if (S.theatre === 'uk') {
+    $('#layerList').innerHTML = section('uk', 'Layers',
+      row('asylum', 'Asylum support by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', 361, 'Home Office quarterly figures. Counts by council only, no addresses')
+      + `<div class="lnote">Supported asylum seekers per 10,000 residents, as at ${esc((ASY.meta || {}).as_at || 'the latest quarter')}. Click a council for the breakdown.</div>`);
+    return;
+  }
   const n = c => events.filter(e => e.cat === c).length, evIc = events[0] && events[0].ic;
-  let h = '<div class="lgroup">Reports <span class="muted">attacks & movements</span></div>';
-  h += row('strike', 'Strikes', imgSw(evIc), n('strike'), 'Drone, missile, bomb and artillery strikes');
-  h += row('ground', 'Ground actions', imgSw(evIc), n('ground'), 'Captures, advances and assaults');
-  h += row('other', 'Other reports', imgSw(evIc), n('other'));
   const dotSw = '<span class="pinsw"><span class="dots"><i style="background:#a52714"></i><i style="background:#01579b"></i></span></span>';
-  h += row('geo', 'Geolocations · UA Control Map', dotSw, (D.geos || []).length, 'Last ~30 days. Red: on Russian-held positions, blue: on Ukrainian-held');
-  h += row('archive', 'Older geolocations (Jan–Nov 2026)', dotSw, S.archiveCount ? S.archiveCount.toLocaleString() : '20k', 'Loads on demand');
-  h += row('front', 'Front line', '<span class="pinsw"><i class="lsw" style="background:#ff483a;height:3px;box-shadow:0 0 6px #ff483a"></i></span>', '', 'Estimated extent of the solid Russian front');
-  h += '<div class="lgroup">Territory <span class="muted">click a zone for details</span></div>';
+  const unitIc = (units.find(u => u.ic) || {}).ic, plIc = (places.find(p => p.type === 'Bridge' && p.ic) || {}).ic;
+  const u1 = units.filter(u => u.id < 1e7), u2 = units.filter(u => u.id >= 1e7);
+  let terr = '';
   for (const g of Object.keys(ZONE_G)) {
     const zs = zones.filter(z => z.g === g); if (!zs.length) continue;
     const cols = [...new Set(zs.map(z => z.col))];
-    h += row('z_' + g, ZONE_G[g].lbl, `<span class="zsw">${cols.slice(0, 4).map(c => `<i style="background:${c}"></i>`).join('')}</span>`, zs.length, ZONE_G[g].desc);
+    terr += row('z_' + g, ZONE_G[g].lbl, `<span class="zsw">${cols.slice(0, 4).map(c => `<i style="background:${c}"></i>`).join('')}</span>`, zs.length, ZONE_G[g].desc);
   }
-  const unitIc = (units.find(u => u.ic) || {}).ic, plIc = (places.find(p => p.type === 'Bridge' && p.ic) || {}).ic;
-  h += '<div class="lgroup">United Kingdom</div>';
-  h += row('asylum', 'Asylum support by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', 361, 'Home Office quarterly figures, per 10,000 residents. Counts only, no addresses');
-  h += '<div class="lgroup">Forces & places</div>';
-  h += row('belt', 'Fortress belt', '<span class="pinsw"><i class="ring"></i></span>', BELT.length, 'Sloviansk, Kramatorsk, Druzhkivka, Kostiantynivka');
-  const u1 = units.filter(u => u.id < 1e7), u2 = units.filter(u => u.id >= 1e7);
-  h += row('unit', 'Units & battalions', imgSw(unitIc), u1.length, 'Shown with their own insignia');
-  h += row('unit2', 'More units · UA Control Map', imgSw((u2.find(u => u.ic) || {}).ic), u2.length, 'Units the first map doesn\'t have. Appear when you zoom in');
-  h += row('infra', 'Infrastructure', imgSw(plIc), places.length, 'Bridges, substations, airbases, ports, rail');
-  h += row('lines', 'Infrastructure lines', '<span class="pinsw"><i class="lsw" style="background:#ffd600"></i></span>', '');
-  h += row('forts', 'Fortification lines', '<span class="pinsw"><i class="lsw" style="background:#ffff8d"></i></span>', '', 'Trenches, wire and anti-tank lines (zoom in)');
-  h += `<button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#7dd3fc"></i></span><span class="lbl">Weather radar</span><span class="note">Soon</span></button>
-        <button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Soon</span></button>`;
-  $('#layerList').innerHTML = h;
+  $('#layerList').innerHTML =
+    section('rep', 'Reports',
+      row('strike', 'Strikes', imgSw(evIc), n('strike'), 'Drone, missile, bomb and artillery strikes')
+      + row('ground', 'Ground actions', imgSw(evIc), n('ground'), 'Captures, advances and assaults')
+      + row('other', 'Other reports', imgSw(evIc), n('other'))
+      + row('geo', 'Geolocations', dotSw, (D.geos || []).length, 'UA Control Map, last ~30 days. Red: on Russian-held positions, blue: on Ukrainian-held')
+      + row('archive', 'Older geolocations', dotSw, S.archiveCount ? S.archiveCount.toLocaleString() : '20k', 'Jan–Nov 2026, loads on demand'))
+    + section('front', 'Front & territory', row('front', 'Front line', '<span class="pinsw"><i class="lsw" style="background:#ff483a;height:3px;box-shadow:0 0 6px #ff483a"></i></span>', '', 'Estimated extent of the solid Russian front') + terr)
+    + section('forces', 'Forces & places',
+      row('belt', 'Fortress belt', '<span class="pinsw"><i class="ring"></i></span>', BELT.length, 'Sloviansk, Kramatorsk, Druzhkivka, Kostiantynivka')
+      + row('unit', 'Units & battalions', imgSw(unitIc), u1.length, 'Shown with their own insignia')
+      + row('unit2', 'More units', imgSw((u2.find(u => u.ic) || {}).ic), u2.length, 'From the UA Control Map. Appear when you zoom in')
+      + row('infra', 'Infrastructure', imgSw(plIc), places.length, 'Bridges, substations, airbases, ports, rail'), false)
+    + section('lines', 'Lines',
+      row('lines', 'Rail & infrastructure lines', '<span class="pinsw"><i class="lsw" style="background:#ffd600"></i></span>', '')
+      + row('forts', 'Fortification lines', '<span class="pinsw"><i class="lsw" style="background:#ffff8d"></i></span>', '', 'Trenches, wire and anti-tank lines. Zoom in to see them'), false)
+    + section('soon', 'Coming soon', `<button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#7dd3fc"></i></span><span class="lbl">Weather radar</span><span class="note">Soon</span></button>
+        <button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Soon</span></button>`, false);
 }
+$('#layerList').addEventListener('toggle', e => { const d = e.target.closest('details.lsec'); if (d) { OPEN[d.dataset.sec] = d.open; try { localStorage.setItem('vantage.sections', JSON.stringify(OPEN)); } catch (_) {} } }, true);
 $('#layerList').addEventListener('click', e => {
   const b = e.target.closest('.lrow[data-k]'); if (!b) return;
   const k = b.dataset.k; S.layers[k] = !S.layers[k];
   try { localStorage.setItem('vantage.layers.v6', JSON.stringify(S.layers)); } catch (_) {}
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
-  if (k === 'asylum') { $('#asyLegend').hidden = !S.layers.asylum; if (S.layers.asylum) { loadAsylum(); if (ready) { M.map.setCenter({lat: 54.6, lng: -3.2}); M.map.setZoom(5.6); } } }
+  if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
   if (ready && (k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 });
@@ -352,8 +404,16 @@ function select(id, fly) {
   if (it) { it.classList.add('sel'); const f = $('#feed'), top = it.offsetTop - f.offsetTop; if (top < f.scrollTop || top + it.offsetHeight > f.scrollTop + f.clientHeight) f.scrollTo({top: top - 40, behavior: 'smooth'}); }
   renderDetail(x);
 }
+const RAMP = [[0, 0], [5, 8], [10, 17], [20, 33], [35, 58], [60, 100]];
+function markLegend(r) {
+  const m = $('#asyMark'); if (!m) return;
+  if (r === null || r === undefined) { m.hidden = true; return; }
+  let p = 100; for (let i = 0; i < RAMP.length - 1; i++) { const [a, pa] = RAMP[i], [b, pb] = RAMP[i + 1]; if (r <= b) { p = pa + (pb - pa) * (r - a) / (b - a); break; } }
+  m.hidden = false; m.style.left = p + '%'; m.querySelector('b').textContent = r.toFixed(1);
+}
 const URLS = s => (s.match(/https?:\/\/[^\s<>"']+/g) || []).slice(0, 3);
 function renderDetail(x) {
+  const orig = x;
   const src = SRC[x.src] || SRC.main;
   let tag, hero = '', title = '', body = '';
   if (x.kind === 'event') {
@@ -373,7 +433,8 @@ function renderDetail(x) {
     x = {...x, l: lastLinks};
   } else if (x.kind === 'asylum') {
     tag = 'Asylum support';
-    hero = `<div class="dhero"><div class="dday">${Math.round(x.total).toLocaleString()}</div><div><div class="dmon">${esc(x.n)}</div><div class="dwk">supported asylum seekers · ${x.rate.toFixed(1)} per 10,000 residents</div></div></div>`;
+    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big">${Math.round(x.total).toLocaleString()}</div><div class="dwk">supported asylum seekers</div></div><div class="srow"><div class="big sm" style="color:rgb(${ASY.color(x.rate).slice(0, 3).join(',')})">${x.rate.toFixed(1)}</div><div class="dwk">per 10,000 residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length}</div></div></div>`;
+    markLegend(x.rate);
     const mx = Math.max(1, ...x.parts.map(p => p[1]));
     body = '';
     x = {...x, _bars: `<div class="bars">${x.parts.map(([l, v]) => `<div class="bar"><span>${l}</span><b>${Math.round(v).toLocaleString()}</b><i style="width:${v / mx * 100}%"></i></div>`).join('')}</div>
@@ -408,7 +469,7 @@ function renderDetail(x) {
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
   $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' ? 'visible' : 'hidden';
 }
-function closeDetail() { S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
+function closeDetail() { markLegend(null); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
   const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
   if (n) { const k = S.list.indexOf(n); if (k >= S.feedLimit) { S.feedLimit = k + 20; renderFeed(); } select(n.id, true); }
@@ -459,9 +520,9 @@ function syncText() {
 }
 
 /* ---------- boot ---------- */
-renderLayers(); syncText(); refresh(true);
+document.body.dataset.theatre = S.theatre; renderLayers(); syncText(); refresh(true);
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; refresh(true); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; setTheatre(S.theatre, S.theatre === 'uk'); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();
