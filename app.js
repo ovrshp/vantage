@@ -37,7 +37,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, n_disclose: true, n_afpost: true, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
@@ -387,7 +387,7 @@ function loadNews() {
   newsP = loadScript('data/news.js?' + Math.floor(Date.now() / 6e5)).then(() => {
     const N = window.GEO_NEWS || {items: []}; let i = 0;
     NEWS.items = N.items.map(a => { const id = -500000 - (i++); const iso = (a.at || a.seen || '').slice(0, 10);
-      const x = {...a, id, kind: 'news', n: a.t, date: iso || null, dn: iso ? dayNum(iso) : null, lat: (a.places[0] || {}).lat ?? 20, lng: (a.places[0] || {}).lng ?? 0, hay: (a.t + ' ' + a.d + ' ' + a.places.map(p => p.name).join(' ')).toLowerCase()};
+      const x = {...a, src: a.src || 'disclose', id, kind: 'news', n: a.t, date: iso || null, dn: iso ? dayNum(iso) : null, lat: (a.places[0] || {}).lat ?? 20, lng: (a.places[0] || {}).lng ?? 0, hay: (a.t + ' ' + a.d + ' ' + a.places.map(p => p.name).join(' ')).toLowerCase()};
       byId.set(id, x); return x; });
     buildNewsPlaces(); renderLayers(); if (ready) M.draw(); refresh();
   }).catch(() => { newsP = null; NEWS.items = []; NEWS.err = true; refresh(); });
@@ -395,7 +395,7 @@ function loadNews() {
 }
 function newsFiltered(ignorePlace) {
   const r = dayRange(), q = S.q;
-  return (NEWS.items || []).filter(a => (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => (p.k || p.iso) === S.newsPlace)));
+  return (NEWS.items || []).filter(a => S.layers['n_' + (a.src || 'disclose')] !== false && (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => (p.k || p.iso) === S.newsPlace)));
 }
 function buildNewsPlaces() {
   const m = new Map();
@@ -415,7 +415,7 @@ function renderNews() {
   setStats([[all.length, 'Articles'], [new Set(NEWS.places.map(p => p.iso)).size, 'Countries'], [all.filter(a => Date.now() - new Date(a.at || a.seen) < 864e5).length, 'Last 24h']]);
   $('#feedCount').innerHTML = S.newsPlace ? '<button class="linkbtn" id="clearPlace">Show all</button>' : 'Disclose.tv';
   if (!L.length) { $('#feed').innerHTML = `<div class="empty">${NEWS.err || !NEWS.items.length ? 'No headlines collected yet. The first batch arrives within 30 minutes.' : 'No headlines in this period.'}</div>`; return; }
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item news${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}">${a.img ? `<img class="thumb" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="thumb"></span>'}<span><span class="t">${esc(a.t)}</span><span class="m"><span>${ago(a.at || a.seen)}</span>${a.places.slice(0, 2).map(p => `<span>·</span><span class="c-news">${esc(p.name)}</span>`).join('')}</span></span></button>`).join('')
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item news${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}">${a.img ? `<img class="thumb" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="thumb src-${a.src}">${a.src === 'afpost' ? 'AF' : 'DTV'}</span>`}<span><span class="t">${esc(a.t)}</span><span class="m"><span>${ago(a.at || a.seen)}</span><span>·</span><span>${a.src === 'afpost' ? 'AF Post' : 'Disclose.tv'}</span>${a.places.slice(0, 2).map(p => `<span>·</span><span class="c-news">${esc(p.name)}</span>`).join('')}</span></span></button>`).join('')
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
 }
 $('#feed').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
@@ -556,7 +556,10 @@ function renderLayers() {
     return;
   }
   if (S.theatre === 'news') {
-    $('#layerList').innerHTML = section('news', 'Source', `<div class="lnote">Headlines from Disclose.tv's War &amp; Geopolitics, Europe and Military Secrets sections, checked every 30 minutes and placed on the countries they mention. Dots are sized by the number of stories; click one to filter. Disclose.tv moves fast and doesn't always verify first, so check the original reporting before you rely on a story.</div>`) + overlays();
+    const nc = s => (NEWS.items || []).filter(a => a.src === s).length;
+    $('#layerList').innerHTML = section('news', 'Sources', row('n_disclose', 'Disclose.tv', '<span class="pinsw"><span class="thumb src-disclose mini">DTV</span></span>', nc('disclose'), 'War & Geopolitics, Europe and Military Secrets sections')
+      + row('n_afpost', 'AF Post', '<span class="pinsw"><span class="thumb src-afpost mini">AF</span></span>', nc('afpost'), 'Urgent items from AF Post\'s news feed only (conflict, attacks, major government action)')
+      + `<div class="lnote">Checked every 30 minutes and pinned to the place each story names. Dots are sized by the number of stories; click one to filter. Both outlets move fast and have their own slant (AF Post describes itself as "America First"), so check the original reporting before you rely on a story.</div>`) + overlays();
     return;
   }
   if (S.theatre === 'uk') {
@@ -605,6 +608,7 @@ $('#layerList').addEventListener('click', e => {
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
+  if (k.startsWith('n_')) { renderLayers(); }
   if (ready && (k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 });
@@ -707,7 +711,7 @@ function renderDetail(x) {
     title = x.t; body = x.d;
     const nimg = x.img;
     x = {...x, l: [], img: [], _bars: `${nimg ? `<img class="newsimg" src="${esc(nimg)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
-      <a class="cta" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Read on Disclose.tv</b><small>${esc(x.url.replace(/^https?:\/\//, ''))}</small></span>${ARROW}</a>
+      <a class="cta" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="pi ${/(^|\.)x\.com|twitter\.com/.test(x.url) ? 'x' : 'link'}">${/(^|\.)x\.com|twitter\.com/.test(x.url) ? BRAND.x : BRAND.link}</span><span class="ct"><b>${x.src === 'afpost' ? 'Open the source · via AF Post' : 'Read on Disclose.tv'}</b><small>${esc(x.url.replace(/^https?:\/\//, ''))}</small></span>${ARROW}</a>
       ${x.places.length ? `<div class="dsec">Places mentioned</div><div class="dlinks">${x.places.map(p => `<button class="chip" data-place="${esc(p.k || p.iso)}">${esc(p.name)}</button>`).join('')}</div>` : ''}`};
   } else if (x.kind === 'belt') {
     tag = 'Fortress belt';

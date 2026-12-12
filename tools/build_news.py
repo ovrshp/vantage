@@ -179,6 +179,46 @@ def article_links():
     return out[:80]
 
 
+# ---------- AF Post news feed: keep only important / urgent items ----------
+AFP = "https://www.afpost.news/news"
+HEAVY = r"war|strike[sd]?|missile|drone|airstrike|bomb|shell(ing|ed)|attack(s|ed)?|invasion|invade|troops|soldiers|military|army|navy|warship|fighter jet|nuclear|ceasefire|truce|hostage|terror|explosion|blast|shooting|gunman|killed|dead|casualt|coup|martial law|blockade|sanction|embargo|mobiliz|evacuat|state of emergency|cyberattack|assassinat|border clash|refinery|pipeline|tanker|strait"
+STATE = r"president|prime minister|chancellor|parliament|congress|senate|white house|pentagon|nato|united nations|\bun\b|security council|executive order|tariff|shutdown|central bank|federal reserve|treasury|government|minister|election|referendum|summit|treaty|embassy|intelligence|cia|fbi|kremlin"
+FLUFF = r"judge|court rules|rules that|lawsuit|campaign|strategist|poll(ing)?\b|podcast|celebrit|actor|singer|wife|husband|gift|donat|says the us faces|op-ed|interview|book|film|award|fired|resign(s|ed)? from the board|ceo|shares|stock|crypto|bitcoin|gold bought|sports|nfl|nba"
+
+
+def importance(t):
+    tl = t.lower()
+    sc = 4 * len(set(re.findall(HEAVY, tl))) + 1.5 * len(set(re.findall(STATE, tl))) - 3 * len(set(re.findall(FLUFF, tl)))
+    return sc
+
+
+def afpost_items(names, pos, city, states):
+    out = []
+    try:
+        page = get(AFP)
+    except Exception as e:
+        log.append(f"afpost: {e!r}"); return out
+    rx = re.compile(r'<a[^>]+href="(https?://[^"]+)"[^>]*>\s*<div[^>]*>\s*<div[^>]*>\s*<div[^>]*>([^<]+)<span[^>]*>[^<]*</span>([^<]+)</div>\s*<h2[^>]*>(.*?)</h2>', re.S)
+    for href, day, tm, text in rx.findall(page):
+        text = html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+        try:
+            at = datetime.datetime.strptime(f"{day.strip()} {tm.strip()}", "%b %d, %Y %I:%M %p").strftime("%Y-%m-%dT%H:%M:00Z")
+        except ValueError:
+            at = ""
+        sc = importance(text)
+        out.append({"href": href, "t": text, "at": at, "score": sc})
+    log.append(f"afpost: {len(out)} updates on the feed, {sum(1 for o in out if o['score'] >= 4)} important")
+    return out
+
+
+def resolve(u):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(u, headers=UA, method="HEAD"), timeout=15)
+        return r.geturl()
+    except Exception:
+        return u
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     old = {}
@@ -186,7 +226,7 @@ def main():
     if f.exists():
         try:
             for a in json.loads(f.read_text("utf-8")[len("window.GEO_NEWS="):].rstrip().rstrip(";"))["items"]:
-                old[a["url"]] = a
+                old[a.get("key") or a["url"]] = a
         except Exception:
             pass
     names, pos, city, states = build_gazetteer()
@@ -209,13 +249,28 @@ def main():
         if not when and m: when = m.group(1)
         img = meta(page, "og:image")
         places = locate(title + " " + desc, names, pos, city, states, body_text(page))
-        old[u] = {"url": u, "t": title, "d": desc, "at": when, "img": img, "places": places,
+        old[u] = {"url": u, "src": "disclose", "t": title, "d": desc, "at": when, "img": img, "places": places,
                   "seen": (old.get(u) or {}).get("seen") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
         new += 1
+    # AF Post: important/urgent updates only
+    for a in afpost_items(names, pos, city, states):
+        if a["score"] < 4:
+            continue
+        key = "afpost:" + a["href"]
+        if key in old:
+            continue
+        places = locate(a["t"], names, pos, city, states)
+        if not places:
+            continue
+        real = resolve(a["href"])
+        old[key] = {"url": real, "key": key, "src": "afpost", "t": a["t"], "d": "", "at": a["at"], "img": "", "places": places,
+                    "score": a["score"], "seen": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
+        new += 1
+
     cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
     items = sorted((a for a in old.values() if (a.get("at") or a["seen"])[:10] >= cutoff), key=lambda a: a.get("at") or a["seen"], reverse=True)
     if new:
-        f.write_text("window.GEO_NEWS=" + json.dumps({"source": "Disclose.tv", "home": BASE, "items": items}, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
+        f.write_text("window.GEO_NEWS=" + json.dumps({"source": "Disclose.tv + AF Post", "home": BASE, "items": items}, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
     log.append(f"{new} new articles, {len(items)} kept, {sum(1 for a in items if a['places'])} placed on the map")
     (OUT / "news_debug.txt").write_text("\n".join(log), "utf-8")
 
