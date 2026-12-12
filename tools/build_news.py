@@ -107,19 +107,24 @@ def locate(text, names, pos, city, states, body=""):
     # specific places: capitalised words in the original text that are known cities / US states
     specific = []
     for src_i, src in enumerate([text, body[:2500]]):
+        if src_i == 1 and specific:
+            break  # the headline/summary already named a place
         for m in re.finditer(r"\b([A-Z][a-zà-ÿ'’-]+(?:[ -][A-Z][a-zà-ÿ'’-]+){0,2})\b", src):
-            for k in {m.group(1).lower(), m.group(1).split()[0].lower(), m.group(1).split()[-1].lower()}:
-                c = city.get(k)
-                if k in states and (not isos or "US" in isos):
-                    lat, lng, nm = states[k]; specific.append({"iso": "US", "name": nm, "lat": lat, "lng": lng, "lvl": "region", "_s": (src_i, m.start())}); break
-                if not c: continue
-                pop = int(c.get("population", 0))
-                # trust it if its country is already mentioned, or it is a sizeable city named in the headline/summary,
-                # or a "in/near/over <Place>" mention in the body
-                ctx = src[max(0, m.start() - 12):m.start()].lower()
-                if c["countrycode"] in isos or (src_i == 0 and pop >= 100_000) or (re.search(r"\b(in|near|over|outside|at|on|from|of)\s+$", ctx) and (pop >= 30_000 or c["countrycode"] in isos)):
-                    specific.append({"iso": c["countrycode"], "name": c["name"], "lat": float(c["latitude"]), "lng": float(c["longitude"]), "lvl": "city", "_s": (src_i, m.start())})
-                    break
+            k = m.group(1).lower()
+            before = src[max(0, m.start() - 14):m.start()]
+            prep = re.search(r"\b(in|near|outside|over|around|across|into|toward|towards)\s+(the\s+)?$", before.lower())
+            if re.search(r"[A-Z][a-z]+\s+$", before) and not prep:
+                continue  # "Marco Rubio", "Andy Burnham": part of a person's name
+            if src_i == 1 and not prep:
+                continue  # in the body, only "in/near X" style mentions count
+            if k in states and (not isos or "US" in isos):
+                lat, lng, nm = states[k]; specific.append({"iso": "US", "name": nm, "lat": lat, "lng": lng, "lvl": "region", "_s": (src_i, m.start())}); continue
+            c = city.get(k)
+            if not c: continue
+            pop = int(c.get("population", 0))
+            if pop >= 100_000 or (c["countrycode"] in isos and pop >= 20_000):
+                specific.append({"iso": c["countrycode"], "name": c["name"], "lat": float(c["latitude"]), "lng": float(c["longitude"]), "lvl": "city", "_s": (src_i, m.start())})
+    specific = specific[:2]
     out, seen = [], set()
     for p in sorted(specific, key=lambda p: p["_s"]):
         if p["name"] not in seen:
@@ -185,10 +190,10 @@ def main():
             pass
     names, pos, city, states = build_gazetteer()
     links = article_links()
-    links += [u for u, a in old.items() if a.get("v") != 2 and u not in links]
+    links += [u for u, a in old.items() if a.get("v") != 3 and u not in links]
     new = 0
     for u in links:
-        if u in old and old[u].get("v") == 2:
+        if u in old and old[u].get("v") == 3:
             continue
         try:
             page = get(u)
@@ -204,7 +209,7 @@ def main():
         img = meta(page, "og:image")
         places = locate(title + " " + desc, names, pos, city, states, body_text(page))
         old[u] = {"url": u, "t": title, "d": desc, "at": when, "img": img, "places": places,
-                  "seen": (old.get(u) or {}).get("seen") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 2}
+                  "seen": (old.get(u) or {}).get("seen") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 3}
         new += 1
     cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
     items = sorted((a for a in old.values() if (a.get("at") or a["seen"])[:10] >= cutoff), key=lambda a: a.get("at") or a["seen"], reverse=True)
