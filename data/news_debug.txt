@@ -3,4 +3,4 @@ feed /rss.xml: <HTTPError 404: 'Not Found'>
 section /war/: 49 links
 section /europe/: 48 links
 section /military-secrets/: 48 links
-36 new articles, 38 kept, 35 placed on the map
+35 new articles, 38 kept, 35 placed on the map
