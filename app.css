@@ -410,3 +410,11 @@ body[data-theatre=uk] .wxcard{bottom:150px}
 .wxhours i{width:100%;max-width:16px;border-radius:6px;background:linear-gradient(180deg,#f2cc60,#3fa9f5)}
 .wxhours small{color:var(--ink3)}.wxhours b{font-size:11px}.wxhours em{font-style:normal;color:#7dd3fc;font-size:9.5px}
 .tag.wx{background:rgba(125,211,252,.15);color:#a5e1fd}
+
+/* ===== v13: maritime ===== */
+.seg.theatre{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg.theatre button{font-size:12.5px;gap:6px;padding:0 4px}
+.pinsw .sdot{display:block;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #fff}
+.tag.sea-attack{background:rgba(255,72,58,.16);color:#ff8f86}.tag.sea-board{background:rgba(255,150,40,.16);color:#ffb870}
+.tag.sea-susp{background:rgba(247,200,60,.16);color:#ffd970}.tag.sea-adv{background:rgba(90,176,255,.14);color:#9ccbff}.tag.sea-other{background:rgba(170,180,195,.14);color:#cfd6df}
+body[data-theatre=sea] .stats b{color:var(--ink)}body[data-theatre=sea] #sStrike{color:#ff8f86}

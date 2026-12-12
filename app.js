@@ -37,7 +37,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
@@ -100,7 +100,7 @@ const M = {
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
       onClick: info => { if (!info.object && S.layers.wx && info.coordinate) { showForecast(info.coordinate[1], info.coordinate[0]); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onHover: info => { if (info.object && info.layer && info.layer.id === 'sea-dots') { showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     this.zoom = 7;
@@ -152,6 +152,13 @@ const M = {
         getSize: sizeOf, updateTriggers: {getSize: [b, sel]}}),
     ] : [];
     if (S.theatre === 'uk' && ASY.fc && S.layers.asylum) layers.push(this.asyLayer(sel));
+    if (S.theatre === 'sea' && SEA.items) {
+      const D_ = seaFiltered();
+      layers.push(new deck.ScatterplotLayer({id: 'sea-glow', data: D_.filter(a => a.k === 'attack'), getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 16, getFillColor: [255, 72, 58, 45], stroked: false}));
+      layers.push(new deck.ScatterplotLayer({id: 'sea-dots', data: D_, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels',
+        getRadius: d => d.id === sel ? 10 : d.k === 'attack' ? 7 : 5.5, getFillColor: d => SEA_T[d.k].c, stroked: true,
+        getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 210], getLineWidth: d => d.id === sel ? 3 : 1.4, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel, getLineColor: sel, getLineWidth: sel}}));
+    }
     if (S.theatre === 'news' && NEWS.places) {
       const P = NEWS.places, act = S.newsPlace;
       layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 14 + Math.sqrt(d.n) * 7, getFillColor: [255, 93, 79, 40], stroked: false}));
@@ -173,7 +180,7 @@ const M = {
   renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
   restyle() { this.draw(); },
   render(f) { this.setPoints(f); },
-  flyTo(x) { this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
+  flyTo(x) { this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'sea') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   setBasemap(b) { this.map.setMapTypeId(b === 'sat' ? 'hybrid' : 'roadmap'); },
 };
 
@@ -208,6 +215,7 @@ function refresh(now) {
   if (ready) M.render(f);
   if (S.theatre === 'uk') { renderUK(); return; }
   if (S.theatre === 'news') { renderNews(); return; }
+  if (S.theatre === 'sea') { renderSea(); return; }
   setStats([[f.ev.length, 'Reports'], [f.ev.filter(e => e.cat === 'strike').length, 'Strikes'], [f.ev.filter(e => e.cat === 'ground').length, 'Ground']]);
   $('#feedTitle').textContent = 'Reports';
   renderFeed();
@@ -286,6 +294,43 @@ async function showForecast(lat, lng) {
     try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)).json(); place = [g.city || g.locality, g.countryName].filter(Boolean).join(', '); } catch (_) {}
     renderDetail({...base, w, place});
   } catch (e) { renderDetail({...base, err: true}); }
+}
+
+/* ---------- maritime: UKMTO security alerts ---------- */
+const SEA_T = {
+  attack: {lbl: 'Attack', c: [255, 72, 58, 255], hex: '#ff483a'}, board: {lbl: 'Attempted boarding', c: [255, 150, 40, 255], hex: '#ff9628'},
+  susp: {lbl: 'Suspicious activity', c: [247, 200, 60, 255], hex: '#f7c83c'}, adv: {lbl: 'Advisory', c: [90, 176, 255, 255], hex: '#5ab0ff'}, other: {lbl: 'Other', c: [170, 180, 195, 255], hex: '#aab4c3'},
+};
+const seaKind = t => /attack|incident|explos|strike/i.test(t) ? 'attack' : /board|hijack|seiz/i.test(t) ? 'board' : /suspic|approach/i.test(t) ? 'susp' : /advis|warning|notice/i.test(t) ? 'adv' : 'other';
+const SEA = {};
+let seaP = null;
+function loadSea() {
+  if (seaP) return seaP;
+  seaP = loadScript('data/ukmto.js?' + Math.floor(Date.now() / 6e5)).then(() => {
+    const U = window.GEO_UKMTO || {items: []}; let i = 0;
+    SEA.meta = U;
+    SEA.items = U.items.map(a => { const id = -700000 - (i++), iso = (a.at || '').slice(0, 10);
+      const x = {...a, id, kind: 'sea', k: seaKind(a.type), n: `${a.type}${a.place ? ' · ' + a.place : ''}`, date: iso || null, dn: iso ? dayNum(iso) : null,
+        hay: [a.type, a.place, a.vessel, a.name, a.d].join(' ').toLowerCase()};
+      byId.set(id, x); return x; });
+    renderLayers(); if (ready) M.draw(); refresh();
+  }).catch(() => { seaP = null; SEA.items = []; SEA.err = true; refresh(); });
+  return seaP;
+}
+function seaFiltered() {
+  const r = dayRange(), q = S.q;
+  return (SEA.items || []).filter(a => S.layers['m_' + a.k] && (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
+}
+function renderSea() {
+  $('#feedTitle').textContent = 'Alerts';
+  if (!SEA.items) { $('#feed').innerHTML = '<div class="empty">Loading UKMTO alerts…</div>'; setStats([['–', 'Alerts'], ['–', 'Attacks'], ['–', 'Last 30 days']]); return; }
+  if (ready) M.draw();
+  const L = seaFiltered(), t = dayNum(todayISO);
+  setStats([[L.length, 'Alerts'], [L.filter(a => a.k === 'attack').length, 'Attacks'], [(SEA.items || []).filter(a => a.dn !== null && a.dn > t - 30).length, 'Last 30 days']]);
+  $('#feedCount').textContent = 'UKMTO';
+  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${SEA.err || !SEA.items.length ? 'No alerts collected yet. The first batch arrives within 30 minutes.' : 'No alerts in this period.'}</div>`; return; }
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(a.place || a.type)}${a.vessel ? ` · ${esc(a.vessel)}` : ''}</span><span class="m"><span style="color:${SEA_T[a.k].hex}">${esc(a.type)}</span>${a.no ? `<span>·</span><span>${esc(a.issuer)} ${esc(String(a.no).padStart(3, '0'))}</span>` : ''}</span></span></button>`).join('')
+    + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
 }
 
 /* ---------- world news (Disclose.tv headlines, placed by country) ---------- */
@@ -412,7 +457,7 @@ function loadArchive() {
 }
 
 /* ---------- theatre switch ---------- */
-const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Home Office data', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news · Disclose.tv', cam: [32, 25, 2.7]}};
+const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Home Office data', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news · Disclose.tv', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
 function setTheatre(t, fly = true) {
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
   try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
@@ -420,11 +465,12 @@ function setTheatre(t, fly = true) {
   document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.body.dataset.theatre = t;
   $('.brand .sub').lastChild.textContent = THEATRE[t].sub;
-  $('#q').placeholder = t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : 'Search reports, places, units';
+  $('#q').placeholder = t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'sea' ? 'Search alerts, places, vessel types' : 'Search reports, places, units';
   $('#asyLegend').hidden = t !== 'uk';
   closeDetail();
   if (t === 'uk') loadAsylum();
   if (t === 'news') { S.newsPlace = null; loadNews(); }
+  if (t === 'sea') loadSea();
   renderLayers();
   if (ready) { if (fly) { const [la, ln, z] = THEATRE[t].cam; M.map.setCenter({lat: la, lng: ln}); M.map.setZoom(z); } M.renderStatic(); }
   refresh();
@@ -458,6 +504,12 @@ function overlays() {
     + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
 }
 function renderLayers() {
+  if (S.theatre === 'sea') {
+    const c = k => (SEA.items || []).filter(a => a.k === k).length;
+    $('#layerList').innerHTML = section('sea', 'Alert types', Object.entries(SEA_T).map(([k, t]) => row('m_' + k, t.lbl, `<span class="pinsw"><i class="sdot" style="background:${t.hex}"></i></span>`, c(k))).join('')
+      + `<div class="lnote">UK Maritime Trade Operations alerts for the Red Sea, Gulf of Aden, Arabian Sea, Gulf of Oman, Strait of Hormuz and Persian Gulf. Checked every 30 minutes. Positions are as reported to UKMTO.</div>`) + overlays();
+    return;
+  }
   if (S.theatre === 'news') {
     $('#layerList').innerHTML = section('news', 'Source', `<div class="lnote">Headlines from Disclose.tv's War &amp; Geopolitics, Europe and Military Secrets sections, checked every 30 minutes and placed on the countries they mention. Dots are sized by the number of stories; click one to filter. Disclose.tv moves fast and doesn't always verify first, so check the original reporting before you rely on a story.</div>`) + overlays();
     return;
@@ -577,6 +629,13 @@ function renderDetail(x) {
     body = '';
     x = {...x, _bars: `<div class="bars">${x.parts.map(([l, v]) => `<div class="bar"><span>${l}</span><b>${Math.round(v).toLocaleString()}</b><i style="width:${v / mx * 100}%"></i></div>`).join('')}</div>
       <p class="ddesc">As at ${esc(ASY.meta.as_at)}. Home Office table Asy_D11, includes dependants. Population: ${Math.round(x.pop).toLocaleString()}. The Home Office publishes counts by council only, not addresses.</p>`};
+  } else if (x.kind === 'sea') {
+    tag = x.type;
+    const d = x.at ? new Date(x.at) : null, ago_ = x.dn !== null ? dayNum(todayISO) - x.dn : null;
+    hero = d ? `<div class="dhero"><div class="dday">${d.getUTCDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'})}</div><div class="dwk">${d.toISOString().slice(11, 16)} UTC · ${ago_ === 0 ? 'today' : ago_ === 1 ? 'yesterday' : ago_ + ' days ago'}</div></div></div>` : '';
+    title = `${x.place || 'At sea'}${x.vessel ? ' · ' + x.vessel : ''}${x.name ? ' (' + x.name + ')' : ''}`;
+    body = x.d;
+    x = {...x, l: [], _bars: x.pdf ? `<a class="cta" href="${esc(x.pdf)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Official ${esc(x.issuer)} notice</b><small>${esc(x.partner || 'PDF on ukmto.org')}</small></span>${ARROW}</a>` : ''};
   } else if (x.kind === 'wx') {
     tag = 'Weather';
     if (x.loading) { hero = '<div class="dhero"><div class="dwk">Fetching the forecast…</div></div>'; }
@@ -618,7 +677,7 @@ function renderDetail(x) {
     body = x.d || '';
   }
   const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [];
-  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').textContent = tag;
+  $('#dTag').className = 'tag ' + (x.kind === 'sea' ? 'sea-' + x.k : (x.cat || x.kind)); $('#dTag').textContent = tag;
   $('#dBody').innerHTML = `${hero}
     ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
     ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
@@ -628,16 +687,17 @@ function renderDetail(x) {
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
-      ${x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
+      ${x.kind === 'sea' ? `<a class="chip" href="https://www.ukmto.org/maritime-security-alerts" target="_blank" rel="noopener">UKMTO alerts</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
-  $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' ? 'visible' : 'hidden';
+  $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || x.kind === 'sea' ? 'visible' : 'hidden';
   if (x.kind === 'news') $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
 }
 function closeDetail() { markLegend(null); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
+  if (S.theatre === 'sea') { const L = seaFiltered(), i = L.findIndex(a => a.id === S.selected), n = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i) + d))]; if (n) select(n.id, true); return; }
   const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
   if (n) { const k = S.list.indexOf(n); if (k >= S.feedLimit) { S.feedLimit = k + 20; renderFeed(); } select(n.id, true); }
 }
@@ -646,7 +706,7 @@ $('#dClose').onclick = closeDetail; $('#dPrev').onclick = () => step(-1); $('#dN
 /* ---------- tooltip / toast ---------- */
 function showTip(x, ev) {
   if (!x || !ev) return;
-  const sub = x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${Math.round(asyVal(x)).toLocaleString()} ${S.asyMode === 'hotel' ? 'in hotels' : 'supported'} · ${asyRate(x).toFixed(1)} per 10k` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
+  const sub = x.kind === 'sea' ? `${fmtDate(x.date)} · ${x.type}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${Math.round(asyVal(x)).toLocaleString()} ${S.asyMode === 'hotel' ? 'in hotels' : 'supported'} · ${asyRate(x).toFixed(1)} per 10k` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
   const t = $('#tip');
   t.innerHTML = `${x.ic && x.kind !== 'event' ? `<img src="${iconUri(x.ic)}" alt="" style="height:28px;float:left;margin:0 9px 0 0">` : ''}${esc(x.n || ZONE_G[x.g]?.lbl || '')}<small>${esc(sub)}</small>`;
   t.style.left = Math.min(innerWidth - 300, ev.clientX + 14) + 'px';
@@ -691,6 +751,7 @@ document.body.dataset.theatre = S.theatre; renderLayers(); syncText(); refresh(t
 if (S.layers.archive) loadArchive();
 if (S.theatre === 'uk') loadAsylum();
 if (S.theatre === 'news') loadNews();
+if (S.theatre === 'sea') loadSea();
 loadGoogle()
   .then(() => M.init())
   .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); if (S.layers.wx) radarOn(true); setTimeout(() => $('#boot').classList.add('gone'), 300); })
