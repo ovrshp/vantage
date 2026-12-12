@@ -361,8 +361,14 @@ def main():
 
     # ---- second source: Ukraine Control Map ----
     src2 = sys.argv[2] if len(sys.argv) > 2 else None
-    raw2 = Path(src2).read_bytes() if src2 else (urllib.request.urlopen(urllib.request.Request(
-        f"https://www.google.com/maps/d/kml?mid={UACM_MAP_ID}", headers={"User-Agent": "Mozilla/5.0"}), timeout=180).read() if UACM_MAP_ID and not src else None)
+    local2 = Path(__file__).resolve().parent.parent / "sources" / "uacontrolmap.kmz"
+    if src2:
+        raw2 = Path(src2).read_bytes()
+    elif UACM_MAP_ID:
+        raw2 = urllib.request.urlopen(urllib.request.Request(
+            f"https://www.google.com/maps/d/kml?mid={UACM_MAP_ID}", headers={"User-Agent": "Mozilla/5.0"}), timeout=180).read()
+    else:  # until the live link is known, use the last copy kept in the repo
+        raw2 = local2.read_bytes() if local2.exists() else None
     uacm = None
     if raw2:
         zf2 = None
