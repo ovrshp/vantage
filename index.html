@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vantage — Russia–Ukraine monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+<div id="vignette"></div>
+
+<!-- Top bar -->
+<header id="topbar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"/><ellipse cx="16" cy="16" rx="6" ry="13.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><path d="M2.5 16h27" stroke="currentColor" stroke-width="1.5" opacity=".35"/><circle cx="20.5" cy="11" r="3" fill="#ff5d4f"/></svg>
+    <div>
+      <div class="name">Vantage</div>
+      <div class="sub">Russia–Ukraine war map</div>
+    </div>
+  </div>
+  <div class="seg small" id="basemapSeg" aria-label="Basemap">
+    <button id="bmSat" class="on">Satellite</button>
+    <button id="bmMap">Map</button>
+  </div>
+  <button class="pill3d" id="btn3d" hidden title="Photorealistic 3D view of this spot">
+    <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>View in 3D</button>
+  <div class="spacer"></div>
+  <div class="status"><span class="live"></span><span id="syncText">Loading…</span></div>
+  <button class="iconbtn" id="panelBtn" aria-label="Toggle panel" title="Toggle panel">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+  </button>
+</header>
+
+<!-- Left panel -->
+<aside id="panel">
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="q" type="search" placeholder="Search reports, places, units" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
+
+  <div class="stats">
+    <div><b id="sTotal">–</b><span>Reports</span></div>
+    <div><b id="sStrike" class="c-strike">–</b><span>Strikes</span></div>
+    <div><b id="sGround" class="c-ground">–</b><span>Ground</span></div>
+  </div>
+
+  <details class="layers" open>
+    <summary>Layers</summary>
+    <div id="layerList"></div>
+  </details>
+
+  <div class="feedhead">
+    <span>Reports</span>
+    <span id="feedCount" class="muted"></span>
+  </div>
+  <div class="when" id="when" role="group" aria-label="Date range">
+    <button data-w="today">Today</button><button data-w="3d">Past 3 days</button><button data-w="week">This week</button>
+    <button data-w="month">This month</button><button data-w="all" class="on">All time</button><button data-w="custom">Custom</button>
+  </div>
+  <div class="custom" id="custom" hidden>
+    <label>From<input type="date" id="dFrom"></label><label>To<input type="date" id="dTo"></label>
+  </div>
+  <div id="feed" tabindex="0"></div>
+</aside>
+
+<!-- Detail drawer -->
+<aside id="detail" aria-hidden="true">
+  <div class="dtop">
+    <span id="dTag" class="tag"></span>
+    <div class="dnav">
+      <button class="iconbtn" id="dPrev" aria-label="Previous report" title="Previous (←)"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="iconbtn" id="dNext" aria-label="Next report" title="Next (→)"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button class="iconbtn" id="dClose" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div id="dBody"></div>
+</aside>
+
+<div id="view3d" hidden>
+  <div class="v3dmap"></div>
+  <button class="pill3d close" id="close3d"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Back to map</button>
+</div>
+<div id="tip" role="tooltip"></div>
+<div id="toast"></div>
+<div id="boot">
+  <div class="bootin">
+    <svg class="mark big" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".35"/><ellipse cx="16" cy="16" rx="6" ry="13.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/><path d="M2.5 16h27" stroke="currentColor" stroke-width="1.2" opacity=".35"/><circle cx="20.5" cy="11" r="3" fill="#ff5d4f"/></svg>
+    <div id="bootMsg">Loading map</div>
+  </div>
+</div>
+
+<script src="vendor/deck-9.4.1.min.js"></script>
+<script src="config.js"></script>
+<script src="data/data.js"></script>
+<script src="data/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

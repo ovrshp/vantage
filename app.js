@@ -1,0 +1,387 @@
+/* Vantage — geomonitor (2D, faithful copy of the source My Map) */
+(() => {
+'use strict';
+const CFG = window.VANTAGE_CONFIG || {};
+const D = window.GEO_DATA;
+const ICONS = window.GEO_ICONS || {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY = 864e5;
+const CAT_LABEL = {strike: 'Strike', ground: 'Ground action', other: 'Report'};
+const STRIKE_LABEL = {drone: 'Drone strike', missile: 'Missile strike', bomb: 'Glide bomb', artillery: 'Artillery', blast: 'Strike'};
+const ZONE_G = {
+  ru: {lbl: 'Russian-controlled', desc: 'Ground the source map marks as held by Russian forces.'},
+  occ2014: {lbl: 'Occupied since 2014', desc: 'Areas held by Russian-backed forces before the 2022 invasion (the so-called DPR and LPR).'},
+  ua: {lbl: 'Ukrainian-controlled', desc: 'Ground the source map marks as held by Ukrainian forces, including recaptured areas.'},
+  contested: {lbl: 'Contested / infiltration', desc: 'Grey zones, infiltration areas and disputed claims, such as Russian MoD claims that DeepState does not confirm.'},
+  site: {lbl: 'Sites & facilities', desc: 'Outlines of specific facilities, such as bases and power plants.'},
+};
+
+if (!D) { bootError('Map data is missing. Make sure the data folder sits next to index.html.'); return; }
+
+/* ---------- data ---------- */
+const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
+const dayNum = iso => Math.round(Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10)) / DAY);
+const events = D.events.map(e => ({...e, kind: 'event', dn: e.date ? dayNum(e.date) : null, hay: (e.n + ' ' + e.d).toLowerCase()}));
+const units = D.units.map(u => ({...u, kind: 'unit', hay: u.n.toLowerCase()}));
+const places = D.infra.filter(i => !i.line).map(i => ({...i, kind: 'infra', hay: (i.n + ' ' + i.type).toLowerCase()}));
+const lines = D.infra.filter(i => i.line);
+const zones = D.areas.map(a => { let sx = 0, sy = 0; for (const [x, y] of a.c) { sx += x; sy += y; } return {...a, kind: 'zone', lng: sx / a.c.length, lat: sy / a.c.length}; });
+const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, x]));
+
+/* ---------- state ---------- */
+const S = {
+  basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, forts: false, lines: true, belt: true},
+};
+try { const s = JSON.parse(localStorage.getItem('vantage.layers.v5') || 'null'); if (s) Object.assign(S.layers, s); } catch (_) {}
+if (innerWidth < 900) document.body.classList.add('nopanel');
+
+function dayRange() {
+  const t = dayNum(todayISO), d = new Date(), dow = (d.getDay() + 6) % 7;
+  switch (S.when) {
+    case 'today': return [t, t];
+    case '3d': return [t - 2, t];
+    case 'week': return [t - dow, t];
+    case 'month': return [t - d.getDate() + 1, t];
+    case 'custom': return [S.custom[0] ? dayNum(S.custom[0]) : -Infinity, S.custom[1] ? dayNum(S.custom[1]) : Infinity];
+    default: return null;
+  }
+}
+function filtered() {
+  const L = S.layers, q = S.q, r = dayRange();
+  return {
+    ev: events.filter(e => L[e.cat] && (!q || e.hay.includes(q)) && (!r || (e.dn !== null && e.dn >= r[0] && e.dn <= r[1]))),
+    un: L.unit ? units.filter(u => !q || u.hay.includes(q)) : [],
+    pl: L.infra ? places.filter(p => !q || p.hay.includes(q)) : [],
+  };
+}
+
+/* ---------- icons (the source map's own images) ---------- */
+const iconSize = (ic, h) => { const s = (D.meta.icons || {})[ic] || [64, 64]; return [Math.round(s[0] / s[1] * h), h]; };
+const iconUri = ic => ICONS[ic] || '';
+// My Maps draws stock pins anchored at their tip, custom images centred
+const isPin = x => x.kind === 'event' || (x.kind === 'infra' && x.type === 'Site');
+
+/* ---------- Google loader ---------- */
+function loadGoogle() {
+  if (!CFG.GOOGLE_MAPS_KEY) return Promise.reject(new Error('No Google Maps key in config.js'));
+  ((g)=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({key: CFG.GOOGLE_MAPS_KEY, v: 'weekly'});
+  window.gm_authFailure = () => bootError('Google rejected the API key. Check the key in config.js, and that this web address is allowed for it in Google Cloud.');
+  return google.maps.importLibrary('maps');
+}
+
+/* ---------- fortress belt (Ukraine's Donetsk defensive line) ---------- */
+const BELT = [
+  {id: -1, n: 'Sloviansk', lat: 48.8517, lng: 37.6047}, {id: -2, n: 'Kramatorsk', lat: 48.7389, lng: 37.5844},
+  {id: -3, n: 'Druzhkivka', lat: 48.6303, lng: 37.5560}, {id: -4, n: 'Kostiantynivka', lat: 48.5277, lng: 37.7069},
+].map(b => ({...b, kind: 'belt'}));
+for (const b of BELT) byId.set(b.id, b);
+const GOLD = [255, 205, 96];
+
+/* ---------- map: Google basemap + deck.gl (WebGL) for every feature ---------- */
+const hex = (h, a = 255) => { const n = parseInt((h || '#888888').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, a]; };
+const M = {
+  async init() {
+    const {Map} = await google.maps.importLibrary('maps');
+    const host = $('#map'); host.innerHTML = '<div id="gmap" style="width:100%;height:100%"></div>';
+    this.map = new Map($('#gmap'), {
+      center: {lat: 48.5, lng: 36.6}, zoom: 7, mapTypeId: 'hybrid', backgroundColor: '#0b0f14',
+      disableDefaultUI: true, zoomControl: true, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
+      zoomControlOptions: {position: google.maps.ControlPosition.RIGHT_BOTTOM},
+    });
+    this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
+      getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
+      onClick: info => { if (info.object) select(info.object.id); },
+      onHover: info => { if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+    });
+    this.overlay.setMap(this.map);
+    this.zoom = 7;
+    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(); const ob = this.band(this.zoom), nb = this.band(z); this.zoom = z; if (ob !== nb || (this.zoom >= 8.5) !== (z >= 8.5)) this.draw(); $('#btn3d').hidden = z < 11.5; });
+    // keep the glass cheap while the map moves
+    let t; const moving = () => { document.body.classList.add('moving'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('moving'), 220); };
+    this.map.addListener('bounds_changed', moving);
+  },
+  offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
+  band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
+  data: {pts: []},
+  setPoints({ev, un, pl}) { this.data.pts = [...pl, ...un, ...ev].filter(x => x.ic); this.draw(); },
+  async loadForts() {
+    if (this.forts) return;
+    toast('Loading fortification lines…', 0);
+    try { await loadScript('data/fortifications.js'); } catch (e) { toast('Could not load fortification lines.'); return; }
+    this.forts = [];
+    for (const g of window.GEO_FORTS || []) { const c = hex(g.col), w = +g.w || 1.2; for (const l of g.lines) this.forts.push({p: l, c, w}); }
+    toast(this.zoom < 8.5 ? 'Fortification lines appear when you zoom in closer.' : '');
+    this.draw();
+  },
+  draw() {
+    if (!this.overlay) return;
+    const b = this.band(this.zoom), sel = S.selected, L = S.layers;
+    const sizeOf = d => { const base = d.kind === 'event' || d.type === 'Site' ? [18, 24, 28, 32, 34][b] : d.kind === 'unit' ? [14, 22, 28, 34, 40][b] : [12, 18, 22, 26, 30][b]; return d.id === sel ? base * 1.45 : base; };
+    const layers = [
+      new deck.PolygonLayer({id: 'zones', data: zones.filter(z => L['z_' + z.g]), getPolygon: d => d.c, pickable: true,
+        getFillColor: d => hex(d.col, Math.round((d.id === sel ? Math.min(.75, d.a + .25) : d.a) * 255)),
+        getLineColor: d => d.id === sel ? [255, 255, 255, 255] : hex(d.col), getLineWidth: d => d.id === sel ? 3 : 1.2, lineWidthUnits: 'pixels',
+        updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}}),
+      L.lines && new deck.PathLayer({id: 'infra-lines', data: lines, getPath: d => d.line, getColor: d => hex(d.col), getWidth: d => +d.w || 1.2, widthUnits: 'pixels'}),
+      L.forts && this.forts && this.zoom >= 8.5 && new deck.PathLayer({id: 'forts', data: this.forts, getPath: d => d.p, getColor: d => d.c, getWidth: d => d.w, widthUnits: 'pixels', capRounded: true, jointRounded: true}),
+      L.belt && new deck.PathLayer({id: 'belt-line', data: [{p: BELT.map(c => [c.lng, c.lat])}], getPath: d => d.p, getColor: [...GOLD, 200], getWidth: 2, widthUnits: 'pixels',
+        getDashArray: [6, 5], dashJustified: true, extensions: [new deck.PathStyleExtension({dash: true})]}),
+      L.belt && new deck.ScatterplotLayer({id: 'belt-glow', data: BELT, getPosition: d => [d.lng, d.lat], getRadius: 9000, radiusMinPixels: 18,
+        getFillColor: [...GOLD, 28], stroked: false}),
+      L.belt && new deck.ScatterplotLayer({id: 'belt-ring', data: BELT, getPosition: d => [d.lng, d.lat], getRadius: 6500, radiusMinPixels: 12, pickable: true,
+        filled: true, getFillColor: d => d.id === sel ? [...GOLD, 70] : [...GOLD, 22], stroked: true, getLineColor: [...GOLD, 255], getLineWidth: d => d.id === sel ? 3.5 : 2.2, lineWidthUnits: 'pixels',
+        updateTriggers: {getFillColor: sel, getLineWidth: sel}}),
+      L.belt && this.zoom >= 6.5 && new deck.TextLayer({id: 'belt-label', data: BELT, getPosition: d => [d.lng, d.lat], getText: d => d.n.toUpperCase(),
+        getSize: 12, getColor: [...GOLD, 255], fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', getPixelOffset: [0, -26], characterSet: 'auto',
+        outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}),
+      new deck.IconLayer({id: 'icons', data: this.data.pts, pickable: true, sizeUnits: 'pixels', alphaCutoff: .05,
+        getPosition: d => [d.lng, d.lat],
+        getIcon: d => { const s = (D.meta.icons || {})[d.ic] || [64, 64]; return {id: 'i' + d.ic, url: iconUri(d.ic), width: s[0], height: s[1], anchorY: d.kind === 'event' || d.type === 'Site' ? s[1] : s[1] / 2}; },
+        getSize: sizeOf, updateTriggers: {getSize: [b, sel]}}),
+    ].filter(Boolean);
+    this.overlay.setProps({layers});
+  },
+  renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
+  restyle() { this.draw(); },
+  render(f) { this.setPoints(f); },
+  flyTo(x) { this.map.panTo({lat: x.lat, lng: x.lng}); if (this.map.getZoom() < 10) setTimeout(() => this.map.setZoom(11), 300); },
+  setBasemap(b) { this.map.setMapTypeId(b === 'sat' ? 'hybrid' : 'roadmap'); },
+};
+
+/* ---------- 3D close-up (Google photorealistic 3D) ---------- */
+async function open3D() {
+  const c = M.map.getCenter(), box = $('#view3d');
+  box.hidden = false; box.querySelector('.v3dmap').innerHTML = '';
+  try {
+    const lib = await google.maps.importLibrary('maps3d'), {PinElement} = await google.maps.importLibrary('marker');
+    const m = new lib.Map3DElement({center: {lat: c.lat(), lng: c.lng(), altitude: 0}, range: 4500, tilt: 62, heading: 0, mode: 'HYBRID', defaultUIDisabled: true});
+    box.querySelector('.v3dmap').append(m);
+    const near = S.list.filter(e => Math.abs(e.lat - c.lat()) < .25 && Math.abs(e.lng - c.lng()) < .35).slice(0, 150);
+    const C = {strike: '#ff5d4f', ground: '#f7b844', other: '#2f8fe0'};
+    for (const e of near) {
+      const mk = new lib.Marker3DInteractiveElement({position: {lat: e.lat, lng: e.lng}, altitudeMode: 'CLAMP_TO_GROUND', title: e.n});
+      mk.append(new PinElement({background: C[e.cat], borderColor: '#fff', glyphColor: '#fff', scale: .9}));
+      mk.addEventListener('gmp-click', () => select(e.id));
+      m.append(mk);
+    }
+    setTimeout(() => m.flyCameraAround?.({camera: {center: {lat: c.lat(), lng: c.lng(), altitude: 0}, range: 4500, tilt: 62, heading: 0}, durationMillis: 40000, rounds: 1}), 1200);
+  } catch (err) { box.hidden = true; toast('3D view is not available for this key.'); }
+}
+$('#btn3d').onclick = open3D;
+$('#close3d').onclick = () => { $('#view3d').hidden = true; $('#view3d .v3dmap').innerHTML = ''; };
+
+/* ---------- refresh ---------- */
+let raf = 0, ready = false;
+function refresh(now) {
+  if (!now) { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => refresh(true)); return; }
+  const f = filtered();
+  S.list = [...f.ev].sort((a, b) => (b.dn ?? -1) - (a.dn ?? -1) || b.id - a.id);
+  if (ready) M.render(f);
+  $('#sTotal').textContent = f.ev.length.toLocaleString();
+  $('#sStrike').textContent = f.ev.filter(e => e.cat === 'strike').length.toLocaleString();
+  $('#sGround').textContent = f.ev.filter(e => e.cat === 'ground').length.toLocaleString();
+  renderFeed();
+}
+
+/* ---------- feed ---------- */
+function domain(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return 'link'; } }
+const SRC_NAME = {'t.me': 'Telegram', 'x.com': 'X', 'twitter.com': 'X', 'youtube.com': 'YouTube', 'bsky.app': 'Bluesky', 'facebook.com': 'Facebook'};
+const fmtDate = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : 'Undated';
+const catLabel = e => e.cat === 'strike' ? STRIKE_LABEL[e.st || 'blast'] : CAT_LABEL[e.cat];
+function renderFeed() {
+  const L = S.list, n = Math.min(L.length, S.feedLimit);
+  $('#feedCount').textContent = L.length ? `${L.length.toLocaleString()} reports` : '';
+  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${S.when === 'today' ? 'No reports dated today yet.' : 'No reports in this period.'}<br><button class="more" id="allBtn">Show all time</button></div>`; return; }
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const e = L[i], src = e.l[0] ? (SRC_NAME[domain(e.l[0])] || domain(e.l[0])) : '';
+    h += `<button class="item${e.id === S.selected ? ' sel' : ''}" data-id="${e.id}"><span class="when"><b>${e.date ? new Date(e.date + 'T12:00:00').getDate() : '–'}</b>${e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(e.n)}</span><span class="m"><span class="c-${e.cat}">${catLabel(e)}</span>${src ? `<span>·</span><span>${esc(src)}</span>` : ''}</span></span></button>`;
+  }
+  if (L.length > n) h += `<button class="more" id="moreBtn">Show more</button>`;
+  $('#feed').innerHTML = h;
+}
+$('#feed').addEventListener('click', e => {
+  if (e.target.closest('#moreBtn')) { S.feedLimit += 120; renderFeed(); return; }
+  if (e.target.closest('#allBtn')) { setWhen('all'); return; }
+  const b = e.target.closest('.item'); if (b) select(+b.dataset.id, true);
+});
+
+/* ---------- date filter ---------- */
+function setWhen(w) {
+  S.when = w; S.feedLimit = 120;
+  document.querySelectorAll('#when button').forEach(b => b.classList.toggle('on', b.dataset.w === w));
+  $('#custom').hidden = w !== 'custom';
+  refresh();
+}
+$('#when').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setWhen(b.dataset.w); });
+$('#dFrom').addEventListener('change', e => { S.custom[0] = e.target.value || null; refresh(); });
+$('#dTo').addEventListener('change', e => { S.custom[1] = e.target.value || null; refresh(); });
+$('#dFrom').max = $('#dTo').max = todayISO;
+
+/* ---------- layers & legend ---------- */
+function row(k, lbl, sw, ct, hint) {
+  return `<button class="lrow" data-k="${k}" aria-pressed="${!!S.layers[k]}">${sw}<span class="lbl">${lbl}${hint ? `<small>${hint}</small>` : ''}</span><span class="ct">${ct}</span><span class="tg"></span></button>`;
+}
+const imgSw = ic => ic ? `<img class="pinsw patch" src="${iconUri(ic)}" alt="">` : '<span class="pinsw"></span>';
+function renderLayers() {
+  const n = c => events.filter(e => e.cat === c).length, evIc = events[0] && events[0].ic;
+  let h = '<div class="lgroup">Reports <span class="muted">attacks & movements</span></div>';
+  h += row('strike', 'Strikes', imgSw(evIc), n('strike'), 'Drone, missile, bomb and artillery strikes');
+  h += row('ground', 'Ground actions', imgSw(evIc), n('ground'), 'Captures, advances and assaults');
+  h += row('other', 'Other reports', imgSw(evIc), n('other'));
+  h += '<div class="lgroup">Territory <span class="muted">click a zone for details</span></div>';
+  for (const g of Object.keys(ZONE_G)) {
+    const zs = zones.filter(z => z.g === g); if (!zs.length) continue;
+    const cols = [...new Set(zs.map(z => z.col))];
+    h += row('z_' + g, ZONE_G[g].lbl, `<span class="zsw">${cols.slice(0, 4).map(c => `<i style="background:${c}"></i>`).join('')}</span>`, zs.length, ZONE_G[g].desc);
+  }
+  const unitIc = (units.find(u => u.ic) || {}).ic, plIc = (places.find(p => p.type === 'Bridge' && p.ic) || {}).ic;
+  h += '<div class="lgroup">Forces & places</div>';
+  h += row('belt', 'Fortress belt', '<span class="pinsw"><i class="ring"></i></span>', BELT.length, 'Sloviansk, Kramatorsk, Druzhkivka, Kostiantynivka');
+  h += row('unit', 'Units & battalions', imgSw(unitIc), units.length, 'Shown with their own insignia');
+  h += row('infra', 'Infrastructure', imgSw(plIc), places.length, 'Bridges, substations, airbases, ports, rail');
+  h += row('lines', 'Infrastructure lines', '<span class="pinsw"><i class="lsw" style="background:#ffd600"></i></span>', '');
+  h += row('forts', 'Fortification lines', '<span class="pinsw"><i class="lsw" style="background:#ffff8d"></i></span>', '', 'Trenches, wire and anti-tank lines (zoom in)');
+  h += `<button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#7dd3fc"></i></span><span class="lbl">Weather radar</span><span class="note">Soon</span></button>
+        <button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Soon</span></button>`;
+  $('#layerList').innerHTML = h;
+}
+$('#layerList').addEventListener('click', e => {
+  const b = e.target.closest('.lrow[data-k]'); if (!b) return;
+  const k = b.dataset.k; S.layers[k] = !S.layers[k];
+  try { localStorage.setItem('vantage.layers.v5', JSON.stringify(S.layers)); } catch (_) {}
+  renderLayers();
+  if (ready && (k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt')) M.renderStatic();
+  refresh();
+});
+
+/* ---------- detail ---------- */
+const BRAND = {
+  x: '<svg viewBox="0 0 24 24"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1 2h6.4l4.4 5.8L18.9 2zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20z"/></svg>',
+  tg: '<svg viewBox="0 0 24 24"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.6 2.8c.9-.3 1.6.2 1.3 1.5z"/></svg>',
+  yt: '<svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9L15.5 12l-5.8 3.1z"/></svg>',
+  link: '<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
+};
+const ARROW = '<svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+function srcCard(u, small) {
+  const d = domain(u); let p = []; try { p = new URL(u).pathname.split('/').filter(Boolean); } catch (_) {}
+  const s = d === 'x.com' || d === 'twitter.com' ? {k: 'x', name: 'View post on X', who: p[0] ? '@' + p[0] : d}
+    : d === 't.me' ? {k: 'tg', name: 'Open in Telegram', who: p[0] ? '@' + p[0] + (p[1] ? ' · post ' + p[1] : '') : d}
+    : d.endsWith('youtube.com') || d === 'youtu.be' ? {k: 'yt', name: 'Watch on YouTube', who: d} : {k: 'link', name: 'Open source', who: d};
+  return `<a class="cta${small ? ' sm' : ''}" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="pi ${s.k}">${BRAND[s.k]}</span><span class="ct"><b>${esc(s.name)}</b><small>${esc(s.who)}</small></span>${ARROW}</a>`;
+}
+function splitTitle(s) {
+  s = (s || '').trim(); if (s.length <= 110) return {t: s, rest: ''};
+  const m = s.slice(40).search(/[.!?]\s/);
+  return m >= 0 && m + 41 <= 160 ? {t: s.slice(0, m + 41).trim(), rest: s.slice(m + 41).trim()} : {t: s, rest: ''};
+}
+function select(id, fly) {
+  const x = byId.get(id); if (!x) return;
+  S.selected = id;
+  if (ready) { M.restyle(); if (fly) M.flyTo(x); }
+  document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel'));
+  const it = document.querySelector(`.item[data-id="${id}"]`);
+  if (it) { it.classList.add('sel'); const f = $('#feed'), top = it.offsetTop - f.offsetTop; if (top < f.scrollTop || top + it.offsetHeight > f.scrollTop + f.clientHeight) f.scrollTo({top: top - 40, behavior: 'smooth'}); }
+  renderDetail(x);
+}
+function renderDetail(x) {
+  let tag, hero = '', title = '', body = '';
+  if (x.kind === 'event') {
+    tag = catLabel(x);
+    const sp = splitTitle(x.n); title = sp.t; body = [sp.rest, x.d].filter(Boolean).join('\n\n');
+    if (x.date) {
+      const d = new Date(x.date + 'T12:00:00'), ago = dayNum(todayISO) - x.dn;
+      hero = `<div class="dhero"><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${d.toLocaleDateString('en-GB', {weekday: 'long'})} · ${ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : ago + ' days ago'}</div></div></div>`;
+    } else hero = `<div class="dhero und"><div class="dday">Undated</div><div><div class="dwk">No date given on the source map</div></div></div>`;
+  } else if (x.kind === 'unit') {
+    tag = 'Unit';
+    const [w, h] = iconSize(x.ic, 64);
+    hero = `<div class="dhero">${x.ic ? `<img src="${iconUri(x.ic)}" width="${w}" height="${h}" alt="">` : ''}<div><div class="dmon">${esc(x.n)}</div><div class="dwk">Position as marked on the source map</div></div></div>`;
+  } else if (x.kind === 'belt') {
+    tag = 'Fortress belt';
+    hero = `<div class="dhero"><span class="beltbig"></span><div><div class="dmon">${esc(x.n)}</div><div class="dwk">Fortress belt city · key objective</div></div></div>`;
+    body = 'One of the four fortified cities on Ukraine\'s main defensive line in Donetsk oblast: Sloviansk, Kramatorsk, Druzhkivka and Kostiantynivka. Highlighted by Vantage because these are major objectives; the outline is not from the source map.';
+  } else if (x.kind === 'zone') {
+    const G = ZONE_G[x.g]; tag = 'Territory';
+    hero = `<div class="dhero"><span class="zbig" style="background:${x.col}"></span><div><div class="dmon">${esc(G.lbl)}</div><div class="dwk">${esc(x.region)} sector</div></div></div>`;
+    title = x.n; body = G.desc;
+  } else {
+    tag = x.type || 'Place';
+    hero = `<div class="dhero">${x.ic ? `<img src="${iconUri(x.ic)}" height="48" alt="">` : ''}<div><div class="dmon">${esc(x.n)}</div><div class="dwk">${esc(x.type)}${x.date ? ' · ' + fmtDate(x.date) : ''}</div></div></div>`;
+    body = x.d || '';
+  }
+  const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [];
+  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').textContent = tag;
+  $('#dBody').innerHTML = `${hero}
+    ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
+    ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
+    ${links.length ? srcCard(links[0]) + links.slice(1).map(u => srcCard(u, true)).join('') : ''}
+    ${imgs.length ? `<div class="dimgs">${imgs.map(s => `<img src="${esc(s)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>` : ''}
+    <div class="dfoot">
+      <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
+      <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
+      <a class="chip" href="${esc(D.meta.source)}" target="_blank" rel="noopener">Source map</a>
+    </div>`;
+  $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
+  $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
+  $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' ? 'visible' : 'hidden';
+}
+function closeDetail() { S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
+function step(d) {
+  const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
+  if (n) { const k = S.list.indexOf(n); if (k >= S.feedLimit) { S.feedLimit = k + 20; renderFeed(); } select(n.id, true); }
+}
+$('#dClose').onclick = closeDetail; $('#dPrev').onclick = () => step(-1); $('#dNext').onclick = () => step(1);
+
+/* ---------- tooltip / toast ---------- */
+function showTip(x, ev) {
+  if (!x || !ev) return;
+  const sub = x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
+  const t = $('#tip');
+  t.innerHTML = `${x.ic && x.kind !== 'event' ? `<img src="${iconUri(x.ic)}" alt="" style="height:28px;float:left;margin:0 9px 0 0">` : ''}${esc(x.n || ZONE_G[x.g]?.lbl || '')}<small>${esc(sub)}</small>`;
+  t.style.left = Math.min(innerWidth - 300, ev.clientX + 14) + 'px';
+  t.style.pointerEvents = 'none'; t.style.top = (ev.clientY + 14) + 'px'; t.classList.add('on');
+}
+function hideTip() { $('#tip').classList.remove('on'); }
+let toastT;
+function toast(msg, ms = 3200) {
+  const t = $('#toast'); clearTimeout(toastT);
+  if (!msg) { t.classList.remove('on'); return; }
+  t.textContent = msg; t.classList.add('on'); if (ms) toastT = setTimeout(() => t.classList.remove('on'), ms);
+}
+
+/* ---------- controls ---------- */
+let qT;
+$('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); S.feedLimit = 120; refresh(); }, 120); });
+$('#bmSat').onclick = () => { S.basemap = 'sat'; $('#bmSat').classList.add('on'); $('#bmMap').classList.remove('on'); ready && M.setBasemap('sat'); };
+$('#bmMap').onclick = () => { S.basemap = 'map'; $('#bmMap').classList.add('on'); $('#bmSat').classList.remove('on'); ready && M.setBasemap('map'); };
+$('#panelBtn').onclick = () => document.body.classList.toggle('nopanel');
+addEventListener('keydown', e => {
+  if (e.target.matches('input')) { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.key === '/') { e.preventDefault(); document.body.classList.remove('nopanel'); $('#q').focus(); }
+  else if (e.key === 'Escape') closeDetail();
+  else if (e.key === 'ArrowRight' && S.selected) step(1);
+  else if (e.key === 'ArrowLeft' && S.selected) step(-1);
+});
+addEventListener('error', e => { if (e.message && !/ResizeObserver/.test(e.message)) toast('Error: ' + e.message, 7000); });
+addEventListener('unhandledrejection', e => toast('Error: ' + ((e.reason && e.reason.message) || e.reason), 7000));
+
+/* ---------- helpers ---------- */
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.append(s); }); }
+function bootError(msg) { const b = $('#boot'); if (!b) return; b.classList.remove('gone'); b.classList.add('err'); $('#bootMsg').textContent = msg; }
+function syncText() {
+  const mins = Math.round((Date.now() - new Date(D.meta.built)) / 6e4);
+  const ago = mins < 60 ? `${mins}m ago` : mins < 2880 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
+  $('#syncText').textContent = `${events.length.toLocaleString()} reports · synced ${ago}`;
+  $('#syncText').parentElement.title = `${D.meta.title}\n${D.meta.credit}`;
+}
+
+/* ---------- boot ---------- */
+renderLayers(); syncText(); refresh(true);
+loadGoogle()
+  .then(() => M.init())
+  .then(() => { ready = true; refresh(true); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
+})();
