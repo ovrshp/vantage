@@ -37,7 +37,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); } catch (_) {}
 if (innerWidth < 900) document.body.classList.add('nopanel');
@@ -97,8 +97,8 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     this.zoom = 7;
@@ -129,6 +129,9 @@ const M = {
         getFillColor: d => hex(d.col, Math.round((d.id === sel ? Math.min(.75, d.a + .25) : d.a) * 255)),
         getLineColor: d => d.id === sel ? [255, 255, 255, 255] : hex(d.col), getLineWidth: d => d.id === sel ? 3 : 1.2, lineWidthUnits: 'pixels',
         updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}}),
+      L.asylum && ASY.fc && new deck.GeoJsonLayer({id: 'asylum', data: ASY.fc, pickable: true, stroked: true, filled: true,
+        getFillColor: f => f.properties.id === sel ? [255, 255, 255, 120] : ASY.color(f.properties.rate), getLineColor: f => f.properties.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 70],
+        getLineWidth: f => f.properties.id === sel ? 2.5 : .6, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}}),
       L.lines && new deck.PathLayer({id: 'infra-lines', data: lines, getPath: d => d.line, getColor: d => hex(d.col), getWidth: d => +d.w || 1.2, widthUnits: 'pixels'}),
       L.forts && this.forts && this.zoom >= 8.5 && new deck.PathLayer({id: 'forts', data: this.forts, getPath: d => d.p, getColor: d => d.c, getWidth: d => d.w, widthUnits: 'pixels', capRounded: true, jointRounded: true}),
       L.belt && new deck.PathLayer({id: 'belt-line', data: [{p: BELT.map(c => [c.lng, c.lat])}], getPath: d => d.p, getColor: [...GOLD, 200], getWidth: 2, widthUnits: 'pixels',
@@ -218,6 +221,35 @@ $('#feed').addEventListener('click', e => {
   const b = e.target.closest('.item'); if (b) select(+b.dataset.id, true);
 });
 
+/* ---------- UK asylum support by council (Home Office, aggregate counts only) ---------- */
+const ASY = {
+  stops: [[0, [40, 52, 74]], [5, [44, 94, 122]], [10, [52, 140, 146]], [20, [140, 196, 110]], [35, [246, 206, 88]], [60, [255, 120, 70]]],
+  color(r) { const s = this.stops; let i = s.length - 1; while (i > 0 && r < s[i][0]) i--; const a = s[i], b = s[Math.min(i + 1, s.length - 1)];
+    const t = b[0] === a[0] ? 0 : Math.min(1, (r - a[0]) / (b[0] - a[0])); return [...a[1].map((c, k) => Math.round(c + (b[1][k] - c) * t)), 175]; },
+};
+let asyP = null;
+const KEY = (v, re) => { const k = Object.keys(v).find(k => re.test(k)); return k ? v[k] : 0; };
+function loadAsylum() {
+  if (asyP) return asyP;
+  toast('Loading Home Office asylum support figures…', 0);
+  asyP = loadScript('data/asylum.js').then(() => {
+    const A = window.GEO_ASYLUM; let i = 0;
+    ASY.meta = A;
+    ASY.fc = {type: 'FeatureCollection', features: A.areas.map(a => {
+      const id = -1000 - (i++), v = a.v, total = KEY(v, /Supported Asylum \(total\)/i), pop = KEY(v, /^Population$/i);
+      const z = {id, kind: 'asylum', n: a.n, code: a.code, total, pop, rate: pop ? total / pop * 1e4 : 0,
+        parts: [['Dispersal accommodation', KEY(v, /Dispersal/i)], ['Contingency (mostly hotels)', KEY(v, /Contingency/i)], ['Initial accommodation', KEY(v, /Initial/i)],
+                ['Other accommodation', KEY(v, /Other Accommodation/i)], ['Subsistence only', KEY(v, /Subsistence/i)]]};
+      const c = a.g.type === 'Polygon' ? a.g.coordinates[0] : a.g.coordinates[0][0]; let sx = 0, sy = 0; for (const [x, y] of c) { sx += x; sy += y; }
+      z.lng = sx / c.length; z.lat = sy / c.length; z.hay = (a.n + ' asylum').toLowerCase(); byId.set(id, z);
+      return {type: 'Feature', properties: {id, rate: z.rate}, geometry: a.g};
+    })};
+    toast(''); $('#asyLegend').hidden = !S.layers.asylum; $('#asyAsAt').textContent = 'As at ' + A.as_at + ' · Home Office'; if (ready) M.draw();
+  }).catch(() => { asyP = null; toast('Could not load the asylum support figures.'); });
+  return asyP;
+}
+if (S.layers.asylum) loadAsylum();
+
 /* ---------- older geolocations, loaded on demand ---------- */
 let archiveP = null;
 function loadArchive() {
@@ -266,6 +298,8 @@ function renderLayers() {
     h += row('z_' + g, ZONE_G[g].lbl, `<span class="zsw">${cols.slice(0, 4).map(c => `<i style="background:${c}"></i>`).join('')}</span>`, zs.length, ZONE_G[g].desc);
   }
   const unitIc = (units.find(u => u.ic) || {}).ic, plIc = (places.find(p => p.type === 'Bridge' && p.ic) || {}).ic;
+  h += '<div class="lgroup">United Kingdom</div>';
+  h += row('asylum', 'Asylum support by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', 361, 'Home Office quarterly figures, per 10,000 residents. Counts only, no addresses');
   h += '<div class="lgroup">Forces & places</div>';
   h += row('belt', 'Fortress belt', '<span class="pinsw"><i class="ring"></i></span>', BELT.length, 'Sloviansk, Kramatorsk, Druzhkivka, Kostiantynivka');
   const u1 = units.filter(u => u.id < 1e7), u2 = units.filter(u => u.id >= 1e7);
@@ -284,7 +318,8 @@ $('#layerList').addEventListener('click', e => {
   try { localStorage.setItem('vantage.layers.v6', JSON.stringify(S.layers)); } catch (_) {}
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
-  if (ready && (k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
+  if (k === 'asylum') { $('#asyLegend').hidden = !S.layers.asylum; if (S.layers.asylum) { loadAsylum(); if (ready) { M.map.setCenter({lat: 54.6, lng: -3.2}); M.map.setZoom(5.6); } } }
+  if (ready && (k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 });
 
@@ -336,6 +371,13 @@ function renderDetail(x) {
     const lastLinks = URLS(x.last || '');
     body = [x.sub, x.num ? 'Military unit number: ' + x.num : '', x.last ? 'Last known location: ' + x.last.replace(/https?:\/\/\S+/g, '').trim() : ''].filter(Boolean).join('\n');
     x = {...x, l: lastLinks};
+  } else if (x.kind === 'asylum') {
+    tag = 'Asylum support';
+    hero = `<div class="dhero"><div class="dday">${Math.round(x.total).toLocaleString()}</div><div><div class="dmon">${esc(x.n)}</div><div class="dwk">supported asylum seekers · ${x.rate.toFixed(1)} per 10,000 residents</div></div></div>`;
+    const mx = Math.max(1, ...x.parts.map(p => p[1]));
+    body = '';
+    x = {...x, _bars: `<div class="bars">${x.parts.map(([l, v]) => `<div class="bar"><span>${l}</span><b>${Math.round(v).toLocaleString()}</b><i style="width:${v / mx * 100}%"></i></div>`).join('')}</div>
+      <p class="ddesc">As at ${esc(ASY.meta.as_at)}. Home Office table Asy_D11, includes dependants. Population: ${Math.round(x.pop).toLocaleString()}. The Home Office publishes counts by council only, not addresses.</p>`};
   } else if (x.kind === 'belt') {
     tag = 'Fortress belt';
     hero = `<div class="dhero"><span class="beltbig"></span><div><div class="dmon">${esc(x.n)}</div><div class="dwk">Fortress belt city · key objective</div></div></div>`;
@@ -354,12 +396,13 @@ function renderDetail(x) {
   $('#dBody').innerHTML = `${hero}
     ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
     ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
+    ${x._bars || ''}
     ${links.length ? srcCard(links[0]) + links.slice(1).map(u => srcCard(u, true)).join('') : ''}
     ${imgs.length ? `<div class="dimgs">${imgs.map(s => `<img src="${esc(s)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>` : ''}
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
-      <a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>
+      ${x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
@@ -375,7 +418,7 @@ $('#dClose').onclick = closeDetail; $('#dPrev').onclick = () => step(-1); $('#dN
 /* ---------- tooltip / toast ---------- */
 function showTip(x, ev) {
   if (!x || !ev) return;
-  const sub = x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
+  const sub = x.kind === 'asylum' ? `${Math.round(x.total).toLocaleString()} supported · ${x.rate.toFixed(1)} per 10k` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
   const t = $('#tip');
   t.innerHTML = `${x.ic && x.kind !== 'event' ? `<img src="${iconUri(x.ic)}" alt="" style="height:28px;float:left;margin:0 9px 0 0">` : ''}${esc(x.n || ZONE_G[x.g]?.lbl || '')}<small>${esc(sub)}</small>`;
   t.style.left = Math.min(innerWidth - 300, ev.clientX + 14) + 'px';

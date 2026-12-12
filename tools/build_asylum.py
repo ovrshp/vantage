@@ -88,7 +88,13 @@ def parse_asylum(raw, url):
             for _, r in body_prev.iterrows():
                 code = str(r[ccode]); p = prev.setdefault(code, {})
                 for k, v in rowdict(r).items(): p[k] = p.get(k, 0) + v
-        return {"sheet": name, "as_at": str(pd.to_datetime(latest, errors="coerce").date()) if latest is not None else "",
+        title = " ".join(str(c) for c in df.iloc[0].tolist() if str(c) != "nan")
+        mt = re.search(r"as at (\d{1,2} \w+ \d{4})", title)
+        as_at = mt.group(1) if mt else (str(pd.to_datetime(latest, errors="coerce").date()) if latest is not None else "")
+        keep = lambda k: re.search(r"asylum|subsistence|^population$", k, re.I)
+        agg = {c: {"name": a["name"], "v": {k: v for k, v in a["v"].items() if keep(k)}} for c, a in agg.items()}
+        numcols = [c for c in numcols if keep(c)]
+        return {"sheet": name, "as_at": as_at,
                 "prev_as_at": str(pd.to_datetime(prev_date, errors="coerce").date()) if prev_date is not None else "",
                 "measures": numcols, "areas": agg, "prev": prev}
     raise RuntimeError("Could not find the asylum support table in the dataset")

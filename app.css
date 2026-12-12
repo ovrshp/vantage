@@ -324,3 +324,18 @@ body.moving .brand,body.moving .seg,body.moving .status,body.moving #topbar>.ico
 #boot .logo{width:150px;height:96px;border-radius:28px}
 #boot .logo svg{width:128px;height:auto;animation:rise 1.6s ease-out both}
 @keyframes rise{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ===== v9: UK asylum layer ===== */
+.legendcard{position:fixed;left:390px;bottom:18px;z-index:4;width:280px;padding:12px 14px;border-radius:18px;font-size:11.5px;color:var(--ink2);
+  background:var(--gl-bg);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-edge),var(--gl-drop)}
+body.nopanel .legendcard{left:14px}
+.legendcard .lt{color:var(--ink);font-weight:500;font-size:12px;margin-bottom:8px}
+.legendcard .ramp{height:10px;border-radius:999px;background:linear-gradient(90deg,#28344a,#2c5e7a 8%,#348c92 17%,#8cc46e 33%,#f6ce58 58%,#ff7846);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.legendcard .ticks{display:flex;justify-content:space-between;margin-top:4px;font-family:"Geist Mono",monospace;font-size:10.5px}
+.legendcard .la{margin-top:6px;color:var(--ink3)}
+.bars{display:grid;gap:8px;margin:4px 0 14px}
+.bar{position:relative;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);overflow:hidden;font-size:13px}
+.bar span{color:var(--ink2);position:relative;z-index:1}.bar b{position:relative;z-index:1;font-variant-numeric:tabular-nums}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(88,213,201,.35),rgba(88,213,201,.12));border-radius:12px}
+.tag.asylum{background:rgba(88,213,201,.14);color:#8ee8de}
+@media (max-width:900px){.legendcard{left:14px;right:14px;width:auto}}
