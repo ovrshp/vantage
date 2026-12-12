@@ -75,15 +75,19 @@ def build_gazetteer():
 def locate(text, names, pos, big):
     t = " " + re.sub(r"[^\w\s.'-]", " ", text.lower()) + " "
     hits = []
-    if re.search(r"(?<![\w.])(US|U\.S\.|USA)(?![\w])", text) and "US" in pos:
-        lat, lng, cname = pos["US"]; hits.append({"iso": "US", "name": cname, "lat": lat, "lng": lng})
+    mu = re.search(r"(?<![\w.])(US|U\.S\.|USA)(?![\w])", text)
+    if mu and "US" in pos:
+        lat, lng, cname = pos["US"]; hits.append({"iso": "US", "name": cname, "lat": lat, "lng": lng, "_i": mu.start()})
     for name, iso in sorted(names.items(), key=lambda kv: -len(kv[0])):
-        if iso in pos and re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(name), t) and iso not in [h["iso"] for h in hits]:
-            lat, lng, cname = pos[iso]; hits.append({"iso": iso, "name": cname, "lat": lat, "lng": lng})
+        m = re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(name), t)
+        if iso in pos and m and iso not in [h["iso"] for h in hits]:
+            lat, lng, cname = pos[iso]; hits.append({"iso": iso, "name": cname, "lat": lat, "lng": lng, "_i": m.start()})
     if not hits:  # fall back to big cities
         for name, c in big.items():
             if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(name), t):
                 hits.append({"iso": c["countrycode"], "name": c["name"], "lat": float(c["latitude"]), "lng": float(c["longitude"])}); break
+    hits.sort(key=lambda h: h.get("_i", 0))  # title first, in reading order
+    for h in hits: h.pop("_i", None)
     return hits[:3]
 
 
