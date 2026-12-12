@@ -2,4 +2,39 @@ dataset: https://assets.publishing.service.gov.uk/media/6b04824b992d28898996bcb4
 
 sheets: Cover_sheet, Table_of_Contents, Notes, Reg_01, Reg_02
 
-ERROR: RuntimeError('Could not find the asylum support table in the dataset')
+sheet 'Reg_01': header row None; first rows:
+Reg_01: Immigration groups, by Region and Devolved Administration, as at 30 September 2026 | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan
+Location | Homes for Ukraine (arrivals) | Afghan Resettlement Programme (population) | of which - transitional accommodation | of which - settled in LA housing | of which - settled in PRS housing | Supported Asylum (population) | of which - Initial Accommodation | of which - Dispersal Accommodation | of which - Contingency Accommodation | of which - Other Accommodation | of which - Subsistence onl
+England - total | 143565 | 30299 | 992 | 25137 | 4170 | 80081 | 1307 | 60630 | 13064 | 1195 | 3885 | 253945 | 58834812 | 0.004316237128453814
+England - East Midlands | 10688 | 1473 | 0 | 1267 | 206 | 8233 | 191 | 7194 | 650 | 0 | 198 | 20394 | 5085641 | 0.004010113965968105
+England - East of England | 16680 | 2714 | 0 | 2314 | 400 | 4968 | 0 | 3068 | 903 | 728 | 269 | 24362 | 6613801 | 0.003683509679229841
+England - London | 35591 | 4138 | 0 | 3120 | 1018 | 11122 | 384 | 4246 | 4945 | 0 | 1547 | 50851 | 9122909 | 0.005573989612304584
+England - North East | 3630 | 1555 | 0 | 1525 | 30 | 7083 | 0 | 6844 | 147 | 0 | 92 | 12268 | 2762746 | 0.0044405095510046885
+England - North West | 11845 | 3183 | 118 | 2361 | 704 | 19425 | 331 | 16699 | 1925 | 0 | 470 | 34453 | 7772854 | 0.004432477440075421
+England - South East | 29925 | 6880 | 874 | 5235 | 771 | 6479 | 0 | 3948 | 1709 | 467 | 355 | 43284 | 9691844 | 0.004466023184029788
+England - South West | 16082 | 3302 | 0 | 3106 | 196 | 3418 | 0 | 2805 | 433 | 0 | 180 | 22802 | 5906997 | 0.0038601678653298792
+England - West Midlands | 10649 | 3523 | 0 | 2919 | 604 | 11748 | 94 | 9805 | 1415 | 0 | 434 | 25920 | 6205854 | 0.00417670154663645
+England - Yorkshire and The Humber | 8434 | 3531 | 0 | 3290 | 241 | 7605 | 307 | 6021 | 937 | 0 | 340 | 19570 | 5672166 | 0.003450181112470968
+
+sheet 'Reg_02': header row 1; first rows:
+Reg_02: Immigration groups, by Local Authority, as at 30 September 2026 | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan | nan
+Local authority | Region / Nation | LTLA (ONS code) | Homes for Ukraine - not including super sponsors (arrivals) | Afghan Resettlement Programme (total) (population) | of which, Afghan Resettlement Programme - transitional (population) | of which, Afghan Resettlement Programme - settled in LA housing (population) | of which, Afghan Resettlement Programme - settled in PRS housing (population) | Su
+Aberdeen City | Scotland | S12000033 | 381 | 64 | 0 | 51 | 13 | 851 | 0 | 735 | 103 | 0 | 13 | 1296 | 230180 | 0.005630376227300373
+Aberdeenshire | Scotland | S12000034 | 563 | 25 | 0 | 16 | 9 | 233 | 0 | 142 | 89 | 0 | 2 | 821 | 264640 | 0.0031023276904474004
+Adur | South East | E07000223 | 131 | 20 | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 152 | 64802 | 0.00234560661707972
+Amber Valley | East Midlands | E07000032 | 342 | 3 | 0 | 3 | 0 | 179 | 0 | 178 | 0 | 0 | 1 | 524 | 131894 | 0.0039728873186043335
+Angus | Scotland | S12000041 | 292 | 48 | 0 | 48 | 0 | 97 | 0 | 90 | 0 | 0 | 7 | 437 | 114610 | 0.003812930808829945
+Antrim and Newtownabbey | Northern Ireland | N09000001 | 125 | 30 | 0 | 30 | 0 | 192 | 0 | 55 | 136 | 0 | 1 | 347 | 148487 | 0.0023369049142349164
+Ards and North Down | Northern Ireland | N09000011 | 224 | 14 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 238 | 165407 | 0.0014388750173813683
+Argyll and Bute | Scotland | S12000035 | 232 | 93 | 0 | 93 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 326 | 87310 | 0.0037338220135150614
+Armagh City, Banbridge and Craigavon | Northern Ireland | N09000002 | 352 | 45 | 0 | 45 | 0 | 79 | 0 | 79 | 0 | 0 | 0 | 476 | 223044 | 0.0021341080683631927
+Arun | South East | E07000224 | 492 | 281 | 0 | 158 | 123 | 2 | 0 | 0 | 0 | 0 | 2 | 775 | 172326 | 0.004497290020078224
+
+columns: ['Local authority', 'Region / Nation', 'LTLA (ONS code)', 'Homes for Ukraine - not including super sponsors (arrivals)', 'Afghan Resettlement Programme (total) (population)', 'of which, Afghan Resettlement Programme - transitional (population)', 'of which, Afghan Resettlement Programme - settled in LA housing (population)', 'of which, Afghan Resettlement Programme - settled in PRS housing (population)', 'Supported Asylum (total) (population)', 'of which, Supported Asylum - Initial Accommodation (population)', 'of which, Supported Asylum - Dispersal Accommodation (population)', 'of which, Supported Asylum - Contingency Accommodation (population)', 'of which, Supported Asylum - Other Accommodation (population)', 'of which, Subsistence only (population)', 'All 3 pathways (total)', 'Population', 'Percentage of population (%)']
+ code=LTLA (ONS code) name=Local authority date=None
+
+numeric columns: ['Homes for Ukraine - not including super sponsors (arrivals)', 'Afghan Resettlement Programme (total) (population)', 'of which, Afghan Resettlement Programme - transitional (population)', 'of which, Afghan Resettlement Programme - settled in LA housing (population)', 'of which, Afghan Resettlement Programme - settled in PRS housing (population)', 'Supported Asylum (total) (population)', 'of which, Supported Asylum - Initial Accommodation (population)', 'of which, Supported Asylum - Dispersal Accommodation (population)', 'of which, Supported Asylum - Contingency Accommodation (population)', 'of which, Supported Asylum - Other Accommodation (population)', 'of which, Subsistence only (population)', 'All 3 pathways (total)', 'Population', 'Percentage of population (%)']; latest=None; previous=None; rows=361
+
+boundaries: Local_Authority_Districts_May_2026_Boundaries_UK_BUC
+
+OK: 361 areas matched of 361 in the table
