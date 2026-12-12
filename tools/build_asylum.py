@@ -41,7 +41,7 @@ def parse_asylum(raw, url):
     sheets = pd.read_excel(io.BytesIO(raw), sheet_name=None, header=None, engine=engine)
     log.append("sheets: " + ", ".join(sheets))
     for name, df in sheets.items():
-        if not re.search(r"asy|asylum", name, re.I):
+        if re.search(r"cover|content|note", name, re.I):
             continue
         # header row = first row that mentions a local authority code/name column
         hdr = None
