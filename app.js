@@ -15,6 +15,8 @@ const ZONE_G = {
   ua: {lbl: 'Ukrainian-controlled', desc: 'Ground the source map marks as held by Ukrainian forces, including recaptured areas.'},
   contested: {lbl: 'Contested / infiltration', desc: 'Grey zones, infiltration areas and disputed claims, such as Russian MoD claims that DeepState does not confirm.'},
   site: {lbl: 'Sites & facilities', desc: 'Outlines of specific facilities, such as bases and power plants.'},
+  adv_ru: {lbl: 'Russian advances 2026', desc: 'Ground Russia has taken during 2026, from the Ukraine Control Map.'},
+  adv_ua: {lbl: 'Ukrainian counterattacks 2026', desc: 'Ground Ukraine has retaken during 2026, from the Ukraine Control Map.'},
 };
 
 if (!D) { bootError('Map data is missing. Make sure the data folder sits next to index.html.'); return; }
@@ -22,7 +24,10 @@ if (!D) { bootError('Map data is missing. Make sure the data folder sits next to
 /* ---------- data ---------- */
 const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
 const dayNum = iso => Math.round(Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10)) / DAY);
-const events = D.events.map(e => ({...e, kind: 'event', dn: e.date ? dayNum(e.date) : null, hay: (e.n + ' ' + e.d).toLowerCase()}));
+const prepEv = e => ({...e, kind: 'event', dn: e.date ? dayNum(e.date) : null, hay: (e.n + ' ' + (e.d || '')).toLowerCase()});
+const events = [...D.events, ...(D.geos || [])].map(prepEv);
+const SRC = {main: {name: D.meta.title, url: D.meta.source}, uacm: {name: 'Ukraine Control Map (@UAControlMap)', url: 'https://uacontrolmap.com/map-viewer'}};
+const SIDE = {ru: 'On a Russian-held position', ua: 'On a Ukrainian-held position'};
 const units = D.units.map(u => ({...u, kind: 'unit', hay: u.n.toLowerCase()}));
 const places = D.infra.filter(i => !i.line).map(i => ({...i, kind: 'infra', hay: (i.n + ' ' + i.type).toLowerCase()}));
 const lines = D.infra.filter(i => i.line);
@@ -32,9 +37,9 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, forts: false, lines: true, belt: true},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false},
 };
-try { const s = JSON.parse(localStorage.getItem('vantage.layers.v5') || 'null'); if (s) Object.assign(S.layers, s); } catch (_) {}
+try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); } catch (_) {}
 if (innerWidth < 900) document.body.classList.add('nopanel');
 
 function dayRange() {
@@ -51,7 +56,7 @@ function dayRange() {
 function filtered() {
   const L = S.layers, q = S.q, r = dayRange();
   return {
-    ev: events.filter(e => L[e.cat] && (!q || e.hay.includes(q)) && (!r || (e.dn !== null && e.dn >= r[0] && e.dn <= r[1]))),
+    ev: events.filter(e => L[e.cat] && (e.src !== 'uacm' || L.geo) && (!e.arch || L.archive) && (!q || e.hay.includes(q)) && (!r || (e.dn !== null && e.dn >= r[0] && e.dn <= r[1]))),
     un: L.unit ? units.filter(u => !q || u.hay.includes(q)) : [],
     pl: L.infra ? places.filter(p => !q || p.hay.includes(q)) : [],
   };
@@ -92,7 +97,7 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object) select(info.object.id); },
+      onClick: info => { if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
       onHover: info => { if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
@@ -105,7 +110,7 @@ const M = {
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
   data: {pts: []},
-  setPoints({ev, un, pl}) { this.data.pts = [...pl, ...un, ...ev].filter(x => x.ic); this.draw(); },
+  setPoints({ev, un, pl}) { this.data.pts = [...pl, ...un, ...ev].filter(x => x.ic); this.data.dots = ev.filter(e => e.src === 'uacm'); this.draw(); },
   async loadForts() {
     if (this.forts) return;
     toast('Loading fortification lines…', 0);
@@ -136,6 +141,11 @@ const M = {
       L.belt && this.zoom >= 6.5 && new deck.TextLayer({id: 'belt-label', data: BELT, getPosition: d => [d.lng, d.lat], getText: d => d.n.toUpperCase(),
         getSize: 12, getColor: [...GOLD, 255], fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', getPixelOffset: [0, -26], characterSet: 'auto',
         outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}),
+      L.front && new deck.PathLayer({id: 'front-glow', data: D.front || [], getPath: d => d.c, getColor: [255, 70, 60, 70], getWidth: 9, widthUnits: 'pixels', capRounded: true, jointRounded: true}),
+      L.front && new deck.PathLayer({id: 'front', data: D.front || [], getPath: d => d.c, getColor: [255, 72, 58, 255], getWidth: 2.6, widthUnits: 'pixels', capRounded: true, jointRounded: true, pickable: true}),
+      new deck.ScatterplotLayer({id: 'geo-dots', data: this.data.dots || [], pickable: true, radiusUnits: 'pixels', getPosition: d => [d.lng, d.lat],
+        getRadius: d => d.id === sel ? 8 : [2.6, 3.4, 4.2, 5, 6][b], getFillColor: d => hex(d.col), stroked: true, getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 220],
+        getLineWidth: d => d.id === sel ? 2.5 : 1.2, lineWidthUnits: 'pixels', updateTriggers: {getRadius: [b, sel], getLineColor: sel, getLineWidth: sel}}),
       new deck.IconLayer({id: 'icons', data: this.data.pts, pickable: true, sizeUnits: 'pixels', alphaCutoff: .05,
         getPosition: d => [d.lng, d.lat],
         getIcon: d => { const s = (D.meta.icons || {})[d.ic] || [64, 64]; return {id: 'i' + d.ic, url: iconUri(d.ic), width: s[0], height: s[1], anchorY: d.kind === 'event' || d.type === 'Site' ? s[1] : s[1] / 2}; },
@@ -208,6 +218,20 @@ $('#feed').addEventListener('click', e => {
   const b = e.target.closest('.item'); if (b) select(+b.dataset.id, true);
 });
 
+/* ---------- older geolocations, loaded on demand ---------- */
+let archiveP = null;
+function loadArchive() {
+  if (archiveP) return archiveP;
+  toast('Loading 20,000 older geolocations…', 0);
+  archiveP = loadScript('data/archive.js').then(() => {
+    const A = (window.GEO_ARCHIVE || []).map(e => ({...prepEv(e), arch: true}));
+    for (const e of A) { events.push(e); byId.set(e.id, e); }
+    S.archiveCount = A.length; toast(''); renderLayers(); refresh();
+  }).catch(() => { archiveP = null; toast('Could not load the older geolocations.'); });
+  return archiveP;
+}
+if (S.layers.archive) loadArchive();
+
 /* ---------- date filter ---------- */
 function setWhen(w) {
   S.when = w; S.feedLimit = 120;
@@ -231,6 +255,10 @@ function renderLayers() {
   h += row('strike', 'Strikes', imgSw(evIc), n('strike'), 'Drone, missile, bomb and artillery strikes');
   h += row('ground', 'Ground actions', imgSw(evIc), n('ground'), 'Captures, advances and assaults');
   h += row('other', 'Other reports', imgSw(evIc), n('other'));
+  const dotSw = '<span class="pinsw"><span class="dots"><i style="background:#a52714"></i><i style="background:#01579b"></i></span></span>';
+  h += row('geo', 'Geolocations · UA Control Map', dotSw, (D.geos || []).length, 'Last ~30 days. Red: on Russian-held positions, blue: on Ukrainian-held');
+  h += row('archive', 'Older geolocations (Jan–Nov 2026)', dotSw, S.archiveCount ? S.archiveCount.toLocaleString() : '20k', 'Loads on demand');
+  h += row('front', 'Front line', '<span class="pinsw"><i class="lsw" style="background:#ff483a;height:3px;box-shadow:0 0 6px #ff483a"></i></span>', '', 'Estimated extent of the solid Russian front');
   h += '<div class="lgroup">Territory <span class="muted">click a zone for details</span></div>';
   for (const g of Object.keys(ZONE_G)) {
     const zs = zones.filter(z => z.g === g); if (!zs.length) continue;
@@ -251,9 +279,10 @@ function renderLayers() {
 $('#layerList').addEventListener('click', e => {
   const b = e.target.closest('.lrow[data-k]'); if (!b) return;
   const k = b.dataset.k; S.layers[k] = !S.layers[k];
-  try { localStorage.setItem('vantage.layers.v5', JSON.stringify(S.layers)); } catch (_) {}
+  try { localStorage.setItem('vantage.layers.v6', JSON.stringify(S.layers)); } catch (_) {}
   renderLayers();
-  if (ready && (k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt')) M.renderStatic();
+  if (k === 'archive' && S.layers.archive) loadArchive();
+  if (ready && (k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 });
 
@@ -286,11 +315,14 @@ function select(id, fly) {
   if (it) { it.classList.add('sel'); const f = $('#feed'), top = it.offsetTop - f.offsetTop; if (top < f.scrollTop || top + it.offsetHeight > f.scrollTop + f.clientHeight) f.scrollTo({top: top - 40, behavior: 'smooth'}); }
   renderDetail(x);
 }
+const URLS = s => (s.match(/https?:\/\/[^\s<>"']+/g) || []).slice(0, 3);
 function renderDetail(x) {
+  const src = SRC[x.src] || SRC.main;
   let tag, hero = '', title = '', body = '';
   if (x.kind === 'event') {
     tag = catLabel(x);
     const sp = splitTitle(x.n); title = sp.t; body = [sp.rest, x.d].filter(Boolean).join('\n\n');
+    if (x.side && SIDE[x.side]) body = (body ? body + '\n\n' : '') + SIDE[x.side] + '.';
     if (x.date) {
       const d = new Date(x.date + 'T12:00:00'), ago = dayNum(todayISO) - x.dn;
       hero = `<div class="dhero"><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${d.toLocaleDateString('en-GB', {weekday: 'long'})} · ${ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : ago + ' days ago'}</div></div></div>`;
@@ -298,7 +330,10 @@ function renderDetail(x) {
   } else if (x.kind === 'unit') {
     tag = 'Unit';
     const [w, h] = iconSize(x.ic, 64);
-    hero = `<div class="dhero">${x.ic ? `<img src="${iconUri(x.ic)}" width="${w}" height="${h}" alt="">` : ''}<div><div class="dmon">${esc(x.n)}</div><div class="dwk">Position as marked on the source map</div></div></div>`;
+    hero = `<div class="dhero">${x.ic ? `<img src="${iconUri(x.ic)}" width="${w}" height="${h}" alt="">` : ''}<div><div class="dmon">${esc(x.n)}</div><div class="dwk">${x.side === 'ua' ? 'Ukrainian unit' : x.side === 'ru' ? 'Russian unit' : 'Unit'} · last sighted here</div></div></div>`;
+    const lastLinks = URLS(x.last || '');
+    body = [x.sub, x.num ? 'Military unit number: ' + x.num : '', x.last ? 'Last known location: ' + x.last.replace(/https?:\/\/\S+/g, '').trim() : ''].filter(Boolean).join('\n');
+    x = {...x, l: lastLinks};
   } else if (x.kind === 'belt') {
     tag = 'Fortress belt';
     hero = `<div class="dhero"><span class="beltbig"></span><div><div class="dmon">${esc(x.n)}</div><div class="dwk">Fortress belt city · key objective</div></div></div>`;
@@ -322,7 +357,7 @@ function renderDetail(x) {
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
-      <a class="chip" href="${esc(D.meta.source)}" target="_blank" rel="noopener">Source map</a>
+      <a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>
     </div>`;
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
@@ -374,7 +409,7 @@ function bootError(msg) { const b = $('#boot'); if (!b) return; b.classList.remo
 function syncText() {
   const mins = Math.round((Date.now() - new Date(D.meta.built)) / 6e4);
   const ago = mins < 60 ? `${mins}m ago` : mins < 2880 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
-  $('#syncText').textContent = `${events.length.toLocaleString()} reports · synced ${ago}`;
+  $('#syncText').textContent = `${events.length.toLocaleString()} reports · 2 maps · synced ${ago}`;
   $('#syncText').parentElement.title = `${D.meta.title}\n${D.meta.credit}`;
 }
 

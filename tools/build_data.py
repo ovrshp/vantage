@@ -3,8 +3,8 @@
 Convert the Google My Maps KML into the compact data files the app loads.
 
 Usage:
-  python3 build_data.py                     # downloads the live map (KMZ) from Google
-  python3 build_data.py path/to/map.kmz     # or a local .kmz / .kml file
+  python3 build_data.py                              # downloads both live maps (KMZ) from Google
+  python3 build_data.py main.kmz [uacontrolmap.kmz]  # or local files
 
 Needs Pillow for the unit icons:  pip install pillow
 
@@ -14,6 +14,8 @@ import sys, re, io, json, html, zipfile, datetime, urllib.request, xml.etree.Ele
 from pathlib import Path
 
 MAP_ID = "1gzOhGdBcaGduxnL7XULkXNqS1BK1nz4"
+# Second source: "Ukraine Control Map v2" (@UAControlMap). Put its My Maps id here to auto-sync it.
+UACM_MAP_ID = ""
 KML_URL = f"https://www.google.com/maps/d/kml?mid={MAP_ID}"  # KMZ: includes the custom unit icons
 NS = {"k": "http://www.opengis.net/kml/2.2"}
 OUT = Path(__file__).resolve().parent.parent / "data"
@@ -152,6 +154,103 @@ def classify_event(name, desc):
     return "other"
 
 
+UNIT_NORM = re.compile(r"[^a-z0-9]+")
+def unit_key(n):
+    n = re.sub(r"^\[[^\]]*\]\s*", "", n.lower())          # "[UAV] Perun ..." -> "perun ..."
+    n = n.replace("separate ", "").replace("ossb", "")
+    return UNIT_NORM.sub(" ", n).strip()
+
+
+def field(desc_el, *names):
+    for n in names:
+        v = desc_el.get(n)
+        if v: return v.strip()
+    return ""
+
+
+def parse_uacm(raw, zf, today, icon_ids, known_urls, unit_index, next_id, unit_pos):
+    """Ukraine Control Map: returns things the first map doesn't have."""
+    doc = ET.fromstring(raw).find("k:Document", NS)
+    styles = {}
+    for s in doc.findall("k:Style", NS):
+        lc = kml_color(text(s, "k:LineStyle/k:color")); pc = kml_color(text(s, "k:PolyStyle/k:color"))
+        styles[s.get("id")] = {"href": text(s, "k:IconStyle/k:Icon/k:href"), "line": lc[0], "width": text(s, "k:LineStyle/k:width"), "poly": pc[0], "polyA": pc[1]}
+    for sm in doc.findall("k:StyleMap", NS):
+        for pair in sm.findall("k:Pair", NS):
+            if text(pair, "k:key") == "normal":
+                styles[sm.get("id")] = styles.get(text(pair, "k:styleUrl").lstrip("#"), {})
+    geos, archive, new_units, enrich, lines, areas = [], [], [], {}, [], []
+    dup = 0
+    for folder in doc.findall("k:Folder", NS):
+        fname = text(folder, "k:name")
+        for pm in folder.iter("{%s}Placemark" % NS["k"]):
+            next_id += 1
+            name = text(pm, "k:name"); st = styles.get(text(pm, "k:styleUrl").lstrip("#"), {})
+            data = {d.get("name", "").strip(): (d.findtext("k:value", "", NS) or "") for d in pm.findall(".//k:Data", NS)}
+            pt = pm.find(".//k:Point/k:coordinates", NS)
+            if fname == "Frontline":
+                for ls in pm.iter("{%s}LineString" % NS["k"]):
+                    lines.append({"n": name, "d": text(pm, "k:description"), "col": st.get("line") or "#a52714", "w": st.get("width") or "2.2",
+                                  "c": simplify(coords(text(ls, "k:coordinates"), 4), 0.003)})
+                continue
+            if fname == "Important Areas":
+                if not re.search(r"2026", name):  # older axes and 2014/2022 areas are already covered by the first map
+                    continue
+                for poly in pm.iter("{%s}Polygon" % NS["k"]):
+                    outer = simplify(coords(text(poly, "k:outerBoundaryIs/k:LinearRing/k:coordinates"), 4), 0.0015)
+                    if len(outer) >= 3:
+                        areas.append({"id": next_id, "n": name, "region": "Ukraine Control Map", "kind": "control", "c": outer,
+                                      "g": "adv_ua" if name.lower().startswith("ukrainian") else "adv_ru", "col": st.get("poly") or "#880e4f", "a": st.get("polyA", .3)})
+                continue
+            if pt is None:
+                continue
+            ll = coords(pt.text, 5)
+            if not ll: continue
+            lng, lat = ll[0]
+            if "Unit Positions" in fname:
+                side = "ua" if fname.startswith("Ukrainian") else "ru"
+                last = field(data, "Last Known Location", "Last Location")
+                card = {"sub": field(data, "description")[:300], "num": field(data, "Military Unit Number", "Military Unit Number в/ч")[:40],
+                        "last": last[:400], "side": side, "src": "uacm"}
+                k = unit_key(name); k0 = unit_key(name.split(",")[0])
+                hit = unit_index.get(k) or unit_index.get(k0)
+                if not hit:  # same numbered unit within ~40 km under a slightly different name
+                    m = re.match(r"(\d+)(st|nd|rd|th)\s+(\w+)", k0)
+                    if m:
+                        for uid, (ulat, ulng, ukey) in unit_pos.items():
+                            if ukey.startswith(m.group(0)) and abs(ulat - lat) < .4 and abs(ulng - lng) < .55:
+                                hit = uid; break
+                if hit and hit not in enrich:
+                    enrich[hit] = card
+                else:
+                    href = st.get("href", "")
+                    ic = icon_ids.setdefault("uacm:" + href, len(icon_ids) + 1) if href.startswith("images/") else None
+                    new_units.append({"id": next_id, "n": name, "lat": lat, "lng": lng, "ic": ic, **card})
+                continue
+            if "Geo" in fname:
+                desc = data.get("Description") or ""
+                links = URL_RE.findall(desc)
+                if any(u.split("?")[0] in known_urls for u in links):
+                    dup += 1; continue
+                m = re.match(r"\[(\d\d)/(\d\d)/(\d\d)\]", name)
+                date = None
+                if m:
+                    try: date = datetime.date(2000 + int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat()
+                    except ValueError: pass
+                body = URL_RE.sub("", desc).strip()
+                body = re.sub(r"\n\s*\n+", "\n", body)
+                title, _, rest = body.partition("\n")
+                g = {"id": next_id, "n": title.strip()[:300] or name, "d": rest.strip()[:600], "date": date, "lat": lat, "lng": lng,
+                     "l": links[:4], "side": (data.get("code") or "").lower()[:2], "col": "#" + (re.search(r"icon-1739-([0-9A-F]{6})", text(pm, "k:styleUrl")) or [None, "888888"])[1],
+                     "cat": classify_event(title, rest), "src": "uacm"}
+                if g["cat"] == "strike": g["st"] = strike_type(desc)
+                (geos if fname.startswith(("Ukraine Geolocations", "Russian Geolocations")) else archive).append(g)
+    print(f"UACM: {len(geos)} recent + {len(archive)} archive geolocations ({dup} already on the first map), "
+          f"{len(new_units)} new units, {len(enrich)} units enriched, {len(lines)} frontlines, {len(areas)} 2026 advance areas")
+    meta = {"title": text(doc, "k:name"), "credit": "@UAControlMap"}
+    return {"geos": geos, "archive": archive, "units": new_units, "enrich": enrich, "front": lines, "areas": areas, "meta": meta}
+
+
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else None
     if src:
@@ -165,6 +264,7 @@ def main():
         raw = zf.read(next(n for n in zf.namelist() if n.lower().endswith(".kml")))
     root = ET.fromstring(raw)
     doc = root.find("k:Document", NS)
+    zips = {"": zf}
     today = datetime.date.today()
 
     # styles: id -> {icon color, line color/width, poly color}
@@ -259,12 +359,36 @@ def main():
                 areas.append({"id": nid, "n": name, "region": fname.strip(), "kind": kind, "c": outer, "g": zone_group(name, col),
                               "col": st.get("poly") or icon_hex or "#e5484d", "a": st.get("polyA", 0.3)})
 
-    if zf and icon_ids:
+    # ---- second source: Ukraine Control Map ----
+    src2 = sys.argv[2] if len(sys.argv) > 2 else None
+    raw2 = Path(src2).read_bytes() if src2 else (urllib.request.urlopen(urllib.request.Request(
+        f"https://www.google.com/maps/d/kml?mid={UACM_MAP_ID}", headers={"User-Agent": "Mozilla/5.0"}), timeout=180).read() if UACM_MAP_ID and not src else None)
+    uacm = None
+    if raw2:
+        zf2 = None
+        if raw2[:2] == b"PK":
+            zf2 = zipfile.ZipFile(io.BytesIO(raw2)); raw2 = zf2.read(next(n for n in zf2.namelist() if n.lower().endswith(".kml")))
+        zips["uacm:"] = zf2
+        known = {u.split("?")[0] for e in events + infra for u in e.get("l", [])}
+        uidx = {}
+        for u in units:
+            uidx.setdefault(unit_key(u["n"]), u["id"]); uidx.setdefault(unit_key(u["n"].split(",")[0]), u["id"])
+        upos = {u["id"]: (u["lat"], u["lng"], unit_key(u["n"].split(",")[0])) for u in units}
+        uacm = parse_uacm(raw2, zf2, today, icon_ids, known, uidx, 10_000_000, upos)
+        for u in units:
+            if u["id"] in uacm["enrich"]: u.update({k: v for k, v in uacm["enrich"][u["id"]].items() if v})
+        units += uacm["units"]
+        areas += uacm["areas"]
+
+    if icon_ids:
         from PIL import Image
         import base64
         uris = {}
         for href, ic in icon_ids.items():
-            im = Image.open(io.BytesIO(zf.read(href))).convert("RGBA")
+            pre = "uacm:" if href.startswith("uacm:") else ""
+            z = zips.get(pre)
+            if not z: continue
+            im = Image.open(io.BytesIO(z.read(href[len(pre):]))).convert("RGBA")
             im.thumbnail((64, 64), Image.LANCZOS)
             b = io.BytesIO(); im.save(b, "WEBP", quality=86, method=4)
             uris[ic] = "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode()
@@ -276,6 +400,9 @@ def main():
     OUT.mkdir(exist_ok=True)
     meta["icons"] = {str(k): list(v) for k, v in icon_sizes.items()}
     payload = {"meta": meta, "events": events, "units": units, "infra": infra, "areas": areas}
+    if uacm:
+        payload["geos"] = uacm["geos"]; payload["front"] = uacm["front"]; meta["second"] = uacm["meta"]
+        (OUT / "archive.js").write_text("window.GEO_ARCHIVE=" + json.dumps(uacm["archive"], ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
     # keep the old timestamp when nothing changed, so the hourly sync doesn't commit no-op updates
     old = OUT / "data.js"
     if old.exists():
@@ -290,7 +417,8 @@ def main():
     dated = sum(1 for e in events if e["date"])
     print(f"unit icons {len(icon_ids)}")
     print(f"events {len(events)} (dated {dated}), units {len(units)}, infra {len(infra)}, areas {len(areas)}, fort lines {len(forts)}")
-    for f in ("data.js", "fortifications.js"):
+    for f in ("data.js", "fortifications.js", "icons.js", "archive.js"):
+        if not (OUT / f).exists(): continue
         print(f, round((OUT / f).stat().st_size / 1e6, 2), "MB")
 
 
