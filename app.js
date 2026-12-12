@@ -39,7 +39,7 @@ const S = {
   theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
 };
-try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
+try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
 if (innerWidth < 900) document.body.classList.add('nopanel');
 
@@ -78,6 +78,35 @@ function loadGoogle() {
   return google.maps.importLibrary('maps');
 }
 
+/* ---------- report markers: one clear visual language for attacks & happenings ---------- */
+const GLYPH = {
+  missile: '<path d="M14.5 3.5c3-1 5.5-.5 6 0s1 3 0 6l-7 7-6-6 7-7z"/><path d="M7.5 10.5 4 11l-1 3 4.5-1M13.5 16.5 13 20l-3 1 1-4.5M6 18l-2 2"/>',
+  drone: '<circle cx="5.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M7.5 7.5l3 3M16.5 7.5l-3 3M7.5 16.5l3-3M16.5 16.5l-3-3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>',
+  bomb: '<circle cx="11" cy="14" r="7"/><path d="M16 9l2.5-2.5M18 4.5l1.5-1.5M20.5 7.5 22 6M19 2v1.5"/>',
+  artillery: '<path d="M4 20h16M6 20l2-6h8l2 6M9 14l7-9 2 1.5-6 7.5"/>',
+  blast: '<path d="M12 2l2 6 6-3-3 6 5 3-6 1 1 7-5-5-5 5 1-7-6-1 5-3-3-6 6 3z"/>',
+  flag: '<path d="M5 22V3M5 4h12l-2.5 4L17 12H5"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+};
+const REP = {strike: {c: '#ff3b30', lbl: 'Strike'}, ground: {c: '#ffb020', lbl: 'Ground action'}, other: {c: '#2f9bff', lbl: 'Report'}};
+const glyphOf = e => e.cat === 'strike' ? (e.st || 'blast') : e.cat === 'ground' ? 'flag' : 'eye';
+const SVG_CACHE = new Map();
+const svgUri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+// first-map reports: teardrop pin
+function pinUri(cat, glyph, sel) {
+  const k = 'p' + cat + glyph + (sel ? 1 : 0); if (SVG_CACHE.has(k)) return SVG_CACHE.get(k);
+  const c = REP[cat].c;
+  const u = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="96" viewBox="0 0 30 40"><defs><filter id="s" x="-40%" y="-20%" width="180%" height="160%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.3" flood-color="#000" flood-opacity=".6"/></filter><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path filter="url(#s)" d="M15 38.6c-1.2-3-11.6-11.8-11.6-22.1C3.4 9.6 8.6 3.4 15 3.4s11.6 6.2 11.6 13.1c0 10.3-10.4 19.1-11.6 22.1z" fill="${c}" stroke="#fff" stroke-width="${sel ? 2.4 : 1.6}"/><path d="M15 4.6c-5.7 0-10.4 5.4-10.4 11.6 0 1 .1 1.9.3 2.8h20.2c.2-.9.3-1.8.3-2.8C25.4 10 20.7 4.6 15 4.6z" fill="url(#g)"/><g transform="translate(8.3 9.3) scale(.56)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${GLYPH[glyph]}</g></svg>`);
+  SVG_CACHE.set(k, u); return u;
+}
+// second-map geolocations: round badge, ring shows whose position (red: Russian-held, blue: Ukrainian-held)
+function badgeUri(cat, glyph, side, sel) {
+  const k = 'b' + cat + glyph + side + (sel ? 1 : 0); if (SVG_CACHE.has(k)) return SVG_CACHE.get(k);
+  const c = REP[cat].c, ring = side === 'ru' ? '#c62828' : side === 'ua' ? '#1565c0' : '#ffffff';
+  const u = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32"><defs><filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#000" flood-opacity=".6"/></filter></defs><circle filter="url(#s)" cx="16" cy="16" r="13" fill="${ring}"/><circle cx="16" cy="16" r="10.2" fill="${c}" stroke="#fff" stroke-width="${sel ? 2.2 : 1.4}"/><g transform="translate(10 10) scale(.5)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${GLYPH[glyph]}</g></svg>`);
+  SVG_CACHE.set(k, u); return u;
+}
+
 /* ---------- fortress belt (Ukraine's Donetsk defensive line) ---------- */
 const BELT = [
   {id: -1, n: 'Sloviansk', lat: 48.8517, lng: 37.6047}, {id: -2, n: 'Kramatorsk', lat: 48.7389, lng: 37.5844},
@@ -99,7 +128,7 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (!info.object && S.layers.wx && info.coordinate) { showForecast(info.coordinate[1], info.coordinate[0]); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onClick: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
       onHover: info => { if (info.object && info.layer && info.layer.id === 'sea-dots') { showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
@@ -109,7 +138,7 @@ const M = {
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
   data: {pts: []},
-  setPoints({ev, un, pl}) { this.data.all = [...pl, ...un, ...ev].filter(x => x.ic); this.data.dots = ev.filter(e => e.src === 'uacm'); this.draw(); },
+  setPoints({ev, un, pl}) { this.data.all = [...pl, ...un].filter(x => x.ic); this.data.reps = ev.filter(e => e.src !== 'uacm'); this.data.geos = ev.filter(e => e.src === 'uacm'); this.draw(); },
   async loadForts() {
     if (this.forts) return;
     toast('Loading fortification lines…', 0);
@@ -143,13 +172,20 @@ const M = {
         outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}),
       L.front && new deck.PathLayer({id: 'front-glow', data: D.front || [], getPath: d => d.c, getColor: [255, 70, 60, 70], getWidth: 9, widthUnits: 'pixels', capRounded: true, jointRounded: true}),
       L.front && new deck.PathLayer({id: 'front', data: D.front || [], getPath: d => d.c, getColor: [255, 72, 58, 255], getWidth: 2.6, widthUnits: 'pixels', capRounded: true, jointRounded: true, pickable: true}),
-      new deck.ScatterplotLayer({id: 'geo-dots', data: this.data.dots || [], pickable: true, radiusUnits: 'pixels', getPosition: d => [d.lng, d.lat],
-        getRadius: d => d.id === sel ? 8 : [2.6, 3.4, 4.2, 5, 6][b], getFillColor: d => hex(d.col), stroked: true, getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 220],
-        getLineWidth: d => d.id === sel ? 2.5 : 1.2, lineWidthUnits: 'pixels', updateTriggers: {getRadius: [b, sel], getLineColor: sel, getLineWidth: sel}}),
       new deck.IconLayer({id: 'icons', data: (this.data.all || []).filter(d => !(d.kind === 'unit' && d.id >= 1e7) || b >= 2 || S.q), pickable: true, sizeUnits: 'pixels', alphaCutoff: .05,
         getPosition: d => [d.lng, d.lat],
-        getIcon: d => { const s = (D.meta.icons || {})[d.ic] || [64, 64]; return {id: 'i' + d.ic, url: iconUri(d.ic), width: s[0], height: s[1], anchorY: d.kind === 'event' || d.type === 'Site' ? s[1] : s[1] / 2}; },
+        getIcon: d => { const s = (D.meta.icons || {})[d.ic] || [64, 64]; return {id: 'i' + d.ic, url: iconUri(d.ic), width: s[0], height: s[1], anchorY: d.type === 'Site' ? s[1] : s[1] / 2}; },
         getSize: sizeOf, updateTriggers: {getSize: [b, sel]}}),
+      // recent happenings (last 3 days) get a soft halo so new activity stands out
+      new deck.ScatterplotLayer({id: 'recent-halo', data: [...(this.data.reps || []), ...(this.data.geos || [])].filter(e => e.dn !== null && e.dn >= dayNum(todayISO) - 2),
+        getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: [10, 13, 16, 18, 20][b], getFillColor: d => hex(REP[d.cat].c, 70), stroked: true,
+        getLineColor: d => hex(REP[d.cat].c, 200), getLineWidth: 1.2, lineWidthUnits: 'pixels'}),
+      new deck.IconLayer({id: 'geos', data: this.data.geos || [], pickable: true, sizeUnits: 'pixels',
+        getPosition: d => [d.lng, d.lat], getIcon: d => ({id: 'b' + d.cat + glyphOf(d) + d.side + (d.id === sel ? 1 : 0), url: badgeUri(d.cat, glyphOf(d), d.side, d.id === sel), width: 64, height: 64}),
+        getSize: d => d.id === sel ? 30 : [11, 14, 17, 21, 24][b], updateTriggers: {getIcon: sel, getSize: [b, sel]}}),
+      new deck.IconLayer({id: 'reports', data: this.data.reps || [], pickable: true, sizeUnits: 'pixels',
+        getPosition: d => [d.lng, d.lat], getIcon: d => ({id: 'p' + d.cat + glyphOf(d) + (d.id === sel ? 1 : 0), url: pinUri(d.cat, glyphOf(d), d.id === sel), width: 72, height: 96, anchorY: 96}),
+        getSize: d => d.id === sel ? 46 : [20, 25, 30, 34, 36][b], updateTriggers: {getIcon: sel, getSize: [b, sel]}}),
     ] : [];
     if (S.theatre === 'uk' && ASY.fc && S.layers.asylum) layers.push(this.asyLayer(sel));
     if (S.theatre === 'sea' && SEA.items) {
@@ -277,8 +313,6 @@ function wxPlay(on) {
   $('#wxPlay').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   if (on) WX.timer = setInterval(() => { WX.i = (WX.i + 1) % WX.frames.length; wxPaint(); }, 700);
 }
-$('#wxPlay').onclick = () => wxPlay(!WX.timer);
-$('#wxDots').addEventListener('click', e => { const i = [...$('#wxDots').children].indexOf(e.target); if (i >= 0) { wxPlay(false); WX.i = i; wxPaint(); } });
 const WMO = {0: ['Clear', '☀'], 1: ['Mainly clear', '🌤'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁'], 45: ['Fog', '🌫'], 48: ['Freezing fog', '🌫'], 51: ['Light drizzle', '🌦'], 53: ['Drizzle', '🌦'], 55: ['Heavy drizzle', '🌧'],
   56: ['Freezing drizzle', '🌧'], 57: ['Freezing drizzle', '🌧'], 61: ['Light rain', '🌦'], 63: ['Rain', '🌧'], 65: ['Heavy rain', '🌧'], 66: ['Freezing rain', '🌧'], 67: ['Freezing rain', '🌧'],
   71: ['Light snow', '🌨'], 73: ['Snow', '🌨'], 75: ['Heavy snow', '❄'], 77: ['Snow grains', '🌨'], 80: ['Rain showers', '🌦'], 81: ['Rain showers', '🌧'], 82: ['Violent showers', '⛈'],
@@ -387,7 +421,7 @@ function renderFeed() {
   let h = '';
   for (let i = 0; i < n; i++) {
     const e = L[i], src = e.l[0] ? (SRC_NAME[domain(e.l[0])] || domain(e.l[0])) : '';
-    h += `<button class="item${e.id === S.selected ? ' sel' : ''}" data-id="${e.id}"><span class="wd"><b>${e.date ? new Date(e.date + 'T12:00:00').getDate() : '–'}</b>${e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(e.n)}</span><span class="m"><span class="c-${e.cat}">${catLabel(e)}</span>${src ? `<span>·</span><span>${esc(src)}</span>` : ''}</span></span></button>`;
+    h += `<button class="item${e.id === S.selected ? ' sel' : ''}" data-id="${e.id}"><span class="wd" style="box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 3px 0 0 ${REP[e.cat].c}"><b>${e.date ? new Date(e.date + 'T12:00:00').getDate() : '–'}</b>${e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(e.n)}</span><span class="m"><span style="color:${REP[e.cat].c}">${catLabel(e)}</span>${e.src === 'uacm' ? '<span>·</span><span>Geolocation</span>' : ''}${src ? `<span>·</span><span>${esc(src)}</span>` : ''}</span></span></button>`;
   }
   if (L.length > n) h += `<button class="more" id="moreBtn">Show more</button>`;
   $('#feed').innerHTML = h;
@@ -500,8 +534,7 @@ function section(id, title, inner, def = true) {
   return `<details class="lsec" data-sec="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="lbody">${inner}</div></details>`;
 }
 function overlays() {
-  return section('live', 'Live overlays', row('wx', 'Weather radar', '<span class="pinsw"><span class="zsw"><i style="background:#3fa9f5"></i><i style="background:#56d364"></i><i style="background:#f2cc60"></i><i style="background:#f85149"></i></span></span>', '', 'Rain radar for the last two hours (RainViewer). With it on, click anywhere on the map for that spot\'s forecast')
-    + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
+  return section('live', 'Live overlays', `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
 }
 function renderLayers() {
   if (S.theatre === 'sea') {
@@ -533,11 +566,13 @@ function renderLayers() {
   }
   $('#layerList').innerHTML =
     section('rep', 'Reports',
-      row('strike', 'Strikes', imgSw(evIc), n('strike'), 'Drone, missile, bomb and artillery strikes')
-      + row('ground', 'Ground actions', imgSw(evIc), n('ground'), 'Captures, advances and assaults')
-      + row('other', 'Other reports', imgSw(evIc), n('other'))
-      + row('geo', 'Geolocations', dotSw, (D.geos || []).length, 'UA Control Map, last ~30 days. Red: on Russian-held positions, blue: on Ukrainian-held')
-      + row('archive', 'Older geolocations', dotSw, S.archiveCount ? S.archiveCount.toLocaleString() : '20k', 'Jan–Nov 2026, loads on demand'))
+      row('strike', 'Strikes', `<img class="pinsw" src="${pinUri('strike', 'missile')}" alt="">`, n('strike'), 'Drone, missile, glide bomb and artillery strikes')
+      + row('ground', 'Ground actions', `<img class="pinsw" src="${pinUri('ground', 'flag')}" alt="">`, n('ground'), 'Captures, advances and assaults')
+      + row('other', 'Other reports', `<img class="pinsw" src="${pinUri('other', 'eye')}" alt="">`, n('other'))
+      + row('geo', 'Geolocations', `<img class="pinsw badge" src="${badgeUri('strike', 'drone', 'ru')}" alt="">`, (D.geos || []).length, 'UA Control Map, last ~30 days. Outer ring: red on a Russian-held position, blue on a Ukrainian-held one')
+      + row('archive', 'Older geolocations', `<img class="pinsw badge" src="${badgeUri('other', 'eye', 'ua')}" alt="">`, S.archiveCount ? S.archiveCount.toLocaleString() : '20k', 'Jan–Nov 2026, loads on demand')
+      + `<div class="pinkey">${[['strike', 'drone', 'Drone'], ['strike', 'missile', 'Missile'], ['strike', 'bomb', 'Glide bomb'], ['strike', 'artillery', 'Artillery'], ['ground', 'flag', 'Ground'], ['other', 'eye', 'Report']].map(([c, g, l]) => `<span><img src="${pinUri(c, g)}" alt="">${l}</span>`).join('')}</div>`
+      + '<div class="lnote">Pins are reports from the first map; round badges are geolocations from the UA Control Map. A halo marks anything from the last 3 days.</div>')
     + section('front', 'Front & territory', row('front', 'Front line', '<span class="pinsw"><i class="lsw" style="background:#ff483a;height:3px;box-shadow:0 0 6px #ff483a"></i></span>', '', 'Estimated extent of the solid Russian front') + terr)
     + section('forces', 'Forces & places',
       row('belt', 'Fortress belt', '<span class="pinsw"><i class="ring"></i></span>', BELT.length, 'Sloviansk, Kramatorsk, Druzhkivka, Kostiantynivka')
@@ -558,7 +593,6 @@ $('#layerList').addEventListener('click', e => {
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
-  if (k === 'wx') radarOn(S.layers.wx);
   if (ready && (k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 });
@@ -754,6 +788,6 @@ if (S.theatre === 'news') loadNews();
 if (S.theatre === 'sea') loadSea();
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); if (S.layers.wx) radarOn(true); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();

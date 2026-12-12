@@ -418,3 +418,10 @@ body[data-theatre=uk] .wxcard{bottom:150px}
 .tag.sea-attack{background:rgba(255,72,58,.16);color:#ff8f86}.tag.sea-board{background:rgba(255,150,40,.16);color:#ffb870}
 .tag.sea-susp{background:rgba(247,200,60,.16);color:#ffd970}.tag.sea-adv{background:rgba(90,176,255,.14);color:#9ccbff}.tag.sea-other{background:rgba(170,180,195,.14);color:#cfd6df}
 body[data-theatre=sea] .stats b{color:var(--ink)}body[data-theatre=sea] #sStrike{color:#ff8f86}
+
+/* ===== v14: report markers ===== */
+.pinsw{object-fit:contain}
+.pinsw.badge{width:18px;height:18px}
+.pinkey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;margin:6px 6px 4px;padding:10px;border-radius:14px;background:rgba(255,255,255,.04)}
+.pinkey span{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2)}
+.pinkey img{width:15px;height:20px}
