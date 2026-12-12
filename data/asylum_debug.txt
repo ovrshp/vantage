@@ -1,0 +1,5 @@
+dataset: https://assets.publishing.service.gov.uk/media/6b04824b992d28898996bcb4/regional-and-local-authority-dataset-sep-2026.ods
+
+sheets: Cover_sheet, Table_of_Contents, Notes, Reg_01, Reg_02
+
+ERROR: RuntimeError('Could not find the asylum support table in the dataset')
