@@ -515,7 +515,8 @@ function renderDetail(x) {
     const d = x.at ? new Date(x.at) : null;
     hero = d && !isNaN(d) ? `<div class="dhero"><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})} · ${ago(x.at)}</div></div></div>` : '';
     title = x.t; body = x.d;
-    x = {...x, l: [], _bars: `${x.img ? `<img class="newsimg" src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    const nimg = x.img;
+    x = {...x, l: [], img: [], _bars: `${nimg ? `<img class="newsimg" src="${esc(nimg)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <a class="cta" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Read on Disclose.tv</b><small>${esc(x.url.replace(/^https?:\/\//, ''))}</small></span>${ARROW}</a>
       ${x.places.length ? `<div class="dsec">Places mentioned</div><div class="dlinks">${x.places.map(p => `<button class="chip" data-place="${p.iso}">${esc(p.name)}</button>`).join('')}</div>` : ''}`};
   } else if (x.kind === 'belt') {
