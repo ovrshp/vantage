@@ -317,3 +317,10 @@ body.moving .brand,body.moving .seg,body.moving .status,body.moving #topbar>.ico
 #boot .logo .sweep{transform-origin:16px 16px;animation:spin 2.4s linear infinite}
 .bootword{font-size:22px;font-weight:600;letter-spacing:-.03em;color:var(--ink);margin-bottom:4px}
 .brand .logo .sweep{transform-origin:16px 16px;animation:spin 8s linear infinite}
+
+/* ===== v8: steel eagle mark ===== */
+.logo{width:46px;height:38px;border-radius:14px}
+.logo svg{width:40px;height:auto}
+#boot .logo{width:150px;height:96px;border-radius:28px}
+#boot .logo svg{width:128px;height:auto;animation:rise 1.6s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
