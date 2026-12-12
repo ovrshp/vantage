@@ -97,7 +97,7 @@ const M = {
     });
     this.overlay.setMap(this.map);
     this.zoom = 7;
-    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(); const ob = this.band(this.zoom), nb = this.band(z); this.zoom = z; if (ob !== nb || (this.zoom >= 8.5) !== (z >= 8.5)) this.draw(); $('#btn3d').hidden = z < 11.5; });
+    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(); const ob = this.band(this.zoom), nb = this.band(z); this.zoom = z; if (ob !== nb || (this.zoom >= 8.5) !== (z >= 8.5)) this.draw(); $('#btn3d').hidden = z < 10.5; });
     // keep the glass cheap while the map moves
     let t; const moving = () => { document.body.classList.add('moving'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('moving'), 220); };
     this.map.addListener('bounds_changed', moving);
