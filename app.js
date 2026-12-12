@@ -37,7 +37,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); } catch (_) {}
 if (innerWidth < 900) document.body.classList.add('nopanel');
@@ -57,7 +57,7 @@ function filtered() {
   const L = S.layers, q = S.q, r = dayRange();
   return {
     ev: events.filter(e => L[e.cat] && (e.src !== 'uacm' || L.geo) && (!e.arch || L.archive) && (!q || e.hay.includes(q)) && (!r || (e.dn !== null && e.dn >= r[0] && e.dn <= r[1]))),
-    un: L.unit ? units.filter(u => !q || u.hay.includes(q)) : [],
+    un: units.filter(u => (u.id >= 1e7 ? L.unit2 : L.unit) && (!q || u.hay.includes(q))),
     pl: L.infra ? places.filter(p => !q || p.hay.includes(q)) : [],
   };
 }
@@ -110,7 +110,7 @@ const M = {
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
   data: {pts: []},
-  setPoints({ev, un, pl}) { this.data.pts = [...pl, ...un, ...ev].filter(x => x.ic); this.data.dots = ev.filter(e => e.src === 'uacm'); this.draw(); },
+  setPoints({ev, un, pl}) { this.data.all = [...pl, ...un, ...ev].filter(x => x.ic); this.data.dots = ev.filter(e => e.src === 'uacm'); this.draw(); },
   async loadForts() {
     if (this.forts) return;
     toast('Loading fortification lines…', 0);
@@ -123,7 +123,7 @@ const M = {
   draw() {
     if (!this.overlay) return;
     const b = this.band(this.zoom), sel = S.selected, L = S.layers;
-    const sizeOf = d => { const base = d.kind === 'event' || d.type === 'Site' ? [18, 24, 28, 32, 34][b] : d.kind === 'unit' ? [14, 22, 28, 34, 40][b] : [12, 18, 22, 26, 30][b]; return d.id === sel ? base * 1.45 : base; };
+    const sizeOf = d => { const base = d.kind === 'event' || d.type === 'Site' ? [18, 24, 28, 32, 34][b] : d.kind === 'unit' ? (d.id >= 1e7 ? [14, 14, 18, 24, 30][b] : [14, 22, 28, 34, 40][b]) : [12, 18, 22, 26, 30][b]; return d.id === sel ? base * 1.45 : base; };
     const layers = [
       new deck.PolygonLayer({id: 'zones', data: zones.filter(z => L['z_' + z.g]), getPolygon: d => d.c, pickable: true,
         getFillColor: d => hex(d.col, Math.round((d.id === sel ? Math.min(.75, d.a + .25) : d.a) * 255)),
@@ -146,7 +146,7 @@ const M = {
       new deck.ScatterplotLayer({id: 'geo-dots', data: this.data.dots || [], pickable: true, radiusUnits: 'pixels', getPosition: d => [d.lng, d.lat],
         getRadius: d => d.id === sel ? 8 : [2.6, 3.4, 4.2, 5, 6][b], getFillColor: d => hex(d.col), stroked: true, getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 220],
         getLineWidth: d => d.id === sel ? 2.5 : 1.2, lineWidthUnits: 'pixels', updateTriggers: {getRadius: [b, sel], getLineColor: sel, getLineWidth: sel}}),
-      new deck.IconLayer({id: 'icons', data: this.data.pts, pickable: true, sizeUnits: 'pixels', alphaCutoff: .05,
+      new deck.IconLayer({id: 'icons', data: (this.data.all || []).filter(d => !(d.kind === 'unit' && d.id >= 1e7) || b >= 2 || S.q), pickable: true, sizeUnits: 'pixels', alphaCutoff: .05,
         getPosition: d => [d.lng, d.lat],
         getIcon: d => { const s = (D.meta.icons || {})[d.ic] || [64, 64]; return {id: 'i' + d.ic, url: iconUri(d.ic), width: s[0], height: s[1], anchorY: d.kind === 'event' || d.type === 'Site' ? s[1] : s[1] / 2}; },
         getSize: sizeOf, updateTriggers: {getSize: [b, sel]}}),
@@ -268,7 +268,9 @@ function renderLayers() {
   const unitIc = (units.find(u => u.ic) || {}).ic, plIc = (places.find(p => p.type === 'Bridge' && p.ic) || {}).ic;
   h += '<div class="lgroup">Forces & places</div>';
   h += row('belt', 'Fortress belt', '<span class="pinsw"><i class="ring"></i></span>', BELT.length, 'Sloviansk, Kramatorsk, Druzhkivka, Kostiantynivka');
-  h += row('unit', 'Units & battalions', imgSw(unitIc), units.length, 'Shown with their own insignia');
+  const u1 = units.filter(u => u.id < 1e7), u2 = units.filter(u => u.id >= 1e7);
+  h += row('unit', 'Units & battalions', imgSw(unitIc), u1.length, 'Shown with their own insignia');
+  h += row('unit2', 'More units · UA Control Map', imgSw((u2.find(u => u.ic) || {}).ic), u2.length, 'Units the first map doesn\'t have. Appear when you zoom in');
   h += row('infra', 'Infrastructure', imgSw(plIc), places.length, 'Bridges, substations, airbases, ports, rail');
   h += row('lines', 'Infrastructure lines', '<span class="pinsw"><i class="lsw" style="background:#ffd600"></i></span>', '');
   h += row('forts', 'Fortification lines', '<span class="pinsw"><i class="lsw" style="background:#ffff8d"></i></span>', '', 'Trenches, wire and anti-tank lines (zoom in)');
