@@ -88,6 +88,7 @@ def build_gazetteer():
         if cands:
             top = max(cands, key=lambda c: int(c["population"]))
             states[st["name"].lower()] = (float(top["latitude"]), float(top["longitude"]), st["name"])
+    states.pop("washington", None)  # in news, "Washington" means the US capital, not the state
     return names, pos, city, states
 
 
@@ -190,10 +191,10 @@ def main():
             pass
     names, pos, city, states = build_gazetteer()
     links = article_links()
-    links += [u for u, a in old.items() if a.get("v") != 3 and u not in links]
+    links += [u for u, a in old.items() if a.get("v") != 4 and u not in links]
     new = 0
     for u in links:
-        if u in old and old[u].get("v") == 3:
+        if u in old and old[u].get("v") == 4:
             continue
         try:
             page = get(u)
@@ -209,7 +210,7 @@ def main():
         img = meta(page, "og:image")
         places = locate(title + " " + desc, names, pos, city, states, body_text(page))
         old[u] = {"url": u, "t": title, "d": desc, "at": when, "img": img, "places": places,
-                  "seen": (old.get(u) or {}).get("seen") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 3}
+                  "seen": (old.get(u) or {}).get("seen") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
         new += 1
     cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
     items = sorted((a for a in old.values() if (a.get("at") or a["seen"])[:10] >= cutoff), key=lambda a: a.get("at") or a["seen"], reverse=True)
