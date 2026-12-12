@@ -611,6 +611,6 @@ if (S.theatre === 'uk') loadAsylum();
 if (S.theatre === 'news') loadNews();
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; setTheatre(S.theatre, S.theatre === 'uk'); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();
