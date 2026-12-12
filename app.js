@@ -36,7 +36,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 
 /* ---------- state ---------- */
 const S = {
-  theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
+  theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
@@ -47,7 +47,8 @@ function dayRange() {
   const t = dayNum(todayISO), d = new Date(), dow = (d.getDay() + 6) % 7;
   switch (S.when) {
     case 'today': return [t, t];
-    case '3d': return [t - 2, t];
+    case 'yesterday': return [t - 1, t - 1];
+    case 'year': return [dayNum(`${todayISO.slice(0, 4)}-01-01`), t];
     case 'week': return [t - dow, t];
     case 'month': return [t - d.getDate() + 1, t];
     case 'custom': return [S.custom[0] ? dayNum(S.custom[0]) : -Infinity, S.custom[1] ? dayNum(S.custom[1]) : Infinity];
@@ -125,6 +126,8 @@ const M = {
       center: {lat: 48.5, lng: 36.6}, zoom: 7, mapTypeId: 'hybrid', backgroundColor: '#0b0f14',
       disableDefaultUI: true, zoomControl: true, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
       zoomControlOptions: {position: google.maps.ControlPosition.RIGHT_BOTTOM},
+      // one copy of the world, always filling the screen
+      restriction: {latLngBounds: {north: 85, south: -85, west: -180, east: 180}, strictBounds: true},
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
@@ -417,18 +420,18 @@ const catLabel = e => e.cat === 'strike' ? STRIKE_LABEL[e.st || 'blast'] : CAT_L
 function renderFeed() {
   const L = S.list, n = Math.min(L.length, S.feedLimit);
   $('#feedCount').textContent = L.length ? `${L.length.toLocaleString()} reports` : '';
-  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${S.when === 'today' ? 'No reports dated today yet.' : 'No reports in this period.'}<br><button class="more" id="allBtn">Show all time</button></div>`; return; }
+  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${S.when === 'today' ? 'No reports dated today yet.' : S.when === 'yesterday' ? 'No reports dated yesterday.' : 'No reports in this period.'}<br><button class="more" id="allBtn">Show this year</button></div>`; return; }
   let h = '';
   for (let i = 0; i < n; i++) {
     const e = L[i], src = e.l[0] ? (SRC_NAME[domain(e.l[0])] || domain(e.l[0])) : '';
-    h += `<button class="item${e.id === S.selected ? ' sel' : ''}" data-id="${e.id}"><span class="wd" style="box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 3px 0 0 ${REP[e.cat].c}"><b>${e.date ? new Date(e.date + 'T12:00:00').getDate() : '–'}</b>${e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(e.n)}</span><span class="m"><span style="color:${REP[e.cat].c}">${catLabel(e)}</span>${e.src === 'uacm' ? '<span>·</span><span>Geolocation</span>' : ''}${src ? `<span>·</span><span>${esc(src)}</span>` : ''}</span></span></button>`;
+    h += `<button class="item${e.id === S.selected ? ' sel' : ''}" data-id="${e.id}"><span class="wd"><b>${e.date ? new Date(e.date + 'T12:00:00').getDate() : '–'}</b>${e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(e.n)}</span><span class="m"><span style="color:${REP[e.cat].c}">${catLabel(e)}</span>${e.src === 'uacm' ? '<span>·</span><span>Geolocation</span>' : ''}${src ? `<span>·</span><span>${esc(src)}</span>` : ''}</span></span></button>`;
   }
   if (L.length > n) h += `<button class="more" id="moreBtn">Show more</button>`;
   $('#feed').innerHTML = h;
 }
 $('#feed').addEventListener('click', e => {
   if (e.target.closest('#moreBtn')) { S.feedLimit += 120; renderFeed(); return; }
-  if (e.target.closest('#allBtn')) { setWhen('all'); return; }
+  if (e.target.closest('#allBtn')) { setWhen('year'); return; }
   const b = e.target.closest('.item'); if (b) select(+b.dataset.id, true);
 });
 
