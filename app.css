@@ -388,3 +388,25 @@ body[data-theatre=uk] .stats b{color:var(--ink)}body[data-theatre=uk] .stats #sS
 .newsimg{width:100%;border-radius:16px;margin:2px 0 12px;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .tag.news{background:rgba(255,93,79,.15);color:#ff9a8f}
 body[data-theatre=news] .stats b{color:var(--ink)}
+
+/* ===== v12: weather ===== */
+.wxcard{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:4;display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:999px;
+  background:var(--gl-bg);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-edge),var(--gl-drop)}
+.wxplay{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#fff,#d9e0e6);color:#06080b}
+.wxplay svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.wxmeta{display:flex;flex-direction:column;line-height:1.2;font-size:11.5px;color:var(--ink2);min-width:120px}
+.wxmeta b{color:var(--ink);font-size:12.5px;font-weight:600}
+.wxdots{display:flex;gap:4px}
+.wxdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22);cursor:pointer}
+.wxdots i.on{background:#7dd3fc;box-shadow:0 0 8px #7dd3fc}
+body[data-theatre=uk] .wxcard{bottom:150px}
+.dhero.wx{align-items:center}
+.wxic{font-size:46px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.wxgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 6px}
+.wxgrid div{padding:10px;border-radius:14px;background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);display:flex;flex-direction:column;gap:2px}
+.wxgrid span{font-size:11px;color:var(--ink3)}.wxgrid b{font-size:14px}.wxgrid small{font-size:11px;color:var(--ink3)}
+.wxhours{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;align-items:end;margin-bottom:10px}
+.wxhours div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px}
+.wxhours i{width:100%;max-width:16px;border-radius:6px;background:linear-gradient(180deg,#f2cc60,#3fa9f5)}
+.wxhours small{color:var(--ink3)}.wxhours b{font-size:11px}.wxhours em{font-style:normal;color:#7dd3fc;font-size:9.5px}
+.tag.wx{background:rgba(125,211,252,.15);color:#a5e1fd}

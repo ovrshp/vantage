@@ -37,7 +37,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'all', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
@@ -99,7 +99,7 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onClick: info => { if (!info.object && S.layers.wx && info.coordinate) { showForecast(info.coordinate[1], info.coordinate[0]); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
       onHover: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
@@ -226,6 +226,66 @@ function renderUK() {
   $('#feedCount').textContent = 'by rate per 10,000';
   $('#feed').innerHTML = L.slice(0, S.feedLimit).map((z, i) => `<button class="item council${z.id === S.selected ? ' sel' : ''}" data-id="${z.id}"><span class="wd rank"><b>${all.indexOf(z) + 1}</b></span><span><span class="t">${esc(z.n)}</span><span class="m"><span class="c-asy">${asyRate(z).toFixed(1)} per 10k</span><span>·</span><span>${Math.round(asyVal(z)).toLocaleString()} ${H ? 'in hotels' : 'supported'}</span></span><i class="cbar" style="width:${Math.min(100, asyRate(z) / Math.max(.01, asyRate(all[0])) * 100)}%;background:rgb(${ASY.color(asyRate(z)).slice(0, 3).join(',')})"></i></span></button>`).join('')
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '') || '<div class="empty">No councils match.</div>';
+}
+
+/* ---------- weather: RainViewer radar + Open-Meteo forecasts (free, no key) ---------- */
+const WX = {frames: [], i: 0, tiles: new Set(), timer: null};
+class RadarType {
+  constructor() { this.tileSize = new google.maps.Size(256, 256); this.maxZoom = 20; this.name = 'radar'; }
+  getTile(c, z, doc) {
+    const d = doc.createElement('div'); d.style.cssText = 'width:256px;height:256px;overflow:hidden;position:relative;opacity:.68';
+    const img = doc.createElement('img'); img.style.cssText = 'position:absolute;pointer-events:none'; img.alt = '';
+    d.appendChild(img); d._c = c; d._z = z; this.paint(d); WX.tiles.add(d); return d;
+  }
+  releaseTile(d) { WX.tiles.delete(d); }
+  paint(d) {
+    const f = WX.frames[WX.i]; if (!f) return;
+    const n = 1 << d._z, x = ((d._c.x % n) + n) % n, y = d._c.y, k = Math.max(0, Math.min(5, d._z - 7)), s = 1 << k, img = d.firstChild;
+    if (y < 0 || y >= n) { img.removeAttribute('src'); return; }
+    img.src = `${WX.host}${f.path}/256/${d._z - k}/${x >> k}/${y >> k}/2/1_1.png`;
+    Object.assign(img.style, {width: 256 * s + 'px', height: 256 * s + 'px', left: -(x % s) * 256 + 'px', top: -(y % s) * 256 + 'px'});
+  }
+}
+async function radarOn(on) {
+  const card = $('#wxCard');
+  if (!on) { clearInterval(WX.timer); WX.timer = null; if (WX.type && ready) { const o = M.map.overlayMapTypes; for (let i = o.getLength() - 1; i >= 0; i--) if (o.getAt(i) === WX.type) o.removeAt(i); } card.hidden = true; return; }
+  try {
+    const j = await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();
+    WX.host = j.host; WX.frames = j.radar.past; WX.i = WX.frames.length - 1;
+  } catch (e) { toast('Weather radar is unavailable right now.'); S.layers.wx = false; renderLayers(); return; }
+  if (!WX.type) WX.type = new RadarType();
+  if (ready) M.map.overlayMapTypes.push(WX.type);
+  card.hidden = false; wxLabel(); wxPlay(true);
+}
+function wxPaint() { for (const d of WX.tiles) WX.type.paint(d); wxLabel(); }
+function wxLabel() {
+  const f = WX.frames[WX.i]; if (!f) return;
+  const t = new Date(f.time * 1000), mins = Math.round((Date.now() - t) / 6e4);
+  $('#wxTime').textContent = t.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (mins < 15 ? ' · now' : ` · ${mins} min ago`);
+  $('#wxDots').innerHTML = WX.frames.map((_, i) => `<i class="${i === WX.i ? 'on' : ''}"></i>`).join('');
+}
+function wxPlay(on) {
+  clearInterval(WX.timer); WX.timer = null;
+  $('#wxPlay').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+  if (on) WX.timer = setInterval(() => { WX.i = (WX.i + 1) % WX.frames.length; wxPaint(); }, 700);
+}
+$('#wxPlay').onclick = () => wxPlay(!WX.timer);
+$('#wxDots').addEventListener('click', e => { const i = [...$('#wxDots').children].indexOf(e.target); if (i >= 0) { wxPlay(false); WX.i = i; wxPaint(); } });
+const WMO = {0: ['Clear', '☀'], 1: ['Mainly clear', '🌤'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁'], 45: ['Fog', '🌫'], 48: ['Freezing fog', '🌫'], 51: ['Light drizzle', '🌦'], 53: ['Drizzle', '🌦'], 55: ['Heavy drizzle', '🌧'],
+  56: ['Freezing drizzle', '🌧'], 57: ['Freezing drizzle', '🌧'], 61: ['Light rain', '🌦'], 63: ['Rain', '🌧'], 65: ['Heavy rain', '🌧'], 66: ['Freezing rain', '🌧'], 67: ['Freezing rain', '🌧'],
+  71: ['Light snow', '🌨'], 73: ['Snow', '🌨'], 75: ['Heavy snow', '❄'], 77: ['Snow grains', '🌨'], 80: ['Rain showers', '🌦'], 81: ['Rain showers', '🌧'], 82: ['Violent showers', '⛈'],
+  85: ['Snow showers', '🌨'], 86: ['Snow showers', '❄'], 95: ['Thunderstorm', '⛈'], 96: ['Thunderstorm, hail', '⛈'], 99: ['Thunderstorm, hail', '⛈']};
+async function showForecast(lat, lng) {
+  const id = -900000; S.selected = null;
+  const base = {id, kind: 'wx', lat, lng, n: 'Weather'};
+  byId.set(id, base); renderDetail({...base, loading: true});
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,visibility,precipitation&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=24&timezone=auto&wind_speed_unit=kmh`;
+    const w = await (await fetch(u)).json();
+    let place = '';
+    try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)).json(); place = [g.city || g.locality, g.countryName].filter(Boolean).join(', '); } catch (_) {}
+    renderDetail({...base, w, place});
+  } catch (e) { renderDetail({...base, err: true}); }
 }
 
 /* ---------- world news (Disclose.tv headlines, placed by country) ---------- */
@@ -393,16 +453,20 @@ function section(id, title, inner, def = true) {
   const open = OPEN[id] ?? def;
   return `<details class="lsec" data-sec="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="lbody">${inner}</div></details>`;
 }
+function overlays() {
+  return section('live', 'Live overlays', row('wx', 'Weather radar', '<span class="pinsw"><span class="zsw"><i style="background:#3fa9f5"></i><i style="background:#56d364"></i><i style="background:#f2cc60"></i><i style="background:#f85149"></i></span></span>', '', 'Rain radar for the last two hours (RainViewer). With it on, click anywhere on the map for that spot\'s forecast')
+    + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
+}
 function renderLayers() {
   if (S.theatre === 'news') {
-    $('#layerList').innerHTML = section('news', 'Source', `<div class="lnote">Headlines from Disclose.tv's War &amp; Geopolitics, Europe and Military Secrets sections, checked every 30 minutes and placed on the countries they mention. Dots are sized by the number of stories; click one to filter. Disclose.tv moves fast and doesn't always verify first, so check the original reporting before you rely on a story.</div>`);
+    $('#layerList').innerHTML = section('news', 'Source', `<div class="lnote">Headlines from Disclose.tv's War &amp; Geopolitics, Europe and Military Secrets sections, checked every 30 minutes and placed on the countries they mention. Dots are sized by the number of stories; click one to filter. Disclose.tv moves fast and doesn't always verify first, so check the original reporting before you rely on a story.</div>`) + overlays();
     return;
   }
   if (S.theatre === 'uk') {
     $('#layerList').innerHTML = section('uk', 'Layers',
       row('asylum', 'Asylum support by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', 361, 'Home Office quarterly figures. Counts by council only, no addresses')
       + `<div class="seg asymode" id="asyMode">${Object.entries(ASY_MODES).map(([k, m]) => `<button data-m="${k}" class="${S.asyMode === k ? 'on' : ''}">${m.lbl}</button>`).join('')}</div>`
-      + `<div class="lnote">${esc(ASY_MODES[S.asyMode].legend)}, as at ${esc((ASY.meta || {}).as_at || 'the latest quarter')}. Click a council for the breakdown.</div>`);
+      + `<div class="lnote">${esc(ASY_MODES[S.asyMode].legend)}, as at ${esc((ASY.meta || {}).as_at || 'the latest quarter')}. Click a council for the breakdown.</div>`) + overlays();
     return;
   }
   const n = c => events.filter(e => e.cat === c).length, evIc = events[0] && events[0].ic;
@@ -431,8 +495,7 @@ function renderLayers() {
     + section('lines', 'Lines',
       row('lines', 'Rail & infrastructure lines', '<span class="pinsw"><i class="lsw" style="background:#ffd600"></i></span>', '')
       + row('forts', 'Fortification lines', '<span class="pinsw"><i class="lsw" style="background:#ffff8d"></i></span>', '', 'Trenches, wire and anti-tank lines. Zoom in to see them'), false)
-    + section('soon', 'Coming soon', `<button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#7dd3fc"></i></span><span class="lbl">Weather radar</span><span class="note">Soon</span></button>
-        <button class="lrow locked"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Soon</span></button>`, false);
+    + overlays();
 }
 $('#layerList').addEventListener('click', e => { const b = e.target.closest('#asyMode button'); if (b && b.dataset.m !== S.asyMode) setAsyMode(b.dataset.m); });
 $('#layerList').addEventListener('toggle', e => { const d = e.target.closest('details.lsec'); if (d) { OPEN[d.dataset.sec] = d.open; try { localStorage.setItem('vantage.sections', JSON.stringify(OPEN)); } catch (_) {} } }, true);
@@ -443,6 +506,7 @@ $('#layerList').addEventListener('click', e => {
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
+  if (k === 'wx') radarOn(S.layers.wx);
   if (ready && (k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 });
@@ -513,6 +577,24 @@ function renderDetail(x) {
     body = '';
     x = {...x, _bars: `<div class="bars">${x.parts.map(([l, v]) => `<div class="bar"><span>${l}</span><b>${Math.round(v).toLocaleString()}</b><i style="width:${v / mx * 100}%"></i></div>`).join('')}</div>
       <p class="ddesc">As at ${esc(ASY.meta.as_at)}. Home Office table Asy_D11, includes dependants. Population: ${Math.round(x.pop).toLocaleString()}. The Home Office publishes counts by council only, not addresses.</p>`};
+  } else if (x.kind === 'wx') {
+    tag = 'Weather';
+    if (x.loading) { hero = '<div class="dhero"><div class="dwk">Fetching the forecast…</div></div>'; }
+    else if (x.err || !x.w || !x.w.current) { hero = '<div class="dhero"><div class="dwk">Forecast unavailable for this spot right now.</div></div>'; }
+    else {
+      const c = x.w.current, [cond, ic] = WMO[c.weather_code] || ['—', ''], H = x.w.hourly;
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], dir = dirs[Math.round(c.wind_direction_10m / 45) % 8];
+      hero = `<div class="dhero wx"><div class="wxic">${ic}</div><div><div class="dday">${Math.round(c.temperature_2m)}°</div><div class="dmon">${esc(cond)}</div><div class="dwk">${esc(x.place || `${x.lat.toFixed(2)}, ${x.lng.toFixed(2)}`)} · feels ${Math.round(c.apparent_temperature)}°</div></div></div>`;
+      const tmin = Math.min(...H.temperature_2m), tmax = Math.max(...H.temperature_2m), rng = Math.max(1, tmax - tmin);
+      x = {...x, _bars: `<div class="wxgrid">
+          <div><span>Wind</span><b>${Math.round(c.wind_speed_10m)} km/h ${dir}</b><small>gusts ${Math.round(c.wind_gusts_10m)}</small></div>
+          <div><span>Humidity</span><b>${c.relative_humidity_2m}%</b><small>cloud ${c.cloud_cover}%</small></div>
+          <div><span>Visibility</span><b>${c.visibility >= 1000 ? Math.round(c.visibility / 1000) + ' km' : c.visibility + ' m'}</b><small>precip ${c.precipitation} mm</small></div>
+        </div>
+        <div class="dsec">Next 24 hours</div>
+        <div class="wxhours">${H.time.map((t, i) => i % 2 ? '' : `<div><small>${t.slice(11, 13)}h</small><i style="height:${18 + (H.temperature_2m[i] - tmin) / rng * 46}px"></i><b>${Math.round(H.temperature_2m[i])}°</b><em>${H.precipitation_probability[i] ?? 0}%</em></div>`).join('')}</div>
+        <p class="ddesc">Forecast by Open-Meteo. Bars show temperature; percentages are the chance of rain.</p>`};
+    }
   } else if (x.kind === 'news') {
     tag = 'News';
     const d = x.at ? new Date(x.at) : null;
@@ -611,6 +693,6 @@ if (S.theatre === 'uk') loadAsylum();
 if (S.theatre === 'news') loadNews();
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); if (S.layers.wx) radarOn(true); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();
