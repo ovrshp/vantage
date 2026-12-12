@@ -194,13 +194,18 @@ def parse_uacm(raw, zf, today, icon_ids, known_urls, unit_index, next_id, unit_p
                                   "c": simplify(coords(text(ls, "k:coordinates"), 4), 0.003)})
                 continue
             if fname == "Important Areas":
-                if not re.search(r"2026", name):  # older axes and 2014/2022 areas are already covered by the first map
+                is_crimea = name.strip().lower() == "crimea"
+                if not re.search(r"2026", name) and not is_crimea:  # older axes and 2014/2022 areas are already covered by the first map
                     continue
                 for poly in pm.iter("{%s}Polygon" % NS["k"]):
                     outer = simplify(coords(text(poly, "k:outerBoundaryIs/k:LinearRing/k:coordinates"), 4), 0.0015)
                     if len(outer) >= 3:
-                        areas.append({"id": next_id, "n": name, "region": "Ukraine Control Map", "kind": "control", "c": outer,
-                                      "g": "adv_ua" if name.lower().startswith("ukrainian") else "adv_ru", "col": st.get("poly") or "#880e4f", "a": st.get("polyA", .3)})
+                        if is_crimea:
+                            areas.append({"id": next_id, "n": "Crimea · Russian-controlled since 2014", "region": "Crimea", "kind": "control", "c": outer,
+                                          "g": "ru", "col": "#a52714", "a": .35})
+                        else:
+                            areas.append({"id": next_id, "n": name, "region": "Ukraine Control Map", "kind": "control", "c": outer,
+                                          "g": "adv_ua" if name.lower().startswith("ukrainian") else "adv_ru", "col": st.get("poly") or "#880e4f", "a": st.get("polyA", .3)})
                 continue
             if pt is None:
                 continue

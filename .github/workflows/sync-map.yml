@@ -1,5 +1,7 @@
 name: Sync source map
 on:
+  push:
+    paths: ["tools/build_data.py"]
   schedule:
     - cron: "17 * * * *"   # every hour
   workflow_dispatch: {}
