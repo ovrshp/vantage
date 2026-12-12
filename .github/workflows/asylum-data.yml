@@ -23,5 +23,5 @@ jobs:
         run: |
           git config user.name "vantage-sync"
           git config user.email "actions@users.noreply.github.com"
-          git add data/asylum.js data/asylum_debug.txt 2>/dev/null || true
+          for f in data/asylum.js data/asylum_debug.txt; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then echo "No changes"; else git commit -m "Asylum support data $(date -u +%Y-%m-%d)" && git pull --rebase && git push; fi
