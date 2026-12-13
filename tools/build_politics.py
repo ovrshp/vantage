@@ -226,7 +226,8 @@ for ci, row in enumerate(chunks):
         lk = links(parts[1])
         if not lk:
             continue
-        title = re.sub(r"^(Acting|Caretaker|Interim)\s+", "", plain(parts[0]), flags=re.I).strip()
+        title = re.sub(r"^(?:(?:colspan|rowspan|align|style)\s*=\s*[\w\"\'-]+\s*)+", "", plain(parts[0]), flags=re.I)
+        title = re.sub(r"^(Acting|Caretaker|Interim)\s+", "", title, flags=re.I).strip()
         people.append({"title": title, "name": lk[0][0], "wiki": lk[0][1], "power": power, "acting": acting, "both": both})
     people = [p for p in people if not re.search(r"High Representative", p["title"], re.I)]
     if not people:
