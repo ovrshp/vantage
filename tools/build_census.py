@@ -76,6 +76,15 @@ def main():
             for g, rx in GROUPS:
                 if re.match(rx, lab):
                     a["g"][g] += v; break
+        # districts merged in April 2023: add them up into today's councils
+        MERGE = {"E06000063": ("Cumberland", ["E07000026", "E07000028", "E07000029"]),
+                 "E06000064": ("Westmorland and Furness", ["E07000027", "E07000030", "E07000031"]),
+                 "E06000065": ("North Yorkshire", ["E07000163", "E07000164", "E07000165", "E07000166", "E07000167", "E07000168", "E07000169"]),
+                 "E06000066": ("Somerset", ["E07000187", "E07000188", "E07000189", "E07000246"])}
+        for new, (nm, olds) in MERGE.items():
+            parts = [areas.pop(o) for o in olds if o in areas]
+            if parts and new not in areas:
+                areas[new] = {"n": nm, "total": sum(p["total"] for p in parts), "g": {g: sum(p["g"][g] for p in parts) for g, _ in GROUPS}}
         geo = boundaries()
         feats, miss = [], []
         for c, a in areas.items():
