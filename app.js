@@ -216,13 +216,13 @@ const M = {
     }
     layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
-    { const pr = l => l && l.id === 'geo-fill' ? 0 : 1; layers.sort((a, b) => pr(a) - pr(b)); }
+    { const pr = l => !l ? 9 : l.id === 'geo-veil' ? 0 : l.id === 'geo-fill' ? 1 : /^geo-sel/.test(l.id) ? 2 : 3; layers.sort((a, b) => pr(a) - pr(b)); }
     if (S.layers.borders && this.borders) {
       const bl = [
-        new deck.PathLayer({id: 'borders-shadow', data: this.borders, getPath: d => d, getColor: [6, 8, 11, 150], getWidth: 3.4, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
-        new deck.PathLayer({id: 'borders', data: this.borders, getPath: d => d, getColor: [255, 255, 255, 215], getWidth: 1.3, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
+        new deck.PathLayer({id: 'borders-shadow', data: this.borders, getPath: d => d, getColor: [6, 8, 11, S.theatre === 'world' ? 70 : 150], getWidth: S.theatre === 'world' ? 2 : 3.4, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
+        new deck.PathLayer({id: 'borders', data: this.borders, getPath: d => d, getColor: [255, 255, 255, S.theatre === 'world' ? 120 : 215], getWidth: S.theatre === 'world' ? .8 : 1.3, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
       ];
-      const at = layers.findIndex(l => l && /^(zones|asylum|geo-fill|reg-fill)$/.test(l.id));
+      const at = layers.findIndex(l => l && /^(zones|asylum|geo-sel|geo-fill|reg-fill)$/.test(l.id));
       layers.splice(at >= 0 ? at + 1 : 0, 0, ...bl);
     }
     this.overlay.setProps({layers: layers.filter(Boolean)});
@@ -289,7 +289,7 @@ function renderUK() {
   const all = ASY.list, q = S.q, L = q ? all.filter(z => z.hay.includes(q)) : all;
   const pop = all.reduce((s, z) => s + z.pop, 0), wbn = all.reduce((s, z) => s + (z.g['White British'] || 0), 0);
   setStats([[(wbn / pop * 100).toFixed(1) + '%', 'White British (E&W)'], [all.filter(z => z.wb < 50).length, 'Councils under 50%'], [all.length, 'Councils']]);
-  $('#feedCount').textContent = 'by White British share';
+  $('#feedCount').textContent = 'Lowest White British share first';
   $('#feed').innerHTML = L.slice(0, S.feedLimit).map(z => `<button class="item council${z.id === S.selected ? ' sel' : ''}" data-id="${z.id}"><span class="wd rank"><b>${all.indexOf(z) + 1}</b></span><span><span class="t">${esc(z.n)}</span><span class="m"><span class="c-asy">${z.wb.toFixed(1)}% White British</span><span>·</span><span>${Math.round(z.pop).toLocaleString()} residents</span></span><i class="cbar" style="width:${Math.min(100, z.wb)}%;background:rgb(${ASY.color(z.wb).slice(0, 3).join(',')})"></i></span></button>`).join('')
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '') || '<div class="empty">No councils match.</div>';
 }
@@ -594,7 +594,7 @@ function loadAsylum() {
   }).catch(() => { asyP = null; toast('Could not load the census figures.'); });
   return asyP;
 }
-function sortAsy() { if (ASY.all) ASY.list = [...ASY.all].sort((a, b) => asyRate(b) - asyRate(a) || asyVal(b) - asyVal(a)); }
+function sortAsy() { if (ASY.all) ASY.list = [...ASY.all].sort((a, b) => asyRate(a) - asyRate(b) || asyVal(a) - asyVal(b)); }
 function setAsyMode(m) {
   S.asyMode = m; sortAsy();
   const M_ = ASY_MODES[m];
@@ -643,22 +643,22 @@ const ctryName = c => NAMES[c] || (GEO.c && GEO.c[c] ? GEO.c[c].n : c);
 const SEQ = (a, cols) => a.map((v, i) => [v, cols[i]]);
 const MET = {
   tfr: {lbl: 'Fertility rate', unit: 'children per woman', fmt: v => v.toFixed(2), d: 2, ref: 2.1, refLbl: 'replacement level 2.1',
-    stops: SEQ([0.9, 1.2, 1.4, 1.6, 1.85, 2.1, 2.5, 3.2], ['#6b1131', '#b3262e', '#e2582b', '#f39a3a', '#f6d27a', '#e8ecef', '#7fd4c1', '#1f9e8a']),
+    stops: SEQ([0.9, 1.2, 1.4, 1.6, 1.85, 2.1, 2.5, 3.2], ['#5c1530', '#8f2a3c', '#bd5148', '#d8845c', '#e9bc8a', '#ece6da', '#9cc9bd', '#4f9488']),
     desc: 'Average number of children a woman would have at current birth rates. About 2.1 keeps a population the same size without migration.'},
   mb: {lbl: 'Immigrant background', unit: '% of people aged 15–74, first + second generation', fmt: v => v.toFixed(1) + '%', d: 1,
-    stops: SEQ([0, 3, 6, 10, 14, 18, 25, 35, 50], ['#14202b', '#1d3a52', '#245a78', '#2b7a98', '#3f9bb0', '#6cbcbf', '#a8d8c8', '#e0f0d8', '#ffffff']),
+    stops: SEQ([0, 3, 6, 10, 14, 18, 25, 35, 50], ['#17222e', '#1b3448', '#20495f', '#2a6074', '#3f7a84', '#649690', '#97b49f', '#cfd3b6', '#f3eed8']),
     desc: 'First generation: born abroad. Second generation: born in the country with at least one parent born abroad. Shown as a share of everyone aged 15–74 in private households, from the EU Labour Force Survey (Eurostat), the one source that measures this the same way across countries. The UK, US and Canada are not covered by this survey.'},
   immr: {lbl: 'New arrivals', unit: 'immigrants per 1,000 residents a year', fmt: v => v.toFixed(1), d: 1,
-    stops: SEQ([0, 3, 6, 9, 12, 16, 22, 30], ['#1a1d2e', '#2c2f5a', '#463f8a', '#6b4ca8', '#9459b5', '#c06bb3', '#e58fb0', '#ffc3c7']),
+    stops: SEQ([0, 3, 6, 9, 12, 16, 22, 30], ['#1c1b2b', '#2e2a4a', '#45396a', '#5f4a85', '#7d5d96', '#a0749f', '#c792a8', '#efc2bf']),
     desc: 'People who moved to the country in the year and intend to stay at least 12 months, including returning citizens, per 1,000 residents. Eurostat.'},
   netmr: {lbl: 'Net migration', unit: 'per 1,000 residents a year', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1), d: 1,
-    stops: SEQ([-12, -6, -2, 0, 2, 6, 12, 20], ['#7a2e0e', '#c2541a', '#eea25a', '#e8ecef', '#9fd3e6', '#4aa3d0', '#1f66a8', '#123c75']),
+    stops: SEQ([-12, -6, -2, 0, 2, 6, 12, 20], ['#6e3417', '#a35a2c', '#d39a6b', '#ece6da', '#a9c6d6', '#6f9cbc', '#3f6e9c', '#26466f']),
     desc: 'People arriving minus people leaving, per 1,000 residents. Eurostat (includes its statistical adjustment); UN estimates outside the EU.'},
   natr: {lbl: 'Births minus deaths', unit: 'per 1,000 residents a year', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1), d: 1,
-    stops: SEQ([-10, -6, -3, 0, 2, 5, 10], ['#6b1131', '#b3262e', '#ec8a4b', '#e8ecef', '#8fd0b0', '#3a9e78', '#1b6b4a']),
+    stops: SEQ([-10, -6, -3, 0, 2, 5, 10], ['#5c1530', '#9a3442', '#d08a6a', '#ece6da', '#a3c9ad', '#5f9c7c', '#2f6b52']),
     desc: 'Natural change: births minus deaths per 1,000 residents. Below zero means more people die than are born.'},
   old: {lbl: 'Aged 65+', unit: '% of population', fmt: v => v.toFixed(1) + '%', d: 1,
-    stops: SEQ([6, 10, 14, 17, 20, 23, 26], ['#0f2a2e', '#1b4d50', '#2c7470', '#5a9c86', '#9fc39a', '#dde5b0', '#fff6d2']),
+    stops: SEQ([6, 10, 14, 17, 20, 23, 26], ['#1a2230', '#2b3a4f', '#47566a', '#6f7681', '#9a9688', '#c7b590', '#eed3a0']),
     desc: 'Share of the population aged 65 and over. UN Population Division via the World Bank.'},
 };
 const SRCN = {es: 'Eurostat', wb: 'World Bank / UN', un: 'UN estimate'};
@@ -714,12 +714,13 @@ function weightedAvg(k, y, codes) {
 }
 
 /* who governs */
-const ALLY = {EPP: '#3d7fd9', PES: '#e0453a', Renew: '#f2c500', ECR: '#29a8de', PfE: '#4b2f8f', ESN: '#6e4a2b', Greens: '#3aa64a', Left: '#a3122e', EFA: '#8a6bb8'};
+const ALLY = {EPP: '#4a7cc2', PES: '#c9544b', Renew: '#d9b74a', ECR: '#4c9fc4', PfE: '#5b4694', ESN: '#7a5a3c', Greens: '#5a9e62', Left: '#8f3346', EFA: '#8b78b5'};
 const allyOf = o => o && o.euro && o.euro.find(a => ALLY[a]);
 function polColour(o) { const a = allyOf(o); return a ? ALLY[a] : (o && o.color) || '#7d8590'; }
 
 function renderEU() {
   $('#feedTitle').textContent = S.theatre === 'world' ? 'Briefing' : S.euMode === 'pol' ? 'Who governs' : 'Countries';
+  if (DEM.d && (S.year == null || !yearsOf(S.met).includes(S.year))) S.year = defaultYear(S.met);
   euControls();
   if (!DEM.d) { $('#feed').innerHTML = '<div class="empty">Loading Europe…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
   if (ready) M.draw();
@@ -768,7 +769,7 @@ function euControls() {
   box.dataset.sig = sig;
   box.innerHTML = `<div class="seg mini" id="euMode"><button data-m="dem" class="${S.euMode === 'dem' ? 'on' : ''}">Demographics</button><button data-m="pol" class="${S.euMode === 'pol' ? 'on' : ''}">Who governs</button></div>`
     + (S.euMode === 'dem' ? `<div class="mets">${Object.entries(MET).map(([k, m]) => `<button data-k="${k}" class="${k === S.met ? 'on' : ''}">${m.lbl}</button>`).join('')}</div>
-      ${ys.length ? `<div class="yr"><button id="yrPlay" title="Play through the years">${S.playing ? '❚❚' : '▶'}</button><input type="range" id="yrR" min="${ys[0]}" max="${ys[ys.length - 1]}" step="1" value="${S.year || ys[ys.length - 1]}"><b id="yrL">${S.year || ''}</b></div>` : ''}` : '');
+      ${ys.length ? `<div class="yr"><button id="yrPlay" title="Play through the years">${S.playing ? '❚❚' : '▶'}</button><input type="range" id="yrR" min="${ys[0]}" max="${ys[ys.length - 1]}" step="1" value="${S.year || ys[ys.length - 1]}"><b id="yrL">${S.year || ys[ys.length - 1]}</b></div>` : ''}` : '');
 }
 document.addEventListener('click', e => {
   const mb = e.target.closest('#euMode button'); if (mb) { S.euMode = mb.dataset.m; saveEU(); closeDetail(); refresh(); return; }
@@ -797,7 +798,7 @@ function demLegend() {
   }
   const m = MET[S.met], st = m.stops, lo = st[0][0], hi = st[st.length - 1][0], pct = v => (v - lo) / (hi - lo) * 100;
   L.innerHTML = `<div class="lt">${esc(m.lbl)} · ${esc(m.unit)} · ${S.year || ''}</div>
-    <div class="rampwrap${m.ref ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([v, c]) => `${c} ${pct(v).toFixed(1)}%`).join(',')})"></div>${m.ref ? `<div class="refm" style="left:${pct(m.ref)}%"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}</div>
+    <div class="rampwrap${m.ref ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([v, c]) => `${c} ${pct(v).toFixed(1)}%`).join(',')})"></div>${m.ref ? `<div class="refm" style="left:${pct(m.ref)}%"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}${(() => { const x = byId.get(S.selected); const v = x && x.kind === 'ctry' ? valAt(x.code, S.met, S.year) : null; return v ? `<div class="cmark" style="left:${Math.max(0, Math.min(100, pct(v.v))).toFixed(1)}%"><b>${esc(x.n)} ${m.fmt(v.v)}</b><i></i></div>` : ''; })()}</div>
     <div class="ticks">${st.filter((_, i) => i % 2 === 0 || i === st.length - 1).map(([v]) => `<span style="left:${pct(v)}%">${m.fmt(v)}</span>`).join('')}</div>
     <div class="la">Eurostat · World Bank / UN Population Division</div>`;
 }
@@ -882,11 +883,18 @@ function geoLayers(sel) {
   const out = [];
   if ((S.theatre === 'eu' || (S.theatre === 'world' && S.layers.w_ctry)) && GEO.cp && DEM.d) {
     const pol = S.euMode === 'pol', k = S.met, m = MET[k], y = S.year;
-    const fill = d => { if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), DEM[d.code] && DEM[d.code].id === sel ? 235 : 175] : [60, 66, 74, 90]; }
-      const v = valAt(d.code, k, y); return v ? [...ramp(m.stops, v.v), DEM[d.code] && DEM[d.code].id === sel ? 240 : 190] : [60, 66, 74, 70]; };
+    const fill = d => { if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), 205] : [40, 46, 56, 120]; }
+      const v = valAt(d.code, k, y); return v ? [...ramp(m.stops, v.v), 215] : [40, 46, 56, 110]; };
+    const isSel = d => DEM[d.code] && DEM[d.code].id === sel;
+    out.push(new deck.PolygonLayer({id: 'geo-veil', data: [{p: [[-180, -85], [180, -85], [180, 85], [-180, 85]]}], getPolygon: d => d.p, getFillColor: [6, 9, 14, 105], stroked: false, pickable: false}));
     out.push(new deck.PolygonLayer({id: 'geo-fill', data: GEO.cp, pickable: true, getPolygon: d => d.rings, getFillColor: fill,
-      getLineColor: d => DEM[d.code] && DEM[d.code].id === sel ? [255, 255, 255, 255] : [10, 12, 16, 200], getLineWidth: d => DEM[d.code] && DEM[d.code].id === sel ? 2.5 : .8, lineWidthUnits: 'pixels',
-      updateTriggers: {getFillColor: [pol, k, y, sel], getLineColor: sel, getLineWidth: sel}}));
+      getLineColor: [255, 255, 255, 95], getLineWidth: .7, lineWidthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, 40],
+      transitions: {getFillColor: {duration: 450}}, updateTriggers: {getFillColor: [pol, k, y]}}));
+    const selP = GEO.cp.filter(isSel);
+    if (selP.length) {
+      out.push(new deck.PolygonLayer({id: 'geo-sel-glow', data: selP, getPolygon: d => d.rings, filled: false, stroked: true, getLineColor: [255, 255, 255, 55], getLineWidth: 7, lineWidthUnits: 'pixels', lineJointRounded: true}));
+      out.push(new deck.PolygonLayer({id: 'geo-sel', data: selP, getPolygon: d => d.rings, filled: true, getFillColor: [255, 255, 255, 22], stroked: true, getLineColor: [255, 255, 255, 240], getLineWidth: 1.8, lineWidthUnits: 'pixels', lineJointRounded: true}));
+    }
     if (M.zoom >= 3.5) out.push(new deck.TextLayer({id: 'geo-val', data: DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
       getText: c => pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
       fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [pol, k, y]}}));
@@ -964,6 +972,7 @@ function tiesHTML(people) {
   return rows.length ? `<div class="dsec">Documented ties</div>${rows.join('')}<p class="srcnote">From Wikidata's sourced career records: jobs, memberships and attendance involving the World Economic Forum, Open Society, BlackRock, Vanguard, Bilderberg, the Trilateral Commission and similar bodies. Attending Davos is routine for heads of government; a job or membership is a closer tie. Nothing listed means nothing recorded, not proof of none.</p>` : '';
 }
 function ctryDetail(x) {
+  setTimeout(demLegend, 0);
   const c = x.code, P = POL.d && POL.d.countries[c], tfr = series(c, 'tfr');
   const hos = P && P.hosP, hog = P && P.hogP, boss = P ? (P.exec === 'hos' ? hos : hog) : null;
   const hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div>${boss ? `<div class="dwk">${esc(SHORT(boss.title))} ${esc(boss.name)}${boss.party ? ' · ' + esc(boss.party) : ''}${boss.acting ? ' · acting' : ''}</div>` : P ? `<div class="dwk">${esc(P.hog || '')}${P.party ? ' · ' + esc(P.party) : ''}</div>` : ''}</div>`;
@@ -1034,7 +1043,7 @@ const itemRow = o => `<button class="ti" data-open="${o.x.id}"><i style="backgro
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { if (b.closest('#away')) awayClose(); openItem(+b.dataset.open); } });
 
 /* background loading + periodic refresh of every source (the always-on screen never goes stale) */
-function loadAllSources() { loadSea(); loadNews(); loadNA(); }
+function loadAllSources() { loadSea(); loadNews(); loadNA(); loadDem(); }
 function refreshSources() {
   seaP = null; newsP = null; naP = null; delete window.GEO_UKMTO; delete window.GEO_NEWS; delete window.GEO_NA;
   loadAllSources(); setTimeout(() => { cmdRender(); }, 4000);
@@ -1450,7 +1459,7 @@ function renderDetail(x) {
   $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || (x.kind === 'sea' && S.theatre === 'sea') ? 'visible' : 'hidden';
   if (x.kind === 'news') $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
 }
-function closeDetail() { LIVE.sel = null; markLegend(null); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
+function closeDetail() { LIVE.sel = null; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
   if (S.theatre === 'sea') { const L = seaFiltered(), i = L.findIndex(a => a.id === S.selected), n = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i) + d))]; if (n) select(n.id, true); return; }
   const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
