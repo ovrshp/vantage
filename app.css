@@ -873,3 +873,4 @@ body[data-basemap=dark] .legendcard,body[data-basemap=dark] .kg{background:linea
   body:not(.nopanel) .rail{display:none}
   .legendcard{bottom:14px!important}
 }
+@media (max-width:1500px){body:has(#detail.open) .kpi{display:none}}

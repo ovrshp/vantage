@@ -1194,7 +1194,8 @@ function kpiUA() {
   const cnt = (d, f) => (days[d] || []).filter(f).length;
   const isS = e => e.cat === 'strike' && e.src !== 'uacm', isG = e => e.cat === 'ground' && e.src !== 'uacm', isGeo = e => e.src === 'uacm';
   // the latest day the source map has filled in (geolocations often arrive before the day's reports)
-  const L = Math.max(...Object.keys(days).map(Number).filter(d => d > T - 30 && cnt(d, e => isS(e) || isG(e)) > 0), T - 1);
+  const filled = Object.keys(days).map(Number).filter(d => d > T - 30 && cnt(d, e => isS(e) || isG(e)) > 0);
+  const L = filled.length ? Math.max(...filled) : T - 1;
   const lbl = L === T ? 'Today' : L === T - 1 ? 'Yesterday' : fmtDate(isoOf(L));
   const daily = Array.from({length: 14}, (_, i) => (days[L - 13 + i] || []).length);
   const w1 = daily.slice(7).reduce((a, b) => a + b, 0), w0 = daily.slice(0, 7).reduce((a, b) => a + b, 0);
