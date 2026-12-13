@@ -5,12 +5,13 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+concurrency: { group: census, cancel-in-progress: false }
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python tools/build_census.py
@@ -19,4 +20,4 @@ jobs:
           git config user.name "vantage-sync"
           git config user.email "actions@users.noreply.github.com"
           for f in data/census.js data/census_debug.txt; do [ -f "$f" ] && git add "$f"; done
-          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Census 2021 ethnicity data" && git pull --rebase && git push; fi
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Census 2021 ethnicity data" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi

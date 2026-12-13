@@ -3,7 +3,7 @@ on:
   push:
     paths: ["tools/build_na.py", ".github/workflows/na.yml"]
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "2,32 * * * *"
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -12,8 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Collect
@@ -24,4 +24,4 @@ jobs:
           git config user.name "vantage-sync"
           git config user.email "actions@users.noreply.github.com"
           for f in data/na.js data/na_debug.txt; do [ -f "$f" ] && git add "$f"; done
-          if git diff --cached --quiet; then echo "No changes"; else git commit -m "North America $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4; do git pull --rebase && git push && break; sleep $((i*5)); done; fi
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "North America $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi
