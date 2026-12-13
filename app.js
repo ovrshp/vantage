@@ -621,7 +621,7 @@ function ringCentre(p) { let sx = 0, sy = 0; const r = p[0]; for (const [x, y] o
 function ringArea(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a / 2); }
 const CENTRE_FIX = {RU: [38.5, 56], NO: [9.5, 61.5], FR: [2.4, 46.6], US: [-98.5, 39.5], CA: [-101, 56.5], GB: [-1.8, 52.8], HR: [16.2, 45.3]};
 function loadGeo() {
-  if (!geoP) geoP = Promise.all([fetch('data/geo-countries.json').then(r => r.json()), fetch('data/geo-regions.json').then(r => r.json())]).then(([c, r]) => {
+  if (!geoP) geoP = Promise.all([fetch('data/geo-countries.json?v=2').then(r => r.json()), fetch('data/geo-regions.json?v=2').then(r => r.json())]).then(([c, r]) => {
     const flat = (src, kind) => Object.entries(src).flatMap(([code, o]) => o.p.map(rings => ({code, kind, rings})));
     GEO.c = c; GEO.r = r; GEO.cp = flat(c, 'ctry'); GEO.rp = flat(r, 'region');
     GEO.centre = {};
