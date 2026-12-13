@@ -655,7 +655,7 @@ function section(id, title, inner, def = true) {
   const open = OPEN[id] ?? def;
   return `<details class="lsec" data-sec="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="lbody">${inner}</div></details>`;
 }
-const liveNote = () => '<div class="lnote live">Fires, flights, military aircraft, GPS jamming, outages and borders are in the bar at the top of the screen.</div>';
+const liveNote = () => '';
 function overlays() {
   return section('live2', 'Live intelligence', row('fires', 'Fires & heat (NASA)', '<span class="pinsw"><i class="sdot" style="background:#ffd60a;box-shadow:0 0 6px #ff7a1e"></i></span>', '', 'Satellite fire and heat detections from the last 48 hours (VIIRS). Bright yellow: last 12 hours')
     + row('air', 'Air traffic in view', `<img class="pinsw" src="${ICON_CIV}" alt="">`, '', 'Live aircraft within ~450 km of the map centre (adsb.lol). Refreshes every 12 seconds')
