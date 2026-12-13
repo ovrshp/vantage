@@ -42,6 +42,8 @@ const S = {
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
+if (['eu', 'na', 'sea'].includes(S.theatre)) S.theatre = 'world';
+for (const k of ['w_ctry', 'w_sea']) if (S.layers[k] === undefined) S.layers[k] = true;
 if (innerWidth < 900) document.body.classList.add('nopanel');
 
 function dayRange() {
@@ -194,7 +196,7 @@ const M = {
         getSize: d => d.id === sel ? 46 : [20, 25, 30, 34, 36][b], updateTriggers: {getIcon: sel, getSize: [b, sel]}}),
     ] : [];
     if (S.theatre === 'uk' && ASY.fc && S.layers.asylum) layers.push(this.asyLayer(sel));
-    if (S.theatre === 'sea' && SEA.items) {
+    if ((S.theatre === 'sea' || (S.theatre === 'world' && S.layers.w_sea)) && SEA.items) {
       const D_ = seaFiltered();
       layers.push(new deck.ScatterplotLayer({id: 'sea-glow', data: D_.filter(a => a.k === 'attack'), getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 16, getFillColor: [255, 72, 58, 45], stroked: false}));
       layers.push(new deck.ScatterplotLayer({id: 'sea-dots', data: D_, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels',
@@ -214,6 +216,7 @@ const M = {
     }
     layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
+    { const pr = l => l && l.id === 'geo-fill' ? 0 : 1; layers.sort((a, b) => pr(a) - pr(b)); }
     if (S.layers.borders && this.borders) {
       const bl = [
         new deck.PathLayer({id: 'borders-shadow', data: this.borders, getPath: d => d, getColor: [6, 8, 11, 150], getWidth: 3.4, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
@@ -267,6 +270,7 @@ function refresh(now) {
   if (ready) M.render(f);
   if (S.theatre === 'uk') { renderUK(); return; }
   if (S.theatre === 'news') { renderNews(); return; }
+  if (S.theatre === 'world') { renderWorld(); return; }
   if (S.theatre === 'sea') { renderSea(); return; }
   if (S.theatre === 'eu') { renderEU(); return; }
   if (S.theatre === 'na') { renderNA(); return; }
@@ -715,7 +719,7 @@ const allyOf = o => o && o.euro && o.euro.find(a => ALLY[a]);
 function polColour(o) { const a = allyOf(o); return a ? ALLY[a] : (o && o.color) || '#7d8590'; }
 
 function renderEU() {
-  $('#feedTitle').textContent = S.euMode === 'pol' ? 'Who governs' : 'Countries';
+  $('#feedTitle').textContent = S.theatre === 'world' ? 'Briefing' : S.euMode === 'pol' ? 'Who governs' : 'Countries';
   euControls();
   if (!DEM.d) { $('#feed').innerHTML = '<div class="empty">Loading Europe…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
   if (ready) M.draw();
@@ -725,8 +729,8 @@ function renderEU() {
   const y = S.year, EU = DEM.codes.filter(c => c !== 'US' && c !== 'CA');
   const q = S.q.toLowerCase(), rows = DEM.codes.map(c => ({c, v: valAt(c, k, y)})).filter(r => r.v && (!q || DEM[r.c].n.toLowerCase().includes(q))).sort((a, b) => b.v.v - a.v.v);
   const avg = weightedAvg(k, y, EU);
-  setStats(k === 'tfr' ? [[avg != null ? avg.toFixed(2) : '–', 'Europe average'], [`${rows.filter(r => r.c !== 'US' && r.c !== 'CA' && r.v.v < 2.1).length}/${rows.filter(r => r.c !== 'US' && r.c !== 'CA').length}`, 'Below 2.1'], [rows.length ? rows[rows.length - 1].v.v.toFixed(2) : '–', 'Lowest']]
-    : [[avg != null ? m.fmt(avg) : '–', 'Europe average'], [rows.length ? m.fmt(rows[0].v.v) : '–', 'Highest'], [rows.length ? m.fmt(rows[rows.length - 1].v.v) : '–', 'Lowest']]);
+  setStats(k === 'tfr' ? [[avg != null ? avg.toFixed(2) : '–', 'Europe avg'], [`${rows.filter(r => r.c !== 'US' && r.c !== 'CA' && r.v.v < 2.1).length}/${rows.filter(r => r.c !== 'US' && r.c !== 'CA').length}`, 'Below 2.1'], [rows.length ? rows[rows.length - 1].v.v.toFixed(2) : '–', 'Lowest']]
+    : [[avg != null ? m.fmt(avg) : '–', 'Europe avg'], [rows.length ? m.fmt(rows[0].v.v) : '–', 'Highest'], [rows.length ? m.fmt(rows[rows.length - 1].v.v) : '–', 'Lowest']]);
   $('#feedCount').textContent = `${m.unit} · ${y}`;
   const base = c => { const s = series(c, k), all = Object.keys(s).map(Number).filter(v => v < y), yrs = all.filter(v => v <= y - 25); const b = yrs.length ? yrs.find(v => v >= y - 35) || yrs[yrs.length - 1] : all.length ? all[0] : null; return b ? {y: b, v: s[b]} : null; };
   $('#feed').innerHTML = rows.map((r, i) => {
@@ -756,8 +760,8 @@ function renderPol() {
 }
 function euControls() {
   const box = $('#euCtl'); if (!box) return;
-  box.hidden = S.theatre !== 'eu';
-  if (S.theatre !== 'eu') return;
+  box.hidden = !(S.theatre === 'world' && S.pane === 'countries');
+  if (box.hidden) return;
   const ys = DEM.d ? yearsOf(S.met) : [];
   const sig = [S.euMode, S.met, !!DEM.d, ys[0], ys[ys.length - 1]].join('|');
   if (box.dataset.sig === sig) { const r = $('#yrR'), l = $('#yrL'), b = $('#yrPlay'); if (r && document.activeElement !== r) r.value = S.year; if (l) l.textContent = S.year || ''; if (b) b.textContent = S.playing ? '❚❚' : '▶'; return; }
@@ -783,7 +787,7 @@ function yrPlay(on, quiet) {
 function renderEUquick() { renderEU(); }
 function demLegend() {
   const L = $('#demLegend'); if (!L) return;
-  L.hidden = S.theatre !== 'eu' || !DEM.d;
+  L.hidden = S.theatre !== 'world' || !S.layers.w_ctry || !DEM.d;
   if (L.hidden) return;
   if (S.euMode === 'pol') {
     const P = POL.d, cnt = {};
@@ -826,7 +830,7 @@ function buildNA() {
   }
   for (const code of Object.keys(GEO.r)) if (!NA.regions[code]) { const [lng, lat] = GEO.centre[code]; NA.regions[code] = reg({kind: 'region', code, n: GEO.r[code].n, lat, lng}, 950000); }
   for (const c of ['US', 'CA']) { const o = POL.d.countries[c]; if (o) { const [lat, lng] = c === 'US' ? [38.8977, -77.0365] : [45.4236, -75.7009]; NA[c] = reg({...o, kind: 'fed', code: c, n: c === 'US' ? 'United States' : 'Canada', lat, lng}, 960000); } }
-  clearInterval(naTimer); naTimer = setInterval(() => { if (S.theatre === 'na' || document.body.classList.contains('cmd')) reloadNA(); }, 10 * 6e4);
+  clearInterval(naTimer); naTimer = setInterval(() => { if (S.theatre === 'world' || document.body.classList.contains('cmd')) reloadNA(); }, 10 * 6e4);
 }
 const BRIEF_SRC = {wh: {lbl: 'White House', c: '#9fc2ff'}, fr: {lbl: 'Federal Register', c: '#c9b6ff'}, pm: {lbl: 'Prime Minister of Canada', c: '#ff9b9b'}};
 function naBrief() {
@@ -845,19 +849,37 @@ function renderNA() {
   $('#feed').innerHTML = fed + (L.length ? L.slice(0, S.feedLimit).map(b => { const s = BRIEF_SRC[b.src_]; return `<button class="item brief${b.id === S.selected ? ' sel' : ''}" data-id="${b.id}"><span class="wd"><b>${b.at ? new Date(b.at).getDate() : '–'}</b>${b.at ? new Date(b.at).toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(b.t)}</span><span class="m"><span style="color:${s.c}">${s.lbl}</span>${b.eo ? `<span>·</span><span>Executive Order ${esc(b.eo)}</span>` : b.sub_ ? `<span>·</span><span>${esc(b.sub_)}</span>` : ''}<span>·</span><span>${ago(b.at)}</span></span></span></button>`; }).join('')
     : '<div class="empty">Nothing in this period.</div>');
 }
+function renderWorld() {
+  if (S.pane === 'countries') { $('#feedTitle').textContent = 'Briefing'; renderEU(); naControls(); return; }
+  $('#feedTitle').textContent = 'Briefing';
+  euControls(); naControls(); demLegend();
+  if (!NA.d && !SEA.items) { $('#feed').innerHTML = '<div class="empty">Loading the world briefing…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
+  if (ready) M.draw();
+  const r = dayRange(), q = S.q.toLowerCase(), f = S.naFilter, inR = dn => !r || dn == null || (dn >= r[0] && dn <= r[1]);
+  const L = [];
+  if (f === 'all' || ['wh', 'fr', 'pm'].includes(f)) for (const b of naBrief()) L.push({x: b, at: b.at, lbl: BRIEF_SRC[b.src_].lbl, col: BRIEF_SRC[b.src_].c, sub: b.eo ? 'Executive Order ' + b.eo : b.sub_ || ''});
+  if (f === 'all' || f === 'sea') for (const a of seaFiltered()) if (!q || a.hay.includes(q)) L.push({x: a, at: a.at, lbl: 'Shipping · ' + a.type, col: SEA_T[a.k].hex, sub: a.vessel || ''});
+  if (f === 'all' || f === 'quake') for (const e of NA.quakes || []) if ((f === 'quake' ? e.m >= 2.5 : e.m >= 4.5) && inR(dayNum(e.at.slice(0, 10))) && (!q || (e.p || '').toLowerCase().includes(q))) L.push({x: e, at: e.at, lbl: 'Earthquake', col: '#ffba3c', sub: `M${e.m.toFixed(1)}`});
+  L.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  const t30 = Date.now() - 30 * 864e5;
+  setStats([[L.length, 'Briefing items'], [(SEA.items || []).filter(a => a.k === 'attack' && a.at && new Date(a.at) > t30).length, 'Ship attacks, 30d'], [(NA.quakes || []).filter(e => e.m >= 5).length, 'M5+ quakes, 7d']]);
+  $('#feedCount').textContent = 'Newest first';
+  $('#feed').innerHTML = L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
+    : '<div class="empty">Nothing in this period.</div>';
+}
 function naControls() {
   const box = $('#naCtl'); if (!box) return;
-  box.hidden = S.theatre !== 'na'; if (box.hidden) return;
+  box.hidden = !(S.theatre === 'world' && S.pane === 'feed'); if (box.hidden) return;
   const mk = (NA.d && NA.d.markets) || [];
   const spark = a => { if (!a || a.length < 2) return ''; const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1; return `<svg viewBox="0 0 60 18" preserveAspectRatio="none"><polyline points="${a.map((v, i) => `${(i / (a.length - 1) * 60).toFixed(1)},${(17 - (v - lo) / r * 16).toFixed(1)}`).join(' ')}"/></svg>`; };
   box.innerHTML = (mk.length ? `<div class="mkts">${mk.map(m => `<div class="mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}" title="${esc(m.src)} · ${esc(new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}"><span>${esc(m.n)}</span><b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b><em>${m.chg != null ? (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '%' : ''}</em>${spark(m.spark)}</div>`).join('')}</div>` : '')
-    + `<div class="chips" id="naFilt">${[['all', 'All'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    + `<div class="chips" id="naFilt">${[['all', 'All'], ['sea', 'Shipping'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM'], ['quake', 'Earthquakes']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 const quakeCol = m => m >= 6 ? [255, 59, 48] : m >= 5 ? [255, 120, 40] : m >= 4 ? [255, 186, 60] : [255, 226, 140];
 const waitCol = w => w == null ? [140, 150, 160] : w >= 45 ? [255, 69, 58] : w >= 20 ? [255, 176, 46] : [52, 199, 89];
 function geoLayers(sel) {
   const out = [];
-  if (S.theatre === 'eu' && GEO.cp && DEM.d) {
+  if ((S.theatre === 'eu' || (S.theatre === 'world' && S.layers.w_ctry)) && GEO.cp && DEM.d) {
     const pol = S.euMode === 'pol', k = S.met, m = MET[k], y = S.year;
     const fill = d => { if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), DEM[d.code] && DEM[d.code].id === sel ? 235 : 175] : [60, 66, 74, 90]; }
       const v = valAt(d.code, k, y); return v ? [...ramp(m.stops, v.v), DEM[d.code] && DEM[d.code].id === sel ? 240 : 190] : [60, 66, 74, 70]; };
@@ -868,8 +890,8 @@ function geoLayers(sel) {
       getText: c => pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
       fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [pol, k, y]}}));
   }
-  if (S.theatre === 'na' && GEO.rp && NA.d) {
-    if (S.layers.na_gov) out.push(new deck.PolygonLayer({id: 'reg-fill', data: GEO.rp, pickable: true, getPolygon: d => d.rings,
+  if ((S.theatre === 'na' || S.theatre === 'world') && GEO.rp && NA.d) {
+    if (false) out.push(new deck.PolygonLayer({id: 'reg-fill', data: GEO.rp, pickable: true, getPolygon: d => d.rings,
       getFillColor: d => { const x = NA.regions[d.code]; return x && x.color ? [...hexRGB(x.color), x.id === sel ? 200 : 115] : [90, 96, 104, 70]; },
       getLineColor: d => NA.regions[d.code] && NA.regions[d.code].id === sel ? [255, 255, 255, 255] : [235, 240, 245, 140], getLineWidth: d => NA.regions[d.code] && NA.regions[d.code].id === sel ? 2.5 : .8, lineWidthUnits: 'pixels',
       updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}}));
@@ -984,7 +1006,7 @@ function geoDetail(x) {
 }
 
 /* ---------- Top of the day, Command view, While you were away ---------- */
-const THEATRE_OF = {event: 'ua', sea: 'sea', news: 'news', brief: 'na', quake: 'na', bwt: 'na', region: 'na', fed: 'na', ctry: 'eu'};
+const THEATRE_OF = {event: 'ua', sea: 'world', news: 'news', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world'};
 const KEYW = /captur|liberat|advanc|entered|encircl|killed|dead|casualt|ballistic|missile|kinzhal|iskander|kalibr|energy|power plant|substation|refinery|oil depot|kyiv|kharkiv|odesa|zaporizh|dnipro|pokrovsk|kostiantyniv|kramatorsk|sloviansk/i;
 function topItems(sinceMs, limit = 8) {
   const now = Date.now(), since = sinceMs || now - 1.5 * 864e5, out = [], t = dayNum(todayISO), sinceDay = dayNum(new Date(since).toISOString().slice(0, 10));
@@ -1002,7 +1024,8 @@ function topItems(sinceMs, limit = 8) {
 function openItem(id) {
   const x = byId.get(id); if (!x) return;
   const th = THEATRE_OF[x.kind]; if (th && th !== S.theatre) setTheatre(th, false);
-  if (th === 'eu' && !DEM[x.code]) return;
+  if (th === 'world') setPane(x.kind === 'ctry' ? 'countries' : 'feed');
+  if (x.kind === 'ctry' && !DEM[x.code]) return;
   setTimeout(() => select(id, true), 60);
 }
 const itemTitle = x => x.kind === 'quake' ? `M${x.m.toFixed(1)} earthquake · ${x.p}` : x.kind === 'sea' ? `${x.type}${x.place ? ' · ' + x.place : ''}${x.vessel ? ' · ' + x.vessel : ''}` : (x.t || x.n);
@@ -1018,7 +1041,7 @@ function refreshSources() {
 setInterval(refreshSources, 10 * 6e4);
 
 /* Command view */
-const CMD = {cycle: true, order: ['ua', 'sea', 'na', 'eu'], i: 0, t: null, left: 0, lock: null, tick: null};
+const CMD = {cycle: true, order: ['ua', 'world', 'news'], i: 0, t: null, left: 0, lock: null, tick: null};
 function clocksHTML() {
   const z = [['Toronto', 'America/Toronto'], ['Kyiv', 'Europe/Kyiv'], ['London', 'Europe/London'], ['UTC', 'UTC']], d = new Date();
   return `<div class="clk main"><b>${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: z[0][1]})}</b><span>${d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', timeZone: z[0][1]})} · Toronto</span></div>`
@@ -1031,7 +1054,7 @@ function cmdRender() {
   const ua = events.filter(e => e.dn === dayNum(todayISO));
   $('#cmdTop').innerHTML = `<div class="ch">Top of the day<span>${ua.length ? `Ukraine today: ${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground` : ''}</span></div>`
     + (T.length ? T.map(itemRow).join('') : '<div class="empty">Quiet so far today.</div>');
-  $('#cmdCycle').innerHTML = `<button id="cmdCyc" class="${CMD.cycle ? 'on' : ''}">${CMD.cycle ? '❚❚ Cycling' : '▶ Cycle views'}</button><span>${CMD.cycle ? `${{ua: 'Ukraine', sea: 'Seas', na: 'North America', eu: 'Europe'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s` : 'Holding on ' + ({ua: 'Ukraine', sea: 'Seas', na: 'North America', eu: 'Europe', uk: 'UK', news: 'News'}[S.theatre])}</span>`;
+  $('#cmdCycle').innerHTML = `<button id="cmdCyc" class="${CMD.cycle ? 'on' : ''}">${CMD.cycle ? '❚❚ Cycling' : '▶ Cycle views'}</button><span>${CMD.cycle ? `${{ua: 'Ukraine', world: 'World', news: 'News'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s` : 'Holding on ' + ({ua: 'Ukraine', world: 'World', uk: 'UK', news: 'News'}[S.theatre])}</span>`;
   // ticker: headlines + markets
   const mk = ((NA.d && NA.d.markets) || []).map(m => `<span class="tk mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}">${esc(m.n)} <b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b> ${m.chg != null ? (m.chg > 0 ? '▲' : '▼') + Math.abs(m.chg).toFixed(2) + '%' : ''}</span>`).join('');
   const heads = topItems(Date.now() - 2 * 864e5, 24).map(o => `<span class="tk" data-open="${o.x.id}"><i style="background:${o.col}"></i>${esc(itemTitle(o.x))}</span>`).join('');
@@ -1041,7 +1064,7 @@ function cmdRender() {
 function cmdTick() {
   if (CMD.cycle) { CMD.left--; if (CMD.left <= 0) { CMD.i = (CMD.i + 1) % CMD.order.length; CMD.left = 45; closeDetail(); setTheatre(CMD.order[CMD.i]); } }
   $('#cmdClocks').innerHTML = clocksHTML();
-  const c = $('#cmdCycle span'); if (c && CMD.cycle) c.textContent = `${{ua: 'Ukraine', sea: 'Seas', na: 'North America', eu: 'Europe'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s`;
+  const c = $('#cmdCycle span'); if (c && CMD.cycle) c.textContent = `${{ua: 'Ukraine', world: 'World', news: 'News'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s`;
 }
 async function cmdOn(on) {
   document.body.classList.toggle('cmd', on);
@@ -1084,7 +1107,7 @@ function awayOpen(force) {
   const last = LS.get('vantage.seen', 0), since = last || Date.now() - 12 * 36e5;
   if (!force && (!last || Date.now() - last < 3 * 36e5)) { if (!last) markSeen(); return; }
   const hrs = Math.round((Date.now() - since) / 36e5), snap = LS.get('vantage.snap', {});
-  const T = topItems(since, 40), by = k => T.filter(o => THEATRE_OF[o.x.kind] === k);
+  const T = topItems(since, 40), KB = {ua: ['event'], sea: ['sea'], news: ['news'], na: ['brief', 'quake']}, by = k => T.filter(o => KB[k].includes(o.x.kind));
   const sinceDay = new Date(since).toISOString().slice(0, 10), ua = events.filter(e => e.dn != null && e.dn >= dayNum(sinceDay));
   const sec = (title, sub, rows, empty) => `<section><h3>${title}${sub ? `<span>${sub}</span>` : ''}</h3>${rows.length ? rows.map(itemRow).join('') : `<p class="quiet">${empty}</p>`}</section>`;
   const changes = [];
@@ -1105,7 +1128,7 @@ $('#awayBtn').onclick = () => { loadAllSources(); Promise.allSettled([seaP, news
 $('#away').addEventListener('click', e => { if (e.target.id === 'away') awayClose(); });
 
 /* ---------- theatre switch ---------- */
-const THEATRE = {eu: {sub: 'Europe · population & government', cam: [53, 15, 4.1]}, na: {sub: 'North America', cam: [47, -96, 3.7]}, ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
+const THEATRE = {world: {sub: 'World briefing', cam: [40, -28, 2.7]}, eu: {sub: 'Europe · population & government', cam: [53, 15, 4.1]}, na: {sub: 'North America', cam: [47, -96, 3.7]}, ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
 function setTheatre(t, fly = true) {
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
   try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
@@ -1113,14 +1136,16 @@ function setTheatre(t, fly = true) {
   document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.body.dataset.theatre = t;
   $('.brand .sub').lastChild.textContent = THEATRE[t].sub;
-  $('#q').placeholder = t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'sea' ? 'Search alerts, places, vessel types' : 'Search reports, places, units';
+  $('#q').placeholder = t === 'world' ? 'Search alerts, orders, countries, leaders' : t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'sea' ? 'Search alerts, places, vessel types' : 'Search reports, places, units';
   $('#asyLegend').hidden = t !== 'uk';
   closeDetail();
   if (t === 'uk') loadAsylum();
   if (t === 'news') { S.newsPlace = null; loadNews(); }
   if (t === 'sea') loadSea();
-  if (t === 'eu') loadDem();
-  if (t === 'na') loadNA();
+  if (t === 'eu' || t === 'world') loadDem();
+  if (t === 'na' || t === 'world') loadNA();
+  if (t === 'world') loadSea();
+  if (t !== 'world' && S.pane === 'countries') setPane('feed');
   yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();
   if (ready) { if (fly) { const [la, ln, z] = THEATRE[t].cam; M.map.setCenter({lat: la, lng: ln}); M.map.setZoom(z); } M.renderStatic(); }
@@ -1171,6 +1196,17 @@ function renderLayers() {
   if (S.theatre === 'news') {
     $('#layerList').innerHTML = section('news', 'About', ''
       + `<div class="lnote">Checked every 30 minutes and pinned to the place each story names. Dots are sized by the number of stories; click one to filter. These outlets move fast and have their own slant, so check the original reporting before you rely on a story.</div>`) + liveNote();
+    return;
+  }
+  if (S.theatre === 'world') {
+    const c = k => (SEA.items || []).filter(a => a.k === k).length;
+    $('#layerList').innerHTML = section('wmap', 'On the map',
+      row('w_ctry', 'Countries coloured', '<span class="pinsw"><span class="zsw"><i style="background:#b3262e"></i><i style="background:#f39a3a"></i><i style="background:#e8ecef"></i><i style="background:#1f9e8a"></i></span></span>', (DEM.codes || []).length || '', 'Colour Europe, the US and Canada by the measure picked in the Countries tab')
+      + row('w_sea', 'Shipping alerts', '<span class="pinsw"><i class="sdot" style="background:#ff483a"></i></span>', (SEA.items || []).length || '', 'UK Maritime Trade Operations: Red Sea, Gulf of Aden, Hormuz and the Gulf')
+      + row('na_quake', 'Earthquakes · 7 days', '<span class="pinsw"><i class="sdot" style="background:#ffba3c"></i></span>', (NA.quakes || []).length || '', 'USGS, magnitude 2.5 and up in North America')
+      + row('na_bwt', 'US–Canada border waits', '<span class="pinsw"><i class="sdot" style="background:#34c759"></i></span>', (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
+      + section('wsea', 'Shipping alert types', Object.entries(SEA_T).map(([k, t]) => row('m_' + k, t.lbl, `<span class="pinsw"><i class="sdot" style="background:${t.hex}"></i></span>`, c(k))).join(''), false)
+      + section('wabout', 'Sources', `<div class="lnote">Briefing: White House presidential actions, documents signed by the President (Federal Register), the Prime Minister of Canada, UKMTO shipping alerts and USGS earthquakes. Countries: Eurostat, the UN Population Division and Wikipedia's lists of current leaders and ruling parties.</div>`, false);
     return;
   }
   if (S.theatre === 'eu') {
@@ -1233,17 +1269,20 @@ function toggleLayer(k) {
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
   if (['fires', 'air', 'mil', 'gps', 'net', 'borders'].includes(k)) liveToggle(k);
   if (k.startsWith('n_')) { renderLayers(); }
-  if (k.startsWith('na_')) { renderLayers(); }
-  if (ready && (k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
+  if (k.startsWith('na_') || k.startsWith('w_')) { renderLayers(); }
+  if (k === 'w_ctry') demLegend();
+  if (ready && (k.startsWith('w_') || k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 }
 
 /* ---------- panel tabs & date menu ---------- */
 function setPane(p) {
-  S.pane = p; try { localStorage.setItem('vantage.pane', p); } catch (_) {}
+  if (p === 'countries' && S.theatre !== 'world') p = 'feed';
+  S.pane = p; document.body.dataset.pane = p; try { localStorage.setItem('vantage.pane', p); } catch (_) {}
   document.querySelectorAll('.ptabs button').forEach(b => { b.classList.toggle('on', b.dataset.p === p); b.setAttribute('aria-selected', b.dataset.p === p); });
-  $('#paneLayers').hidden = p !== 'layers'; $('#feed').hidden = $('#feedbar').hidden = p !== 'feed';
-  document.querySelectorAll('.tctl').forEach(e => e.classList.toggle('paneoff', p !== 'feed'));
+  $('#paneLayers').hidden = p !== 'layers'; $('#feed').hidden = p === 'layers'; $('#feedbar').hidden = p !== 'feed';
+  document.querySelectorAll('.tctl').forEach(e => e.classList.toggle('paneoff', p === 'layers'));
+  if (typeof euControls === 'function' && ready) { S.feedLimit = 120; refresh(); }
 }
 $('.ptabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPane(b.dataset.p); });
 const WHEN_LBL = {today: 'Today', yesterday: 'Yesterday', week: 'This week', month: 'This month', year: 'This year', custom: 'Custom'};
@@ -1407,7 +1446,7 @@ function renderDetail(x) {
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
-  $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || x.kind === 'sea' ? 'visible' : 'hidden';
+  $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || (x.kind === 'sea' && S.theatre === 'sea') ? 'visible' : 'hidden';
   if (x.kind === 'news') $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
 }
 function closeDetail() { LIVE.sel = null; markLegend(null); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }

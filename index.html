@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=1797140477">
+<link rel="stylesheet" href="app.css?v=1797141372">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -75,11 +75,9 @@
 <aside id="panel">
   <div class="seg theatre" id="theatre" role="tablist" aria-label="Theatre">
     <button data-t="ua" class="on"><span class="flag ua"></span>Ukraine</button>
-    <button data-t="eu"><svg class="globe" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="12" cy="4.5" r="1.3"/><circle cx="12" cy="19.5" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="19.5" cy="12" r="1.3"/><circle cx="6.7" cy="6.7" r="1.3"/><circle cx="17.3" cy="6.7" r="1.3"/><circle cx="6.7" cy="17.3" r="1.3"/><circle cx="17.3" cy="17.3" r="1.3"/></g></svg>Europe</button>
-    <button data-t="na"><svg class="globe" viewBox="0 0 24 24"><path d="M12 3l1.6 4.2 3.2-1.4-1 4 3.7.6-2.6 2.9 1.4 1.5-4.6.6.3 3.6H10l.3-3.6-4.6-.6 1.4-1.5-2.6-2.9 3.7-.6-1-4 3.2 1.4zM12 18v3"/></svg>N. America</button>
+    <button data-t="world"><svg class="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>World</button>
     <button data-t="uk"><span class="flag uk"></span>UK</button>
-    <button data-t="sea"><svg class="globe" viewBox="0 0 24 24"><path d="M12 3v14M8 7h8M5 13c0 4 3 7 7 7s7-3 7-7M3 13h4M17 13h4"/></svg>Seas</button>
-    <button data-t="news"><svg class="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>News</button>
+    <button data-t="news"><svg class="globe" viewBox="0 0 24 24"><path d="M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-4 0M7.5 8h5M7.5 12h5M7.5 16h3"/></svg>News</button>
   </div>
   <div class="search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -95,6 +93,7 @@
 
   <div class="ptabs" role="tablist">
     <button data-p="feed" class="on" role="tab"><span id="feedTitle">Reports</span></button>
+    <button data-p="countries" role="tab" class="wonly">Countries</button>
     <button data-p="layers" role="tab">Layers</button>
   </div>
 
@@ -175,9 +174,9 @@
 </div>
 
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1797140477"></script>
-<script src="data/data.js?v=1797140477"></script>
-<script src="data/icons.js?v=1797140477"></script>
-<script src="app.js?v=1797140477"></script>
+<script src="config.js?v=1797141372"></script>
+<script src="data/data.js?v=1797141372"></script>
+<script src="data/icons.js?v=1797141372"></script>
+<script src="app.js?v=1797141372"></script>
 </body>
 </html>
