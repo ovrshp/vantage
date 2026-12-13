@@ -235,6 +235,9 @@ for ci, row in enumerate(chunks):
     else:
         hog = next((p for p in people if HOG_T.search(p["title"])), people[1] if len(people) > 1 else people[0])
         hos = next((p for p in people if p is not hog), hog)
+    if iso == "BA" and hos is hog:
+        # Bosnia's head of state is a three-member presidency; the list names them on separate rows
+        hos = {"title": "Presidency (three members)", "name": "Collective presidency", "wiki": "Presidency of Bosnia and Herzegovina", "power": False, "acting": False, "both": False}
     heads[iso] = {"hos": hos, "hog": hog}
 LOG.append(f"heads list: {len(heads)} countries")
 
