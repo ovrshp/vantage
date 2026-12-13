@@ -1,4 +1,4 @@
-2026-12-13T05:31:43Z
+2026-12-13T05:35:41Z
 P297: 134 rows
 P297 office holders: 87 rows
 memberships: 1909 rows
@@ -11,115 +11,115 @@ heads list: 48 countries
 ruling parties list: 46 countries
 people looked up: 86; with documented ties: 23
 countries 49/49, regions 63/63
-AD: Josep-Lluís Serrano Pentinat / Xavier Espot Zamora | Democrats for Andorra | [] | gov ['Democrats for Andorra', 'Committed Citizens'] | ties 0
-AL: Bajram Begaj / Edi Rama | Socialist Party of Albania | ['PES'] | gov ['Socialist Party of Albania'] | ties 2
-AT: Alexander Van der Bellen / Christian Stocker | Austrian People's Party | ['EPP'] | gov ["Austrian People's Party", 'Social Democratic Party', 'NEOS'] | ties 0
-BA: Louis Crishock / Louis Crishock | Croatian Democratic Union of Bosnia and Herzegovina | [] | gov None | ties 0
-BE: Philippe / Bart De Wever | New Flemish Alliance | ['EFA'] | gov ['N-VA', 'MR', 'LE', 'Vooruit', 'CD&V'] | ties 10
-BG: Iliana Iotova / Rumen Radev | Progressive Bulgaria | [] | gov ['Progressive Bulgaria'] | ties 0
-BY: Alexander Lukashenko / Alexander Lukashenko | independent politician | [] | gov ['Belaya Rus'] | ties 0
-CA: Charles III / Mark Carney | Liberal Party of Canada | [] | gov None | ties 10
-CA-AB:  / Danielle Smith | United Conservative Party | [] | gov None | ties 0
-CA-BC:  / Lorne Doerkson | Conservative Party of British Columbia | [] | gov None | ties 0
-CA-MB:  / Wab Kinew | New Democratic Party of Manitoba | [] | gov None | ties 0
-CA-NB:  / Susan Holt | New Brunswick Liberal Association | [] | gov None | ties 0
-CA-NL:  / Tony Wakeham | Progressive Conservative Party of Newfoundland and Labrador | [] | gov None | ties 0
-CA-NS:  / Tim Houston | Progressive Conservative Association of Nova Scotia | [] | gov None | ties 0
-CA-NT:  / R. J. Simpson | Consensus government (no parties) | [] | gov None | ties 0
-CA-NU:  / John Main | Consensus government (no parties) | [] | gov None | ties 0
-CA-ON:  / Doug Ford | Progressive Conservative Party of Ontario | [] | gov None | ties 0
-CA-PE:  / Bloyce Thompson | Progressive Conservative Party of Prince Edward Island | [] | gov None | ties 0
-CA-QC:  / Paul St-Pierre Plamondon | Parti Québécois | [] | gov None | ties 0
-CA-SK:  / Scott Moe | Saskatchewan Party | [] | gov None | ties 0
-CA-YT:  / Currie Dixon | Yukon Party | [] | gov None | ties 0
-CH:  / Guy Parmelin | Swiss People's Party | [] | gov ["Swiss People's Party", 'Social Democratic Party', 'FDP.The Liberals', 'The Centre'] | ties 0
-CY: Nikos Christodoulides / Nikos Christodoulides | None | [] | gov ['Democratic Party'] | ties 0
-CZ: Petr Pavel / Andrej Babiš | ANO 2011 | ['PfE'] | gov None | ties 2
-DE: Frank-Walter Steinmeier / Friedrich Merz | Christian Democratic Union | ['EPP'] | gov ['Union', 'CDU', 'CSU', 'Social Democratic Party'] | ties 2
-DK: Frederik X / Mette Frederiksen | Social Democrats | ['PES'] | gov ['Social Democrats', 'Venstre', 'Moderates'] | ties 0
-EE: Ülle Madise / Kristen Michal | Estonian Reform Party | ['Renew'] | gov ['Reform Party', 'Estonia 200'] | ties 0
-ES: Felipe VI / Pedro Sánchez | Spanish Socialist Workers' Party | ['PES'] | gov ['PSOE', 'Sumar'] | ties 4
-FI: Alexander Stubb / Petteri Orpo | National Coalition Party | ['EPP'] | gov ['Kokoomus', 'Finns', "Swedish People's Party", 'KD'] | ties 8
-FR: Emmanuel Macron / Emmanuel Macron | Renaissance | [] | gov ['Ensemble', 'RE', 'MoDem', 'HOR', 'UDI', 'PR', 'EC', 'LR'] | ties 5
-GB: Charles III / Andy Burnham | Labour Party | [] | gov ['Multi-party'] | ties 0
-GR: Konstantinos Tasoulas / Kyriakos Mitsotakis | New Democracy | ['EPP'] | gov ['New Democracy'] | ties 3
-HR: Zoran Milanović / Andrej Plenković | Croatian Democratic Union | ['EPP'] | gov ['Croatian Democratic Union', 'DP'] | ties 5
-HU: András Baka / Péter Magyar | Respect and Freedom Party | [] | gov ['Tisza Party'] | ties 0
-IE: Catherine Connolly / Micheál Martin | Fianna Fáil | ['Renew'] | gov ['Fianna Fáil', 'Fine Gael'] | ties 0
-IS: Halla Tómasdóttir / Kristrún Frostadóttir | Social Democratic Alliance | ['PES'] | gov ['Samfylkingin', 'Viðreisn', "People's Party"] | ties 0
-IT: Sergio Mattarella / Giorgia Meloni | Brothers of Italy | ['ECR'] | gov ['Brothers of Italy', 'League', 'Forza Italia', 'Us Moderates'] | ties 0
-LI: Hans-Adam II / Hans-Adam II | Fatherland Union | [] | gov ['Patriotic Union', "Progressive Citizens' Party"] | ties 0
-LT: Gitanas Nausėda / Gitanas Nausėda | independent politician | [] | gov ['LSDP', 'Dawn of Nemunas', 'DSVL'] | ties 2
-LU: Guillaume V / Luc Frieden | Christian Social People's Party | ['EPP'] | gov ["Christian Social People's Party", 'Democratic Party'] | ties 0
-LV: Edgars Rinkēvičs / Andris Kulbergs | independent politician | [] | gov ['New Unity', 'Union of Greens and Farmers', 'The Progressives'] | ties 0
-MC: Albert II / Albert II | None | [] | gov ['UNM'] | ties 7
-MD: Maia Sandu / Vasile Tofan | None | [] | gov ['Party of Action and Solidarity'] | ties 1
-ME: Jakov Milatović / Milojko Spajić | Europe Now | ['Renew'] | gov ['Europe Now', 'ZBCG', 'NSD', 'DNP', 'Democrats', 'BS', 'SNP', 'ASh'] | ties 0
-MK: Gordana Siljanovska-Davkova / Hristijan Mickoski | Internal Macedonian Revolutionary Organization – Democratic Party for Macedonian National Unity | ['EPP'] | gov ['Multi-party'] | ties 0
-MT: Myriam Spiteri Debono / Robert Abela | Labour Party | ['PES'] | gov ['Labour Party'] | ties 0
-NL: Willem-Alexander / Rob Jetten | Democrats 66 | ['Renew'] | gov ['D66', 'CDA', 'VVD'] | ties 0
-NO: Haakon VIII / Jonas Gahr Støre | Norwegian Labour Party | ['PES'] | gov ['Labour Party', 'Centre Party'] | ties 9
-PL: Karol Nawrocki / Donald Tusk | Civic Coalition | ['EPP'] | gov ['KO', 'PO', '.N', 'IPL', 'PZ', 'T!DPL', 'AU', 'Ip', 'TD', 'KP'] | ties 1
-PT: António José Seguro / Luís Montenegro | Social Democratic Party | ['EPP'] | gov ['Democratic Alliance', 'Social Democratic Party', "CDS – People's Party"] | ties 0
-RO: Nicușor Dan / Luca Niculescu | independent politician | [] | gov ['PNL', 'USR', 'UDMR/RMDSZ'] | ties 0
-RS: Aleksandar Čupić / Đuro Macut | independent politician | [] | gov ['SNS coalition', 'SPS', 'PS', 'SNP', 'SPS', 'PUPS', 'SDPS', 'SPP', 'SPO', 'DSHV'] | ties 0
-RU: Vladimir Putin / Vladimir Putin | None | [] | gov ['United Russia', 'LDPR'] | ties 3
-SE: Carl XVI Gustaf / Ulf Kristersson | Moderate Party | ['EPP'] | gov ['Moderate Party', 'Christian Democrats', 'Liberals'] | ties 0
-SI: Nataša Pirc Musar / Janez Janša | Slovenian Democratic Party | ['EPP'] | gov ['Slovenian Democratic Party', 'New Slovenia', 'Democrats'] | ties 0
-SK: Peter Pellegrini / Robert Fico | Direction – Social Democracy | [] | gov ['Smer', 'Hlas', 'Slovak National Party'] | ties 1
-SM: Gerardo Giovagnoli / Gerardo Giovagnoli | Party of Socialists and Democrats | ['PES'] | gov ['Sammarinese Christian Democratic Party', 'Libera', 'PS', 'PSD', 'Reformist Alliance'] | ties 0
-TR: Recep Tayyip Erdoğan / Recep Tayyip Erdoğan | Justice and Development Party | [] | gov ['Justice and Development Party'] | ties 2
-UA: Volodymyr Zelenskyy / Volodymyr Zelenskyy | independent politician | [] | gov ['Servant of the People'] | ties 1
-US: Donald Trump / Donald Trump | Republican Party | ['ECR'] | gov ['Republican Party'] | ties 4
-US-AK:  / Jonathan Kreiss-Tomkins | Democratic Party | [] | gov None | ties 0
-US-AL:  / Tommy Tuberville | Republican Party | ['ECR'] | gov None | ties 0
-US-AR:  / Sarah Huckabee Sanders | Republican Party | ['ECR'] | gov None | ties 0
-US-AZ:  / Katie Hobbs | Democratic Party | [] | gov None | ties 0
-US-CA:  / Xavier Becerra | Democratic Party | [] | gov None | ties 0
-US-CO:  / Phil Weiser | Democratic Party | [] | gov None | ties 0
-US-CT:  / Ned Lamont | Democratic Party | [] | gov None | ties 0
-US-DE:  / Matt Meyer | Democratic Party | [] | gov None | ties 0
-US-FL:  / Byron Donalds | Republican Party | ['ECR'] | gov None | ties 0
-US-GA:  / Keisha Lance Bottoms | Democratic Party | [] | gov None | ties 0
-US-HI:  / Josh Green | Democratic Party | [] | gov None | ties 0
-US-IA:  / Rob Sand | Iowa Democratic Party | [] | gov None | ties 0
-US-ID:  / Brad Little | Republican Party | ['ECR'] | gov None | ties 0
-US-IL:  / JB Pritzker | Democratic Party | [] | gov None | ties 0
-US-IN:  / Mike Braun | Republican Party | ['ECR'] | gov None | ties 0
-US-KS:  / Cindy Holscher | Democratic Party | [] | gov None | ties 0
-US-KY:  / Andy Beshear | Democratic Party | [] | gov None | ties 0
-US-LA:  / Jeff Landry | Republican Party | ['ECR'] | gov None | ties 0
-US-MA:  / Maura Healey | Democratic Party | [] | gov None | ties 0
-US-MD:  / Wes Moore | Democratic Party | [] | gov None | ties 0
-US-ME:  / Hannah Pingree | Democratic Party | [] | gov None | ties 0
-US-MI:  / Jocelyn Benson | Democratic Party | [] | gov None | ties 0
-US-MN:  / Amy Klobuchar | Democratic Party | [] | gov None | ties 0
-US-MO:  / Mike Kehoe | Republican Party | ['ECR'] | gov None | ties 0
-US-MS:  / Tate Reeves | Republican Party | ['ECR'] | gov None | ties 0
-US-MT:  / Greg Gianforte | Republican Party | ['ECR'] | gov None | ties 0
-US-NC:  / Josh Stein | Democratic Party | [] | gov None | ties 0
-US-ND:  / Kelly M. Armstrong | Republican Party | ['ECR'] | gov None | ties 0
-US-NE:  / Jim Pillen | Republican Party | ['ECR'] | gov None | ties 0
-US-NH:  / Kelly Ayotte | Republican Party | ['ECR'] | gov None | ties 0
-US-NJ:  / Mikie Sherrill | Democratic Party | [] | gov None | ties 0
-US-NM:  / Deb Haaland | Democratic Party | [] | gov None | ties 0
-US-NV:  / Aaron D. Ford | Democratic Party | [] | gov None | ties 0
-US-NY:  / Kathy Hochul | Democratic Party | [] | gov None | ties 0
-US-OH:  / Amy Acton | Democratic Party | [] | gov None | ties 0
-US-OK:  / Mike Mazzei | Republican Party | ['ECR'] | gov None | ties 0
-US-OR:  / Tina Kotek | Democratic Party | [] | gov None | ties 0
-US-PA:  / Josh Shapiro | Democratic Party | [] | gov None | ties 0
-US-RI:  / Helena Foulkes | Democratic Party | [] | gov None | ties 0
-US-SC:  / Alan Wilson | Republican Party | ['ECR'] | gov None | ties 0
-US-SD:  / Larry Rhoden | Republican Party | ['ECR'] | gov None | ties 0
-US-TN:  / Marsha Blackburn | Republican Party | ['ECR'] | gov None | ties 0
-US-TX:  / Gina Hinojosa | Democratic Party | [] | gov None | ties 0
-US-UT:  / Spencer Cox | Republican Party | ['ECR'] | gov None | ties 0
-US-VA:  / Abigail Spanberger | Democratic Party | [] | gov None | ties 0
-US-VT:  / Phil Scott | Republican Party | ['ECR'] | gov None | ties 0
-US-WA:  / Bob Ferguson | Democratic Party | [] | gov None | ties 0
-US-WI:  / David Crowley | Democratic Party | [] | gov None | ties 0
-US-WV:  / Patrick Morrisey | Republican Party | ['ECR'] | gov None | ties 0
-US-WY:  / Eric Barlow | Republican Party | ['ECR'] | gov None | ties 0
-VA: Leo XIV / Leo XIV | None | [] | gov [] | ties 0
-XK: Justina Shiroka Pula / Albin Kurti | Vetëvendosje! | [] | gov ['Vetëvendosje', 'Guxo', 'Alternativa', 'KDTP', 'NDS', 'IRDK', 'Vakat', 'LPRK', 'SDU'] | ties 1
+AD: HoS Josep-Lluís Serrano Pentinat | HoG Xavier Espot Zamora | runs: hog Xavier Espot Zamora | Democrats for Andorra | [] | gov ['Democrats for Andorra', 'Committed Citizens'] | ties 0
+AL: HoS Bajram Begaj | HoG Edi Rama | runs: hog Edi Rama | Socialist Party of Albania | ['PES'] | gov ['Socialist Party of Albania'] | ties 2
+AT: HoS Alexander Van der Bellen | HoG Christian Stocker | runs: hog Christian Stocker | Austrian People's Party | ['EPP'] | gov ["Austrian People's Party", 'Social Democratic Party', 'NEOS'] | ties 0
+BA: HoS Borjana Krišto | HoG Borjana Krišto | runs: hog Borjana Krišto | Croatian Democratic Union of Bosnia and Herzegovina | ['EPP'] | gov None | ties 0
+BE: HoS Philippe | HoG Bart De Wever | runs: hog Bart De Wever | New Flemish Alliance | ['EFA'] | gov ['New Flemish Alliance', 'Reformist Movement', 'Les Engagés', 'Vooruit', 'Christen-Democratisch en Vlaams'] | ties 10
+BG: HoS Iliana Iotova | HoG Rumen Radev | runs: hog Rumen Radev | Progressive Bulgaria | [] | gov ['Progressive Bulgaria'] | ties 0
+BY: HoS Alexander Lukashenko | HoG Alexander Lukashenko | runs: hog Alexander Lukashenko | independent politician | [] | gov ['Belaya Rus'] | ties 0
+CA: HoS Charles III | HoG Mark Carney | runs: hog Mark Carney | Liberal Party of Canada | [] | gov None | ties 10
+CA-AB: HoS  | HoG  | runs: None Danielle Smith | United Conservative Party | [] | gov None | ties 0
+CA-BC: HoS  | HoG  | runs: None Lorne Doerkson | Conservative Party of British Columbia | [] | gov None | ties 0
+CA-MB: HoS  | HoG  | runs: None Wab Kinew | New Democratic Party of Manitoba | [] | gov None | ties 0
+CA-NB: HoS  | HoG  | runs: None Susan Holt | New Brunswick Liberal Association | [] | gov None | ties 0
+CA-NL: HoS  | HoG  | runs: None Tony Wakeham | Progressive Conservative Party of Newfoundland and Labrador | [] | gov None | ties 0
+CA-NS: HoS  | HoG  | runs: None Tim Houston | Progressive Conservative Association of Nova Scotia | [] | gov None | ties 0
+CA-NT: HoS  | HoG  | runs: None R. J. Simpson | Consensus government (no parties) | [] | gov None | ties 0
+CA-NU: HoS  | HoG  | runs: None John Main | Consensus government (no parties) | [] | gov None | ties 0
+CA-ON: HoS  | HoG  | runs: None Doug Ford | Progressive Conservative Party of Ontario | [] | gov None | ties 0
+CA-PE: HoS  | HoG  | runs: None Bloyce Thompson | Progressive Conservative Party of Prince Edward Island | [] | gov None | ties 0
+CA-QC: HoS  | HoG  | runs: None Paul St-Pierre Plamondon | Parti Québécois | [] | gov None | ties 0
+CA-SK: HoS  | HoG  | runs: None Scott Moe | Saskatchewan Party | [] | gov None | ties 0
+CA-YT: HoS  | HoG  | runs: None Currie Dixon | Yukon Party | [] | gov None | ties 0
+CH: HoS  | HoG  | runs: None Guy Parmelin | Swiss People's Party | [] | gov ["Swiss People's Party", 'Social Democratic Party', 'FDP.The Liberals', 'The Centre'] | ties 0
+CY: HoS Nikos Christodoulides | HoG Nikos Christodoulides | runs: hog Nikos Christodoulides | None | [] | gov ['Democratic Party'] | ties 0
+CZ: HoS Petr Pavel | HoG Andrej Babiš | runs: hog Andrej Babiš | ANO 2011 | ['PfE'] | gov None | ties 2
+DE: HoS Frank-Walter Steinmeier | HoG Friedrich Merz | runs: hog Friedrich Merz | Christian Democratic Union | ['EPP'] | gov ['CDU/CSU', 'Social Democratic Party'] | ties 2
+DK: HoS Frederik X | HoG Mette Frederiksen | runs: hog Mette Frederiksen | Social Democrats | ['PES'] | gov ['Social Democrats', 'Venstre', 'Moderates'] | ties 0
+EE: HoS Ülle Madise | HoG Kristen Michal | runs: hog Kristen Michal | Estonian Reform Party | ['Renew'] | gov ['Reform Party', 'Estonia 200'] | ties 0
+ES: HoS Felipe VI | HoG Pedro Sánchez | runs: hog Pedro Sánchez | Spanish Socialist Workers' Party | ['PES'] | gov ["Spanish Socialist Workers' Party", 'Sumar'] | ties 4
+FI: HoS Alexander Stubb | HoG Petteri Orpo | runs: hog Petteri Orpo | National Coalition Party | ['EPP'] | gov ['Kokoomus', 'Finns Party', "Swedish People's Party", 'Christian Democrats'] | ties 8
+FR: HoS Emmanuel Macron | HoG Sébastien Lecornu | runs: hos Emmanuel Macron | Renaissance | [] | gov ['Ensemble', 'The Republicans'] | ties 5
+GB: HoS Charles III | HoG Andy Burnham | runs: hog Andy Burnham | Labour Party | [] | gov ['Labour Party'] | ties 0
+GR: HoS Konstantinos Tasoulas | HoG Kyriakos Mitsotakis | runs: hog Kyriakos Mitsotakis | New Democracy | ['EPP'] | gov ['New Democracy'] | ties 3
+HR: HoS Zoran Milanović | HoG Andrej Plenković | runs: hog Andrej Plenković | Croatian Democratic Union | ['EPP'] | gov ['Croatian Democratic Union', 'Homeland Movement'] | ties 5
+HU: HoS András Baka | HoG Péter Magyar | runs: hog Péter Magyar | Respect and Freedom Party | [] | gov ['Tisza Party'] | ties 0
+IE: HoS Catherine Connolly | HoG Micheál Martin | runs: hog Micheál Martin | Fianna Fáil | ['Renew'] | gov ['Fianna Fáil', 'Fine Gael'] | ties 0
+IS: HoS Halla Tómasdóttir | HoG Kristrún Frostadóttir | runs: hog Kristrún Frostadóttir | Social Democratic Alliance | ['PES'] | gov ['Samfylkingin', 'Viðreisn', "People's Party"] | ties 0
+IT: HoS Sergio Mattarella | HoG Giorgia Meloni | runs: hog Giorgia Meloni | Brothers of Italy | ['ECR'] | gov ['Brothers of Italy', 'League', 'Forza Italia', 'Us Moderates'] | ties 0
+LI: HoS Hans-Adam II | HoG Brigitte Haas | runs: hos Hans-Adam II | Fatherland Union | [] | gov ['Patriotic Union', "Progressive Citizens' Party"] | ties 0
+LT: HoS Gitanas Nausėda | HoG Mindaugas Sinkevičius | runs: hos Gitanas Nausėda | independent politician | [] | gov ['Social Democratic Party of Lithuania', 'Dawn of Nemunas', 'Union of Democrats "For Lithuania"'] | ties 2
+LU: HoS Guillaume V | HoG Luc Frieden | runs: hog Luc Frieden | Christian Social People's Party | ['EPP'] | gov ["Christian Social People's Party", 'Democratic Party'] | ties 0
+LV: HoS Edgars Rinkēvičs | HoG Andris Kulbergs | runs: hog Andris Kulbergs | independent politician | [] | gov ['New Unity', 'Union of Greens and Farmers', 'The Progressives'] | ties 0
+MC: HoS Albert II | HoG Christophe Mirmand | runs: hos Albert II | None | [] | gov ['Monegasque National Union'] | ties 7
+MD: HoS Maia Sandu | HoG Vasile Tofan | runs: hog Vasile Tofan | None | [] | gov ['Party of Action and Solidarity'] | ties 1
+ME: HoS Jakov Milatović | HoG Milojko Spajić | runs: hog Milojko Spajić | Europe Now | ['Renew'] | gov ['Europe Now', 'For the Future of Montenegro', 'Democrats', 'Bosniak Party', "Socialist People's Party of Montenegro", 'Albanian Alternative'] | ties 0
+MK: HoS Gordana Siljanovska-Davkova | HoG Hristijan Mickoski | runs: hog Hristijan Mickoski | Internal Macedonian Revolutionary Organization – Democratic Party for Macedonian National Unity | ['EPP'] | gov ['Your Macedonia', 'VLEN Coalition', 'For Our Macedonia'] | ties 0
+MT: HoS Myriam Spiteri Debono | HoG Robert Abela | runs: hog Robert Abela | Labour Party | ['PES'] | gov ['Labour Party'] | ties 0
+NL: HoS Willem-Alexander | HoG Rob Jetten | runs: hog Rob Jetten | Democrats 66 | ['Renew'] | gov ['Democrats 66', 'Christian Democratic Appeal', "People's Party for Freedom and Democracy"] | ties 0
+NO: HoS Haakon VIII | HoG Jonas Gahr Støre | runs: hog Jonas Gahr Støre | Norwegian Labour Party | ['PES'] | gov ['Labour Party', 'Centre Party'] | ties 9
+PL: HoS Karol Nawrocki | HoG Donald Tusk | runs: hog Donald Tusk | Civic Coalition | ['EPP'] | gov ['Civic Coalition', 'Third Way', 'The Left'] | ties 1
+PT: HoS António José Seguro | HoG Luís Montenegro | runs: hog Luís Montenegro | Social Democratic Party | ['EPP'] | gov ['Democratic Alliance'] | ties 0
+RO: HoS Nicușor Dan | HoG Luca Niculescu | runs: hog Luca Niculescu | independent politician | [] | gov ['National Liberal Party', 'Save Romania Union', 'UDMR/RMDSZ'] | ties 0
+RS: HoS Aleksandar Čupić | HoG Đuro Macut | runs: hog Đuro Macut | independent politician | [] | gov ['SNS coalition', 'Socialist Party of Serbia', 'PUPS – Solidarity and Justice', 'Social Democratic Party of Serbia', 'Justice and Reconciliation Party', 'Serbian Party Oathkeepers', 'Democratic Alliance of Croats in Vojvodina'] | ties 0
+RU: HoS Vladimir Putin | HoG Mikhail Mishustin | runs: hos Vladimir Putin | None | [] | gov ['United Russia', 'Liberal Democratic Party of Russia'] | ties 3
+SE: HoS Carl XVI Gustaf | HoG Ulf Kristersson | runs: hog Ulf Kristersson | Moderate Party | ['EPP'] | gov ['Moderate Party', 'Christian Democrats', 'Liberals'] | ties 0
+SI: HoS Nataša Pirc Musar | HoG Janez Janša | runs: hog Janez Janša | Slovenian Democratic Party | ['EPP'] | gov ['Slovenian Democratic Party', 'New Slovenia', 'Democrats'] | ties 0
+SK: HoS Peter Pellegrini | HoG Robert Fico | runs: hog Robert Fico | Direction – Social Democracy | [] | gov ['Direction – Social Democracy', 'Voice – Social Democracy', 'Slovak National Party'] | ties 1
+SM: HoS Gerardo Giovagnoli | HoG Gerardo Giovagnoli | runs: hog Gerardo Giovagnoli | Party of Socialists and Democrats | ['PES'] | gov ['Sammarinese Christian Democratic Party', 'Libera', 'Socialist Party', 'Party of Socialists and Democrats', 'Reformist Alliance'] | ties 0
+TR: HoS Recep Tayyip Erdoğan | HoG Recep Tayyip Erdoğan | runs: hog Recep Tayyip Erdoğan | Justice and Development Party | [] | gov ['Justice and Development Party'] | ties 2
+UA: HoS Volodymyr Zelenskyy | HoG Serhii Koretskyi | runs: hos Volodymyr Zelenskyy | independent politician | [] | gov ['Servant of the People'] | ties 1
+US: HoS Donald Trump | HoG Donald Trump | runs: hog Donald Trump | Republican Party | ['ECR'] | gov ['Republican Party'] | ties 4
+US-AK: HoS  | HoG  | runs: None Jonathan Kreiss-Tomkins | Democratic Party | [] | gov None | ties 0
+US-AL: HoS  | HoG  | runs: None Tommy Tuberville | Republican Party | ['ECR'] | gov None | ties 0
+US-AR: HoS  | HoG  | runs: None Sarah Huckabee Sanders | Republican Party | ['ECR'] | gov None | ties 0
+US-AZ: HoS  | HoG  | runs: None Katie Hobbs | Democratic Party | [] | gov None | ties 0
+US-CA: HoS  | HoG  | runs: None Xavier Becerra | Democratic Party | [] | gov None | ties 0
+US-CO: HoS  | HoG  | runs: None Phil Weiser | Democratic Party | [] | gov None | ties 0
+US-CT: HoS  | HoG  | runs: None Ned Lamont | Democratic Party | [] | gov None | ties 0
+US-DE: HoS  | HoG  | runs: None Matt Meyer | Democratic Party | [] | gov None | ties 0
+US-FL: HoS  | HoG  | runs: None Byron Donalds | Republican Party | ['ECR'] | gov None | ties 0
+US-GA: HoS  | HoG  | runs: None Keisha Lance Bottoms | Democratic Party | [] | gov None | ties 0
+US-HI: HoS  | HoG  | runs: None Josh Green | Democratic Party | [] | gov None | ties 0
+US-IA: HoS  | HoG  | runs: None Rob Sand | Iowa Democratic Party | [] | gov None | ties 0
+US-ID: HoS  | HoG  | runs: None Brad Little | Republican Party | ['ECR'] | gov None | ties 0
+US-IL: HoS  | HoG  | runs: None JB Pritzker | Democratic Party | [] | gov None | ties 0
+US-IN: HoS  | HoG  | runs: None Mike Braun | Republican Party | ['ECR'] | gov None | ties 0
+US-KS: HoS  | HoG  | runs: None Cindy Holscher | Democratic Party | [] | gov None | ties 0
+US-KY: HoS  | HoG  | runs: None Andy Beshear | Democratic Party | [] | gov None | ties 0
+US-LA: HoS  | HoG  | runs: None Jeff Landry | Republican Party | ['ECR'] | gov None | ties 0
+US-MA: HoS  | HoG  | runs: None Maura Healey | Democratic Party | [] | gov None | ties 0
+US-MD: HoS  | HoG  | runs: None Wes Moore | Democratic Party | [] | gov None | ties 0
+US-ME: HoS  | HoG  | runs: None Hannah Pingree | Democratic Party | [] | gov None | ties 0
+US-MI: HoS  | HoG  | runs: None Jocelyn Benson | Democratic Party | [] | gov None | ties 0
+US-MN: HoS  | HoG  | runs: None Amy Klobuchar | Democratic Party | [] | gov None | ties 0
+US-MO: HoS  | HoG  | runs: None Mike Kehoe | Republican Party | ['ECR'] | gov None | ties 0
+US-MS: HoS  | HoG  | runs: None Tate Reeves | Republican Party | ['ECR'] | gov None | ties 0
+US-MT: HoS  | HoG  | runs: None Greg Gianforte | Republican Party | ['ECR'] | gov None | ties 0
+US-NC: HoS  | HoG  | runs: None Josh Stein | Democratic Party | [] | gov None | ties 0
+US-ND: HoS  | HoG  | runs: None Kelly M. Armstrong | Republican Party | ['ECR'] | gov None | ties 0
+US-NE: HoS  | HoG  | runs: None Jim Pillen | Republican Party | ['ECR'] | gov None | ties 0
+US-NH: HoS  | HoG  | runs: None Kelly Ayotte | Republican Party | ['ECR'] | gov None | ties 0
+US-NJ: HoS  | HoG  | runs: None Mikie Sherrill | Democratic Party | [] | gov None | ties 0
+US-NM: HoS  | HoG  | runs: None Deb Haaland | Democratic Party | [] | gov None | ties 0
+US-NV: HoS  | HoG  | runs: None Aaron D. Ford | Democratic Party | [] | gov None | ties 0
+US-NY: HoS  | HoG  | runs: None Kathy Hochul | Democratic Party | [] | gov None | ties 0
+US-OH: HoS  | HoG  | runs: None Amy Acton | Democratic Party | [] | gov None | ties 0
+US-OK: HoS  | HoG  | runs: None Mike Mazzei | Republican Party | ['ECR'] | gov None | ties 0
+US-OR: HoS  | HoG  | runs: None Tina Kotek | Democratic Party | [] | gov None | ties 0
+US-PA: HoS  | HoG  | runs: None Josh Shapiro | Democratic Party | [] | gov None | ties 0
+US-RI: HoS  | HoG  | runs: None Helena Foulkes | Democratic Party | [] | gov None | ties 0
+US-SC: HoS  | HoG  | runs: None Alan Wilson | Republican Party | ['ECR'] | gov None | ties 0
+US-SD: HoS  | HoG  | runs: None Larry Rhoden | Republican Party | ['ECR'] | gov None | ties 0
+US-TN: HoS  | HoG  | runs: None Marsha Blackburn | Republican Party | ['ECR'] | gov None | ties 0
+US-TX: HoS  | HoG  | runs: None Gina Hinojosa | Democratic Party | [] | gov None | ties 0
+US-UT: HoS  | HoG  | runs: None Spencer Cox | Republican Party | ['ECR'] | gov None | ties 0
+US-VA: HoS  | HoG  | runs: None Abigail Spanberger | Democratic Party | [] | gov None | ties 0
+US-VT: HoS  | HoG  | runs: None Phil Scott | Republican Party | ['ECR'] | gov None | ties 0
+US-WA: HoS  | HoG  | runs: None Bob Ferguson | Democratic Party | [] | gov None | ties 0
+US-WI: HoS  | HoG  | runs: None David Crowley | Democratic Party | [] | gov None | ties 0
+US-WV: HoS  | HoG  | runs: None Patrick Morrisey | Republican Party | ['ECR'] | gov None | ties 0
+US-WY: HoS  | HoG  | runs: None Eric Barlow | Republican Party | ['ECR'] | gov None | ties 0
+VA: HoS Leo XIV | HoG Raffaella Petrini | runs: hos Leo XIV | None | [] | gov [] | ties 0
+XK: HoS Justina Shiroka Pula | HoG Albin Kurti | runs: hog Albin Kurti | Vetëvendosje! | [] | gov ['Vetëvendosje', 'Guxo', 'Alternativa', 'Turkish Democratic Party of Kosovo', 'New Democratic Party', 'New Democratic Initiative of Kosovo', 'Vakat Coalition', 'Progressive Movement of Kosovar Roma', 'Social Democratic Union'] | ties 1
