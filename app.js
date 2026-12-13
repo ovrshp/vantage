@@ -377,7 +377,7 @@ async function liveToggle(k) {
       const j = await (await fetch(`https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?from=${now - 86400}&until=${now}&entityType=country&limit=500`)).json();
       const by = new Map();
       for (const e of j.data || []) {
-        const cc = (e.location || '').split('/')[1], pos = LIVE.countries[cc]; if (!pos) continue;
+        if (e.datasource === 'merit-nt') continue; const cc = (e.location || '').split('/')[1], pos = LIVE.countries[cc]; if (!pos) continue;
         const o = by.get(cc) || {cc, name: e.location_name, lat: pos[0], lng: pos[1], score: 0, ev: []};
         o.score = Math.max(o.score, e.score || 0); o.ev.push(e); by.set(cc, o);
       }
@@ -779,7 +779,7 @@ function renderDetail(x) {
   } else if (x.kind === 'net') {
     const o = x.o; tag = 'Internet outage';
     hero = `<div class="dhero"><div class="dday" style="font-size:34px">${o.ev.length}</div><div><div class="dmon">${esc(o.name)}</div><div class="dwk">outage signal${o.ev.length > 1 ? 's' : ''} in the last 24 hours</div></div></div>`;
-    x = {...x, _bars: `<div class="bars">${o.ev.slice(0, 8).map(e => `<div class="bar"><span>${esc({'ping-slash24': 'Active probing', bgp: 'Routing (BGP)', 'merit-nt': 'Telescope traffic', gtr: 'Google traffic'}[e.datasource] || e.datasource)}</span><b>${new Date(e.start * 1000).toUTCString().slice(5, 22)} · ${Math.round(e.duration / 3600)} h</b><i style="width:0"></i></div>`).join('')}</div>
+    x = {...x, _bars: `<div class="bars">${o.ev.slice(0, 8).map(e => `<div class="bar"><span>${esc({'ping-slash24': 'Active probing', bgp: 'Routing (BGP)', 'merit-nt': 'Telescope traffic', gtr: 'Google traffic'}[e.datasource] || e.datasource)}</span><b>${new Date(e.start * 1000).toUTCString().slice(5, 22)} · ${e.duration < 3600 ? Math.max(1, Math.round(e.duration / 60)) + ' min' : Math.round(e.duration / 3600) + ' h'}</b><i style="width:0"></i></div>`).join('')}</div>
       <a class="cta" href="https://ioda.inetintel.cc.gatech.edu/country/${esc(o.cc)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Open the IODA dashboard</b><small>Georgia Tech Internet Outage Detection</small></span>${ARROW}</a>`};
   } else if (x.kind === 'gps') {
     const o = x.o; tag = 'GPS interference';
