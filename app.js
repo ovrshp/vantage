@@ -641,9 +641,9 @@ const MET = {
   tfr: {lbl: 'Fertility rate', unit: 'children per woman', fmt: v => v.toFixed(2), d: 2, ref: 2.1, refLbl: 'replacement level 2.1',
     stops: SEQ([0.9, 1.2, 1.4, 1.6, 1.85, 2.1, 2.5, 3.2], ['#6b1131', '#b3262e', '#e2582b', '#f39a3a', '#f6d27a', '#e8ecef', '#7fd4c1', '#1f9e8a']),
     desc: 'Average number of children a woman would have at current birth rates. About 2.1 keeps a population the same size without migration.'},
-  fb: {lbl: 'Born abroad', unit: '% of residents', fmt: v => v.toFixed(1) + '%', d: 1, win: 5,
+  mb: {lbl: 'Immigrant background', unit: '% of people aged 15–74, first + second generation', fmt: v => v.toFixed(1) + '%', d: 1,
     stops: SEQ([0, 3, 6, 10, 14, 18, 25, 35, 50], ['#14202b', '#1d3a52', '#245a78', '#2b7a98', '#3f9bb0', '#6cbcbf', '#a8d8c8', '#e0f0d8', '#ffffff']),
-    desc: 'Residents born in another country, whatever their citizenship today. Eurostat counts every year from 2013; elsewhere the UN estimates it every five years.'},
+    desc: 'First generation: born abroad. Second generation: born in the country with at least one parent born abroad. Shown as a share of everyone aged 15–74 in private households, from the EU Labour Force Survey (Eurostat), the one source that measures this the same way across countries. The UK, US and Canada are not covered by this survey.'},
   immr: {lbl: 'New arrivals', unit: 'immigrants per 1,000 residents a year', fmt: v => v.toFixed(1), d: 1,
     stops: SEQ([0, 3, 6, 9, 12, 16, 22, 30], ['#1a1d2e', '#2c2f5a', '#463f8a', '#6b4ca8', '#9459b5', '#c06bb3', '#e58fb0', '#ffc3c7']),
     desc: 'People who moved to the country in the year and intend to stay at least 12 months, including returning citizens, per 1,000 residents. Eurostat.'},
@@ -735,6 +735,12 @@ function renderEU() {
   }).join('') + `<div class="lnote">${esc(m.desc)}</div>`;
   demLegend();
 }
+function govLine(o) {
+  const h = o.hosP, g = o.hogP;
+  if (!h) return `<span>${esc(o.hog || '—')}</span>${o.party ? `<span>·</span><span>${esc(o.party)}</span>` : ''}`;
+  const one = p => `<span class="${p.power ? 'pw' : ''}">${esc(SHORT(p.title))} ${esc(p.name)}${p.acting ? ' (acting)' : ''}</span>`;
+  return one(h) + (g && g.name !== h.name ? `<span>·</span>${one(g)}` : '');
+}
 function renderPol() {
   const P = POL.d, q = S.q.toLowerCase(), C = DEM.codes.map(c => ({c, o: P.countries[c]})).filter(r => r.o && (!q || (DEM[r.c].n + ' ' + r.o.hog + ' ' + r.o.party).toLowerCase().includes(q)));
   const groups = {};
@@ -742,10 +748,10 @@ function renderPol() {
   const order = Object.keys(groups).sort((a, b) => (a === '_') - (b === '_') || groups[b].length - groups[a].length);
   const top = order.find(a => a !== '_');
   setStats([[C.length, 'Countries'], [order.filter(a => a !== '_').length, 'EU-level alliances'], [top ? groups[top].length : '–', top ? top + '-led' : '']]);
-  $('#feedCount').textContent = 'Head of government, Wikidata';
+  $('#feedCount').textContent = 'Bold = runs the country';
   $('#feed').innerHTML = order.map(a => `<div class="grp"><i style="background:${a === '_' ? '#7d8590' : ALLY[a]}"></i>${a === '_' ? 'No European party alliance' : esc(P.euro[a] || a)}<span>${groups[a].length}</span></div>`
-    + groups[a].sort((x, y) => DEM[x.c].n.localeCompare(DEM[y.c].n)).map(r => { const x = DEM[r.c], o = r.o; return `<button class="item ctry${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="sw" style="background:${polColour(o)}"></span><span><span class="t">${esc(x.n)}</span><span class="m"><span>${esc(o.hog || '—')}</span>${o.party ? `<span>·</span><span>${esc(o.party)}</span>` : ''}${o.since ? `<span>·</span><span>since ${esc(o.since.slice(0, 4))}</span>` : ''}</span></span></button>`; }).join('')).join('')
-    + '<div class="lnote">Coloured by the European political party the head of government\'s party belongs to. Countries outside these alliances use the party\'s own colour. Party internationals (IDU, Liberal International, Socialist International, Progressive Alliance) are listed in each country card.</div>';
+    + groups[a].sort((x, y) => DEM[x.c].n.localeCompare(DEM[y.c].n)).map(r => { const x = DEM[r.c], o = r.o; return `<button class="item ctry${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="sw" style="background:${polColour(o)}"></span><span><span class="t">${esc(x.n)}</span><span class="m">${govLine(o)}</span>${o.parl && o.parl.gov.length ? `<span class="m gv">${o.parl.gov.slice(0, 4).map(esc).join(' · ')}</span>` : ''}</span></button>`; }).join('')).join('')
+    + '<div class="lnote">Coloured by the European party of whoever runs the country (the president in France, Poland\'s prime minister, and so on). Countries outside these groups use the party\'s own colour. Leaders and parties come from Wikipedia\'s lists of current heads of state and government and of ruling parties, checked every 6 hours.</div>';
   demLegend();
 }
 function euControls() {
@@ -782,7 +788,7 @@ function demLegend() {
   if (S.euMode === 'pol') {
     const P = POL.d, cnt = {};
     for (const c of DEM.codes) { const a = allyOf(P.countries[c]); if (a) cnt[a] = (cnt[a] || 0) + 1; }
-    L.innerHTML = `<div class="lt">Head of government's European party</div><div class="ally">${Object.keys(ALLY).filter(a => cnt[a]).map(a => `<span><i style="background:${ALLY[a]}"></i>${esc(P.euro[a] || a)} <b>${cnt[a]}</b></span>`).join('')}<span><i style="background:#7d8590"></i>Outside these alliances</span></div><div class="la">Wikidata · updated ${new Date(P.built).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'})}</div>`;
+    L.innerHTML = `<div class="lt">European party of the leader in charge</div><div class="ally">${Object.keys(ALLY).filter(a => cnt[a]).map(a => `<span><i style="background:${ALLY[a]}"></i>${esc(P.euro[a] || a)} <b>${cnt[a]}</b></span>`).join('')}<span><i style="background:#7d8590"></i>Outside these alliances</span></div><div class="la">Wikipedia · Wikidata · updated ${new Date(P.built).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'})}</div>`;
     return;
   }
   const m = MET[S.met], st = m.stops, lo = st[0][0], hi = st[st.length - 1][0], pct = v => (v - lo) / (hi - lo) * 100;
@@ -883,7 +889,7 @@ function geoPick(id, o) {
 function geoTip(id, o) {
   const x = geoPick(id, o); if (!x) return null;
   if (x.kind === 'ctry') {
-    if (S.euMode === 'pol') { const p = POL.d.countries[x.code] || {}; return {n: x.n, kind: 'live', sub: [p.hog, p.party].filter(Boolean).join(' · ') || 'No data'}; }
+    if (S.euMode === 'pol') { const p = POL.d.countries[x.code] || {}; const h = p.hosP, g = p.hogP; return {n: x.n, kind: 'live', sub: h ? [SHORT(h.title) + ' ' + h.name, g && g.name !== h.name ? SHORT(g.title) + ' ' + g.name : ''].filter(Boolean).join(' · ') : [p.hog, p.party].filter(Boolean).join(' · ') || 'No data'}; }
     const v = valAt(x.code, S.met, S.year); return {n: x.n, kind: 'live', sub: v ? `${MET[S.met].lbl}: ${MET[S.met].fmt(v.v)} (${v.y})` : 'No figure for this year'};
   }
   if (x.kind === 'region') return {n: x.n, kind: 'live', sub: x.hog ? `${x.hog} · ${x.party || 'party not listed'}` : 'Not listed on Wikidata'};
@@ -911,25 +917,53 @@ function chartCard(title, key, c, body, fmt) {
   const l = latestOf(series(c, key)); const src = SRCN[srcOf(c, key)];
   return `<div class="dsec">${esc(title)}${l ? `<span class="dval">${fmt ? fmt(l.v) : l.v} <small>${l.y}</small></span>` : ''}</div>${body}${src ? `<div class="srcl">${esc(src)}</div>` : ''}`;
 }
+const SHORT = t => (t || '').replace(/^Prime Minister$/, 'PM').replace(/^President of the Government$/, 'PM').replace(/^Chancellor$/, 'Chancellor').replace(/^Federal Chancellor$/, 'Chancellor');
+function personCard(p) {
+  if (!p) return '';
+  return `<div class="pp${p.power ? ' power' : ''}"><div class="pt"><span>${esc(p.title || '')}${p.acting ? ' · acting' : ''}</span>${p.power ? '<em>runs the country</em>' : ''}</div><b>${esc(p.name)}</b><small><i class="swi" style="background:${p.color || '#7d8590'}"></i>${esc(p.party || 'No party')}</small></div>`;
+}
+function tiesHTML(people) {
+  const rows = [];
+  for (const p of people) {
+    if (!p || !p.ties || !p.ties.length) continue;
+    const by = {};
+    for (const t of p.ties) {
+      let org = t.org, yr = t.y;
+      const m = org.match(/^(?:(\d{4}) )?(.*?)(?: (\d{4}))?$/);
+      if (/World Economic Forum Annual Meeting/i.test(org)) { yr = (org.match(/\d{4}/) || [yr])[0]; org = 'World Economic Forum annual meeting (Davos)'; }
+      else if (/Bilderberg/i.test(org)) { yr = (org.match(/\d{4}/) || [yr])[0]; org = 'Bilderberg Meeting'; }
+      const key = t.k + '|' + org; (by[key] = by[key] || {k: t.k, org, y: []}); if (yr) by[key].y.push(yr);
+    }
+    const order = {'worked for': 0, 'member of': 1, position: 2, named: 3, attended: 4};
+    const items = Object.values(by).sort((a, b) => order[a.k] - order[b.k]);
+    rows.push(`<div class="tie"><b>${esc(p.name)}</b>${items.map(t => `<div><span class="tk2">${esc(t.k)}</span>${esc(t.org)}${t.y.length ? ` <small>${[...new Set(t.y)].sort().join(', ')}</small>` : ''}</div>`).join('')}</div>`);
+  }
+  return rows.length ? `<div class="dsec">Documented ties</div>${rows.join('')}<p class="srcnote">From Wikidata's sourced career records: jobs, memberships and attendance involving the World Economic Forum, Open Society, BlackRock, Vanguard, Bilderberg, the Trilateral Commission and similar bodies. Attending Davos is routine for heads of government; a job or membership is a closer tie. Nothing listed means nothing recorded, not proof of none.</p>` : '';
+}
 function ctryDetail(x) {
   const c = x.code, P = POL.d && POL.d.countries[c], tfr = series(c, 'tfr');
-  const hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div>${P ? `<div class="dwk">${esc(P.hog || '')}${P.party ? ' · ' + esc(P.party) : ''}${P.since ? ' · since ' + esc(fmtLong(P.since)) : ''}</div>` : ''}</div>`;
-  const pol = P ? `<div class="dsec">Who governs</div><div class="kv">
-      <div><span>Head of government</span><b>${esc(P.hog || '—')}</b></div>
-      <div><span>Party</span><b><i class="swi" style="background:${polColour(P)}"></i>${esc(P.party || 'Not listed')}</b></div>
-      ${P.hos ? `<div><span>Head of state</span><b>${esc(P.hos)}${P.hosParty ? ` <small>${esc(P.hosParty)}</small>` : ''}</b></div>` : ''}
-      ${P.euro && P.euro.length ? `<div><span>European party</span><b>${P.euro.map(a => esc(POL.d.euro[a] || a)).join(', ')}</b></div>` : ''}
-      ${P.intl && P.intl.length ? `<div><span>International alliance</span><b>${P.intl.map(a => esc(POL.d.intl[a] || a)).join(', ')}</b></div>` : ''}
-    </div>${P.federal ? `<p class="ddesc">${P.federal.lines.map(esc).join('<br>')}<br><small>As of ${esc(P.federal.as_of)}</small></p>` : ''}
-    ${P.orgs && P.orgs.length ? `<div class="dlinks">${P.orgs.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div>` : ''}` : '';
-  const imm = series(c, 'imm'), immNeu = series(c, 'imm_neu');
+  const hos = P && P.hosP, hog = P && P.hogP, boss = P ? (P.exec === 'hos' ? hos : hog) : null;
+  const hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div>${boss ? `<div class="dwk">${esc(SHORT(boss.title))} ${esc(boss.name)}${boss.party ? ' · ' + esc(boss.party) : ''}${boss.acting ? ' · acting' : ''}</div>` : P ? `<div class="dwk">${esc(P.hog || '')}${P.party ? ' · ' + esc(P.party) : ''}</div>` : ''}</div>`;
+  const parl = P && P.parl;
+  const pol = P ? `<div class="dsec">Who governs</div>
+    ${hos ? `<div class="people">${personCard(hos)}${hog && hog !== hos && hog.name !== hos.name ? personCard(hog) : ''}</div>` : `<div class="kv"><div><span>Head of government</span><b>${esc(P.hog || '—')}</b></div><div><span>Party</span><b><i class="swi" style="background:${polColour(P)}"></i>${esc(P.party || 'Not listed')}</b></div></div>`}
+    ${P.note ? `<div class="pnote"><b>Transition</b>${esc(P.note.text)} <a href="${esc(P.note.src)}" target="_blank" rel="noopener">Source</a></div>` : ''}
+    ${parl ? `<div class="dsec">Parliament</div><div class="parl"><div><span>Governing</span><p>${parl.gov.map(g => `<i class="pc gov">${esc(g)}</i>`).join('') || '—'}</p></div>${parl.opp.length ? `<div><span>Opposition</span><p>${parl.opp.map(g => `<i class="pc">${esc(g)}</i>`).join('')}</p></div>` : ''}${parl.election ? `<div><span>Last election</span><p>${esc(parl.election)}</p></div>` : ''}</div>` : ''}
+    ${P.federal ? `<p class="ddesc">${P.federal.lines.map(esc).join('<br>')}<br><small>As of ${esc(P.federal.as_of)}</small></p>` : ''}
+    ${P.euro && P.euro.length ? `<div class="kv"><div><span>European party</span><b>${P.euro.map(a => esc(POL.d.euro[a] || a)).join(', ')}</b></div></div>` : ''}
+    ${P.orgs && P.orgs.length ? `<div class="dlinks">${P.orgs.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div>` : ''}
+    ${tiesHTML([hos, hog && hog.name !== (hos && hos.name) ? hog : null])}` : '';
+  const imm = series(c, 'imm'), immNeu = series(c, 'imm_neu'), mbS = series(c, 'mb');
   const charts = chartCard('Fertility rate', 'tfr', c, lineChart([{s: tfr, c: '#f6b14a'}], {ref: 2.1, refLbl: 'replacement 2.1'}), v => v.toFixed(2))
-    + chartCard('Born abroad (% of residents)', 'fb', c, lineChart([{s: series(c, 'fb'), c: '#6cbcbf'}].concat(Object.keys(series(c, 'fb_neu')).length ? [{s: series(c, 'fb_neu'), c: '#c58df0'}] : [])) + (Object.keys(series(c, 'fb_neu')).length ? '<div class="lk"><span><i style="background:#6cbcbf"></i>All born abroad</span><span><i style="background:#c58df0"></i>Born outside the EU</span></div>' : ''), v => v.toFixed(1) + '%')
+    + chartCard('Immigrant background (% aged 15–74)', 'mb', c, Object.keys(mbS).length ? lineChart([{s: mbS, c: '#e0f0d8'}, {s: series(c, 'mb1'), c: '#6cbcbf'}, {s: series(c, 'mb2'), c: '#f6b14a'}].concat(Object.keys(series(c, 'mbneu')).length ? [{s: series(c, 'mbneu'), c: '#c58df0'}] : []))
+        + `<div class="lk"><span><i style="background:#e0f0d8"></i>Total</span><span><i style="background:#6cbcbf"></i>1st generation</span><span><i style="background:#f6b14a"></i>2nd generation</span>${Object.keys(series(c, 'mbneu')).length ? '<span><i style="background:#c58df0"></i>Non-EU background</span>' : ''}</div>`
+        + (latestOf(series(c, 'mb2b')) ? `<div class="srcl">Both parents born abroad: ${latestOf(series(c, 'mb2b')).v.toFixed(1)}% · one parent: ${(latestOf(series(c, 'mb2')).v - latestOf(series(c, 'mb2b')).v).toFixed(1)}%</div>` : '')
+      : '<div class="nochart">Not covered by the EU Labour Force Survey (the UK, US, Canada and most non-EU countries).</div>', v => v.toFixed(1) + '%')
     + (Object.keys(imm).length ? chartCard('Immigrants per year', 'imm', c, barChart(imm, Object.keys(immNeu).length ? immNeu : null) + (Object.keys(immNeu).length ? '<div class="lk"><span><i style="background:#8b93a1"></i>All arrivals</span><span><i style="background:#c58df0"></i>Citizens of non-EU countries</span></div>' : ''), v => Math.round(v).toLocaleString()) : '')
     + chartCard('Births minus deaths vs net migration (per 1,000)', 'natr', c, lineChart([{s: series(c, 'natr'), c: '#8fd0b0'}, {s: series(c, 'netmr'), c: '#4aa3d0'}], {zero: true}) + '<div class="lk"><span><i style="background:#8fd0b0"></i>Births minus deaths</span><span><i style="background:#4aa3d0"></i>Net migration</span></div>', v => (v > 0 ? '+' : '') + v.toFixed(1))
     + (Object.keys(series(c, 'old')).length ? chartCard('Aged 65 and over (%)', 'old', c, lineChart([{s: series(c, 'old'), c: '#dde5b0'}]), v => v.toFixed(1) + '%') : '');
   return {tag: 'Country', hero, bars: pol + charts + '<p class="ddesc">Official statistics only: Eurostat for EU and EFTA countries, the UN Population Division (via the World Bank) elsewhere. Hover a bar for exact numbers.</p>',
-    chips: `<a class="chip" href="https://ec.europa.eu/eurostat/databrowser/view/demo_find/default/table" target="_blank" rel="noopener">Eurostat</a><a class="chip" href="https://data.worldbank.org/indicator/SP.DYN.TFRT.IN?locations=${esc(c === 'XK' ? 'XK' : c)}" target="_blank" rel="noopener">World Bank</a>`};
+    chips: `<a class="chip" href="https://ec.europa.eu/eurostat/databrowser/view/demo_find/default/table" target="_blank" rel="noopener">Eurostat</a>${boss && boss.wiki ? `<a class="chip" href="${esc(boss.wiki)}" target="_blank" rel="noopener">${esc(boss.name)} on Wikipedia</a>` : ''}`};
 }
 const fmtLong = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
 function geoDetail(x) {
@@ -937,7 +971,7 @@ function geoDetail(x) {
   if (x.kind === 'fed') return ctryDetail({...x, n: x.n, code: x.code});
   if (x.kind === 'region') return {tag: x.code.startsWith('US') ? 'US state' : 'Province / territory',
     hero: `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div></div>`,
-    bars: x.hog ? `<div class="kv"><div><span>${x.code.startsWith('US') ? 'Governor' : 'Premier'}</span><b>${esc(x.hog)}</b></div><div><span>Party</span><b><i class="swi" style="background:${x.color || '#7d8590'}"></i>${esc(x.party || 'Not listed')}</b></div>${x.since ? `<div><span>In office since</span><b>${esc(fmtLong(x.since))}</b></div>` : ''}${x.intl && x.intl.length ? `<div><span>International alliance</span><b>${x.intl.map(a => esc(POL.d.intl[a] || a)).join(', ')}</b></div>` : ''}</div>`
+    bars: x.hog ? `<div class="kv"><div><span>${x.code.startsWith('US') ? 'Governor' : 'Premier'}</span><b>${esc(x.hog)}</b></div><div><span>Party</span><b><i class="swi" style="background:${x.color || '#7d8590'}"></i>${esc(x.party || 'Not listed')}</b></div>${x.since ? `<div><span>In office since</span><b>${esc(fmtLong(x.since))}</b></div>` : ''}</div>`
       : '<p class="ddesc">Wikidata does not list a current head of government here yet.</p>', chips: ''};
   if (x.kind === 'quake') return {tag: 'Earthquake', hero: `<div class="dhero"><div class="dday" style="font-size:38px">M${x.m.toFixed(1)}</div><div><div class="dmon">${esc(x.p)}</div><div class="dwk">${new Date(x.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})} · ${ago(x.at)} · ${x.dep} km deep</div></div></div>`,
     bars: `${x.tsu ? '<p class="ddesc">USGS flags possible tsunami relevance; check official warning centres.</p>' : ''}<a class="cta" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>USGS event page</b><small>earthquake.usgs.gov</small></span>${ARROW}</a>`, chips: ''};

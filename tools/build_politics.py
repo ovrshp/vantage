@@ -196,16 +196,22 @@ def plain(t):
     return re.sub(r"\s+", " ", t).strip(" ,;|")
 
 heads = {}
-w = wikitext("List of current heads of state and government")
-for row in w.split("\n|-"):
+w = re.sub(r"<!--.*?-->", "", wikitext("List of current heads of state and government"), flags=re.S)
+chunks = w.split("\n|-")
+HOG_T = re.compile(r"Prime Minister|Chancellor|Chairman|Premier|President of the Government|Taoiseach|Head of Government|Chief Minister|Minister of State", re.I)
+for ci, row in enumerate(chunks):
     m = re.search(r"\{\{flag(?:country)?\|([^}|]+)", row)
     if not m or m.group(1).strip() not in NAME_ISO:
         continue
     iso = NAME_ISO[m.group(1).strip()]
     if iso in heads:
         continue
-    rest = re.sub(r"<!--.*?-->", "", row[m.end():], flags=re.S)
+    rest = row[m.end():]
     rest = rest.split("\n", 1)[1] if "\n" in rest else ""
+    # rows that continue this country (rowspan) have no flag of their own
+    for nxt in chunks[ci + 1:ci + 5]:
+        if re.search(r"\{\{flag", nxt): break
+        rest += nxt
     cells = [c for c in re.split(r"\n\|(?!\})", "\n" + rest) if c.strip()]
     people = []
     for c in cells:
@@ -221,10 +227,14 @@ for row in w.split("\n|-"):
             continue
         title = re.sub(r"^(Acting|Caretaker|Interim)\s+", "", plain(parts[0]), flags=re.I).strip()
         people.append({"title": title, "name": lk[0][0], "wiki": lk[0][1], "power": power, "acting": acting, "both": both})
+    people = [p for p in people if not re.search(r"High Representative", p["title"], re.I)]
     if not people:
         continue
-    hos = people[0]
-    hog = people[0] if people[0]["both"] else (people[1] if len(people) > 1 else people[0])
+    if people[0]["both"]:
+        hos = hog = people[0]
+    else:
+        hog = next((p for p in people if HOG_T.search(p["title"])), people[1] if len(people) > 1 else people[0])
+        hos = next((p for p in people if p is not hog), hog)
     heads[iso] = {"hos": hos, "hog": hog}
 LOG.append(f"heads list: {len(heads)} countries")
 
@@ -234,16 +244,26 @@ for nm, iso in NAME_ISO.items():
     m = re.search(r"\{\{flag\+link\|List of political parties in\|" + re.escape(nm) + r"\}\}(.*?)(?=\n\|-)", w, re.S)
     if not m or iso in ruling:
         continue
-    cells = [c.strip() for c in re.split(r"\n\|", m.group(1)) if c.strip()]
-    if len(cells) < 2:
+    cells = [c.strip() for c in re.split(r"\n\|", m.group(1)) if c.strip() and c.strip() != "}}"]
+    pc = next((c for c in cells if BOLD in c or re.search(r"<hr", c)), None)
+    if pc is None:
         continue
-    pc = cells[1]
+    pc = re.sub(r"<small>.*?</small>", "", pc, flags=re.S)
+    for _ in range(3):
+        pc = re.sub(r"\([^()]*\)", "", pc)
     halves = re.split(r"<hr\s*/?>", pc, maxsplit=1)
     gov_part, opp_part = halves[0], (halves[1] if len(halves) > 1 else "")
     bold = re.findall(re.escape(BOLD) + r"(.*?)" + re.escape(BOLD), gov_part, re.S)
-    gov = [l for l, _ in links(" ".join(bold) or gov_part)]
-    opp = [l for l, _ in links(opp_part)]
-    ruling[iso] = {"system": plain(cells[0]), "gov": gov[:10], "opp": opp[:14], "election": plain(cells[2]) if len(cells) > 2 else ""}
+    def full(lk):
+        out = []
+        for label, target in lk:
+            nm = label if len(label) > 5 else re.sub(r"\s*\(.*?\)\s*$", "", target)
+            if nm not in out: out.append(nm)
+        return out
+    gov = full(links(" ".join(bold) or gov_part))
+    opp = [x for x in full(links(opp_part)) if x not in gov]
+    idx = cells.index(next(c for c in cells if BOLD in c or re.search(r"<hr", c)))
+    ruling[iso] = {"gov": gov[:10], "opp": opp[:14], "election": plain(cells[idx + 1]) if len(cells) > idx + 1 else ""}
 LOG.append(f"ruling parties list: {len(ruling)} countries")
 
 # party and documented ties for every head of state / government named above (Wikidata, via their English Wikipedia article)
@@ -292,7 +312,7 @@ def pinfo(p):
 NOTES = {
     "ES": {"until": "2027-01-31", "text": "Snap election on 29 November 2026: the People's Party and Vox won a majority. Pedro Sánchez stays on as caretaker until parliament votes in the next prime minister; Alberto Núñez Feijóo (PP) is expected.",
            "src": "https://www.euronews.com/2026/11/30/a-bad-day-a-big-loss-europes-socialists-in-mourning-over-sanchezs-defeat"},
-    "RS": {"until": "2027-01-31", "text": "Parliamentary election on 25 October 2026: the Student List won 140 of 250 seats and a new government is being formed. Aleksandar Vučić resigned as president on 27 September; Ana Brnabić is acting president until a presidential election due by the end of December.",
+    "RS": {"until": "2027-01-31", "text": "Parliamentary election on 25 October 2026: the Student List won 140 of 250 seats and a new government is being formed. Aleksandar Vučić resigned as president on 27 September; the speaker of parliament serves as acting president until a presidential election due by the end of December.",
            "src": "https://brusselssignal.eu/2026/10/serbian-students-end-vucics-14-years-in-power/"},
 }
 today = datetime.date.today().isoformat()
@@ -340,5 +360,5 @@ open("data/politics.js", "w").write("window.GEO_POL=" + json.dumps({"built": sta
              "PfE": "Patriots for Europe", "ESN": "Europe of Sovereign Nations", "Greens": "European Green Party", "Left": "Party of the European Left", "EFA": "European Free Alliance"},
     "intl": {"IDU": "International Democracy Union", "CDI": "Centrist Democrat International", "LI": "Liberal International", "SI": "Socialist International",
              "PA": "Progressive Alliance", "GG": "Global Greens"}}, separators=(",", ":"), ensure_ascii=False) + ";\n")
-open("data/politics_debug.txt", "w").write(stamp + "\n" + "\n".join(LOG) + "\n" + "\n".join(f"{c}: {(o.get('hosP') or {}).get('name', '')} / {o.get('hog')} | {o.get('party')} | {o.get('euro')} | gov {(o.get('parl') or {}).get('gov')} | ties {len((o.get('hogP') or {}).get('ties', [])) + len((o.get('hosP') or {}).get('ties', []))}" for c, o in sorted({**countries, **regions}.items())) + "\n")
+open("data/politics_debug.txt", "w").write(stamp + "\n" + "\n".join(LOG) + "\n" + "\n".join(f"{c}: HoS {(o.get('hosP') or {}).get('name', '')} | HoG {(o.get('hogP') or {}).get('name', '')} | runs: {o.get('exec')} {o.get('hog')} | {o.get('party')} | {o.get('euro')} | gov {(o.get('parl') or {}).get('gov')} | ties {len((o.get('hogP') or {}).get('ties', [])) + len((o.get('hosP') or {}).get('ties', []))}" for c, o in sorted({**countries, **regions}.items())) + "\n")
 print("\n".join(LOG))
