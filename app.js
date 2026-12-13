@@ -36,7 +36,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 
 /* ---------- state ---------- */
 const S = {
-  theatre: 'ua', asyMode: 'all', basemap: 'sat', q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
+  theatre: 'ua', asyMode: 'wb', basemap: 'sat', q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, n_disclose: true, n_afpost: true, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
@@ -275,151 +275,14 @@ function setStats(a) {
 }
 function renderUK() {
   $('#feedTitle').textContent = 'Councils';
-  if (!ASY.fc) { $('#feed').innerHTML = '<div class="empty">Loading Home Office figures…</div>'; setStats([['–', 'Supported'], ['–', 'Per 10k'], ['–', 'Councils']]); return; }
+  if (!ASY.fc) { $('#feed').innerHTML = '<div class="empty">Loading Census 2021 figures…</div>'; setStats([['–', 'White British'], ['–', 'Under 50%'], ['–', 'Councils']]); return; }
   const all = ASY.list, q = S.q, L = q ? all.filter(z => z.hay.includes(q)) : all;
-  const H = S.asyMode === 'hotel', tot = all.reduce((s, z) => s + asyVal(z), 0), pop = all.reduce((s, z) => s + z.pop, 0);
-  setStats([[tot, H ? 'In hotels' : 'Supported'], [(tot / pop * 1e4).toFixed(1), 'Per 10k (UK)'], [H ? all.filter(z => z.hotel > 0).length : all.length, H ? 'Councils using hotels' : 'Councils']]);
-  $('#feedCount').textContent = 'by rate per 10,000';
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map((z, i) => `<button class="item council${z.id === S.selected ? ' sel' : ''}" data-id="${z.id}"><span class="wd rank"><b>${all.indexOf(z) + 1}</b></span><span><span class="t">${esc(z.n)}</span><span class="m"><span class="c-asy">${asyRate(z).toFixed(1)} per 10k</span><span>·</span><span>${Math.round(asyVal(z)).toLocaleString()} ${H ? 'in hotels' : 'supported'}</span></span><i class="cbar" style="width:${Math.min(100, asyRate(z) / Math.max(.01, asyRate(all[0])) * 100)}%;background:rgb(${ASY.color(asyRate(z)).slice(0, 3).join(',')})"></i></span></button>`).join('')
+  const pop = all.reduce((s, z) => s + z.pop, 0), wbn = all.reduce((s, z) => s + (z.g['White British'] || 0), 0);
+  setStats([[(wbn / pop * 100).toFixed(1) + '%', 'White British (E&W)'], [all.filter(z => z.wb < 50).length, 'Councils under 50%'], [all.length, 'Councils']]);
+  $('#feedCount').textContent = 'by White British share';
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(z => `<button class="item council${z.id === S.selected ? ' sel' : ''}" data-id="${z.id}"><span class="wd rank"><b>${all.indexOf(z) + 1}</b></span><span><span class="t">${esc(z.n)}</span><span class="m"><span class="c-asy">${z.wb.toFixed(1)}% White British</span><span>·</span><span>${Math.round(z.pop).toLocaleString()} residents</span></span><i class="cbar" style="width:${Math.min(100, z.wb)}%;background:rgb(${ASY.color(z.wb).slice(0, 3).join(',')})"></i></span></button>`).join('')
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '') || '<div class="empty">No councils match.</div>';
 }
-
-/* ---------- weather: RainViewer radar + Open-Meteo forecasts (free, no key) ---------- */
-const WX = {frames: [], i: 0, tiles: new Set(), timer: null};
-class RadarType {
-  constructor() { this.tileSize = new google.maps.Size(256, 256); this.maxZoom = 20; this.name = 'radar'; }
-  getTile(c, z, doc) {
-    const d = doc.createElement('div'); d.style.cssText = 'width:256px;height:256px;overflow:hidden;position:relative;opacity:.68';
-    const img = doc.createElement('img'); img.style.cssText = 'position:absolute;pointer-events:none'; img.alt = '';
-    d.appendChild(img); d._c = c; d._z = z; this.paint(d); WX.tiles.add(d); return d;
-  }
-  releaseTile(d) { WX.tiles.delete(d); }
-  paint(d) {
-    const f = WX.frames[WX.i]; if (!f) return;
-    const n = 1 << d._z, x = ((d._c.x % n) + n) % n, y = d._c.y, k = Math.max(0, Math.min(5, d._z - 7)), s = 1 << k, img = d.firstChild;
-    if (y < 0 || y >= n) { img.removeAttribute('src'); return; }
-    img.src = `${WX.host}${f.path}/256/${d._z - k}/${x >> k}/${y >> k}/2/1_1.png`;
-    Object.assign(img.style, {width: 256 * s + 'px', height: 256 * s + 'px', left: -(x % s) * 256 + 'px', top: -(y % s) * 256 + 'px'});
-  }
-}
-async function radarOn(on) {
-  const card = $('#wxCard');
-  if (!on) { clearInterval(WX.timer); WX.timer = null; if (WX.type && ready) { const o = M.map.overlayMapTypes; for (let i = o.getLength() - 1; i >= 0; i--) if (o.getAt(i) === WX.type) o.removeAt(i); } card.hidden = true; return; }
-  try {
-    const j = await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();
-    WX.host = j.host; WX.frames = j.radar.past; WX.i = WX.frames.length - 1;
-  } catch (e) { toast('Weather radar is unavailable right now.'); S.layers.wx = false; renderLayers(); return; }
-  if (!WX.type) WX.type = new RadarType();
-  if (ready) M.map.overlayMapTypes.push(WX.type);
-  card.hidden = false; wxLabel(); wxPlay(true);
-}
-function wxPaint() { for (const d of WX.tiles) WX.type.paint(d); wxLabel(); }
-function wxLabel() {
-  const f = WX.frames[WX.i]; if (!f) return;
-  const t = new Date(f.time * 1000), mins = Math.round((Date.now() - t) / 6e4);
-  $('#wxTime').textContent = t.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (mins < 15 ? ' · now' : ` · ${mins} min ago`);
-  $('#wxDots').innerHTML = WX.frames.map((_, i) => `<i class="${i === WX.i ? 'on' : ''}"></i>`).join('');
-}
-function wxPlay(on) {
-  clearInterval(WX.timer); WX.timer = null;
-  $('#wxPlay').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-  if (on) WX.timer = setInterval(() => { WX.i = (WX.i + 1) % WX.frames.length; wxPaint(); }, 700);
-}
-const WMO = {0: ['Clear', '☀'], 1: ['Mainly clear', '🌤'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁'], 45: ['Fog', '🌫'], 48: ['Freezing fog', '🌫'], 51: ['Light drizzle', '🌦'], 53: ['Drizzle', '🌦'], 55: ['Heavy drizzle', '🌧'],
-  56: ['Freezing drizzle', '🌧'], 57: ['Freezing drizzle', '🌧'], 61: ['Light rain', '🌦'], 63: ['Rain', '🌧'], 65: ['Heavy rain', '🌧'], 66: ['Freezing rain', '🌧'], 67: ['Freezing rain', '🌧'],
-  71: ['Light snow', '🌨'], 73: ['Snow', '🌨'], 75: ['Heavy snow', '❄'], 77: ['Snow grains', '🌨'], 80: ['Rain showers', '🌦'], 81: ['Rain showers', '🌧'], 82: ['Violent showers', '⛈'],
-  85: ['Snow showers', '🌨'], 86: ['Snow showers', '❄'], 95: ['Thunderstorm', '⛈'], 96: ['Thunderstorm, hail', '⛈'], 99: ['Thunderstorm, hail', '⛈']};
-async function showForecast(lat, lng) {
-  const id = -900000; S.selected = null;
-  const base = {id, kind: 'wx', lat, lng, n: 'Weather'};
-  byId.set(id, base); renderDetail({...base, loading: true});
-  try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,visibility,precipitation&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=24&timezone=auto&wind_speed_unit=kmh`;
-    const w = await (await fetch(u)).json();
-    let place = '';
-    try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)).json(); place = [g.city || g.locality, g.countryName].filter(Boolean).join(', '); } catch (_) {}
-    renderDetail({...base, w, place});
-  } catch (e) { renderDetail({...base, err: true}); }
-}
-
-/* ---------- maritime: UKMTO security alerts ---------- */
-const SEA_T = {
-  attack: {lbl: 'Attack', c: [255, 72, 58, 255], hex: '#ff483a'}, board: {lbl: 'Attempted boarding', c: [255, 150, 40, 255], hex: '#ff9628'},
-  susp: {lbl: 'Suspicious activity', c: [247, 200, 60, 255], hex: '#f7c83c'}, adv: {lbl: 'Advisory', c: [90, 176, 255, 255], hex: '#5ab0ff'}, other: {lbl: 'Other', c: [170, 180, 195, 255], hex: '#aab4c3'},
-};
-const seaKind = t => /attack|incident|explos|strike/i.test(t) ? 'attack' : /board|hijack|seiz/i.test(t) ? 'board' : /suspic|approach/i.test(t) ? 'susp' : /advis|warning|notice/i.test(t) ? 'adv' : 'other';
-const SEA = {};
-let seaP = null;
-function loadSea() {
-  if (seaP) return seaP;
-  seaP = loadScript('data/ukmto.js?' + Math.floor(Date.now() / 6e5)).then(() => {
-    const U = window.GEO_UKMTO || {items: []}; let i = 0;
-    SEA.meta = U;
-    SEA.items = U.items.map(a => { const id = -700000 - (i++), iso = (a.at || '').slice(0, 10);
-      const x = {...a, id, kind: 'sea', k: seaKind(a.type), n: `${a.type}${a.place ? ' · ' + a.place : ''}`, date: iso || null, dn: iso ? dayNum(iso) : null,
-        hay: [a.type, a.place, a.vessel, a.name, a.d].join(' ').toLowerCase()};
-      byId.set(id, x); return x; });
-    renderLayers(); if (ready) M.draw(); refresh();
-  }).catch(() => { seaP = null; SEA.items = []; SEA.err = true; refresh(); });
-  return seaP;
-}
-function seaFiltered() {
-  const r = dayRange(), q = S.q;
-  return (SEA.items || []).filter(a => S.layers['m_' + a.k] && (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
-}
-function renderSea() {
-  $('#feedTitle').textContent = 'Alerts';
-  if (!SEA.items) { $('#feed').innerHTML = '<div class="empty">Loading UKMTO alerts…</div>'; setStats([['–', 'Alerts'], ['–', 'Attacks'], ['–', 'Last 30 days']]); return; }
-  if (ready) M.draw();
-  const L = seaFiltered(), t = dayNum(todayISO);
-  setStats([[L.length, 'Alerts'], [L.filter(a => a.k === 'attack').length, 'Attacks'], [(SEA.items || []).filter(a => a.dn !== null && a.dn > t - 30).length, 'Last 30 days']]);
-  $('#feedCount').textContent = 'UKMTO';
-  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${SEA.err || !SEA.items.length ? 'No alerts collected yet. The first batch arrives within 30 minutes.' : 'No alerts in this period.'}</div>`; return; }
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(a.place || a.type)}${a.vessel ? ` · ${esc(a.vessel)}` : ''}</span><span class="m"><span style="color:${SEA_T[a.k].hex}">${esc(a.type)}</span>${a.no ? `<span>·</span><span>${esc(a.issuer)} ${esc(String(a.no).padStart(3, '0'))}</span>` : ''}</span></span></button>`).join('')
-    + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
-}
-
-/* ---------- world news (Disclose.tv headlines, placed by country) ---------- */
-const NEWS = {};
-let newsP = null;
-function loadNews() {
-  if (newsP) return newsP;
-  newsP = loadScript('data/news.js?' + Math.floor(Date.now() / 6e5)).then(() => {
-    const N = window.GEO_NEWS || {items: []}; let i = 0;
-    NEWS.items = N.items.map(a => { const id = -500000 - (i++); const iso = (a.at || a.seen || '').slice(0, 10);
-      const x = {...a, src: a.src || 'disclose', id, kind: 'news', n: a.t, date: iso || null, dn: iso ? dayNum(iso) : null, lat: (a.places[0] || {}).lat ?? 20, lng: (a.places[0] || {}).lng ?? 0, hay: (a.t + ' ' + a.d + ' ' + a.places.map(p => p.name).join(' ')).toLowerCase()};
-      byId.set(id, x); return x; });
-    buildNewsPlaces(); renderLayers(); if (ready) M.draw(); refresh();
-  }).catch(() => { newsP = null; NEWS.items = []; NEWS.err = true; refresh(); });
-  return newsP;
-}
-function newsFiltered(ignorePlace) {
-  const r = dayRange(), q = S.q;
-  return (NEWS.items || []).filter(a => (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => (p.k || p.iso) === S.newsPlace)));
-}
-function buildNewsPlaces() {
-  const m = new Map();
-  for (const a of newsFiltered(true)) for (const p of a.places) { const k = p.k || p.iso; const e = m.get(k) || {...p, k, n: 0}; e.n++; m.set(k, e); }
-  NEWS.places = [...m.values()].sort((a, b) => a.n - b.n);
-}
-function setNewsPlace(iso) {
-  S.newsPlace = iso; S.feedLimit = 120; refresh();
-  if (iso) { const p = NEWS.places.find(x => x.k === iso); toast(`Showing news about ${p ? p.name : iso}. Click again to clear.`); }
-}
-const ago = s => { if (!s) return ''; const m = Math.round((Date.now() - new Date(s)) / 6e4); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
-function renderNews() {
-  $('#feedTitle').textContent = S.newsPlace ? 'News · ' + ((NEWS.places || []).find(p => p.k === S.newsPlace) || {}).name : 'Headlines';
-  if (!NEWS.items) { $('#feed').innerHTML = '<div class="empty">Loading headlines…</div>'; setStats([['–', 'Articles'], ['–', 'Countries'], ['–', 'Last 24h']]); return; }
-  buildNewsPlaces(); if (ready) M.draw();
-  const L = newsFiltered(), all = newsFiltered(true);
-  setStats([[all.length, 'Articles'], [new Set(NEWS.places.map(p => p.iso)).size, 'Countries'], [all.filter(a => Date.now() - new Date(a.at || a.seen) < 864e5).length, 'Last 24h']]);
-  $('#feedCount').innerHTML = S.newsPlace ? '<button class="linkbtn" id="clearPlace">Show all</button>' : '';
-  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${NEWS.err || !NEWS.items.length ? 'No headlines collected yet. The first batch arrives within 30 minutes.' : 'No headlines in this period.'}</div>`; return; }
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item news${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}">${a.img ? `<img class="thumb" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="thumb"></span>'}<span><span class="t">${esc(a.t)}</span><span class="m"><span>${ago(a.at || a.seen)}</span>${a.places.slice(0, 2).map(p => `<span>·</span><span class="c-news">${esc(p.name)}</span>`).join('')}</span></span></button>`).join('')
-    + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
-}
-$('#feed').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
-$('.feedhead').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
 
 /* ---------- feed ---------- */
 function domain(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return 'link'; } }
@@ -444,12 +307,11 @@ $('#feed').addEventListener('click', e => {
   const b = e.target.closest('.item'); if (b) select(+b.dataset.id, true);
 });
 
-/* ---------- UK asylum support by council (Home Office, aggregate counts only) ---------- */
+/* ---------- UK demographics: Census 2021 ethnic group by council (ONS TS021) ---------- */
 const ASY_MODES = {
-  all: {lbl: 'All asylum support', legend: 'Supported asylum seekers per 10,000 residents', stops: [0, 5, 10, 20, 35, 60], val: z => z.total},
-  hotel: {lbl: 'Hotels (contingency)', legend: 'Asylum seekers in hotels and other contingency housing, per 10,000 residents', stops: [0, 1, 3, 6, 12, 25], val: z => z.hotel},
+  wb: {lbl: 'White British', legend: 'White British share of residents (%)', stops: [20, 40, 60, 75, 85, 95], val: z => z.wb},
 };
-const asyVal = z => ASY_MODES[S.asyMode].val(z), asyRate = z => z.pop ? asyVal(z) / z.pop * 1e4 : 0;
+const asyVal = z => ASY_MODES[S.asyMode].val(z), asyRate = asyVal;
 const ASY = {
   stops: [[0, [40, 52, 74]], [5, [44, 94, 122]], [10, [52, 140, 146]], [20, [140, 196, 110]], [35, [246, 206, 88]], [60, [255, 120, 70]]],
   color(r) { const k = ASY_MODES[S.asyMode].stops; const s = this.stops.map((p, i) => [k[i], p[1]]); let i = s.length - 1; while (i > 0 && r < s[i][0]) i--; const a = s[i], b = s[Math.min(i + 1, s.length - 1)];
@@ -459,26 +321,23 @@ let asyP = null;
 const KEY = (v, re) => { const k = Object.keys(v).find(k => re.test(k)); return k ? v[k] : 0; };
 function loadAsylum() {
   if (asyP) return asyP;
-  toast('Loading Home Office asylum support figures…', 0);
-  asyP = loadScript('data/asylum.js').then(() => {
-    const A = window.GEO_ASYLUM; let i = 0;
+  toast('Loading Census 2021 figures…', 0);
+  asyP = loadScript('data/census.js').then(() => {
+    const A = window.GEO_CENSUS; let i = 0;
     ASY.meta = A;
     ASY.fc = {type: 'FeatureCollection', features: A.areas.map(a => {
-      const id = -1000 - (i++), v = a.v, total = KEY(v, /Supported Asylum \(total\)/i), pop = KEY(v, /^Population$/i);
-      const z = {id, kind: 'asylum', n: a.n, code: a.code, total, pop, rate: pop ? total / pop * 1e4 : 0,
-        parts: [['Dispersal accommodation', KEY(v, /Dispersal/i)], ['Contingency (mostly hotels)', KEY(v, /Contingency/i)], ['Initial accommodation', KEY(v, /Initial/i)],
-                ['Other accommodation', KEY(v, /Other Accommodation/i)], ['Subsistence only', KEY(v, /Subsistence/i)]]};
-      const c = a.g.type === 'Polygon' ? a.g.coordinates[0] : a.g.coordinates[0][0]; let sx = 0, sy = 0; for (const [x, y] of c) { sx += x; sy += y; }
-      z.lng = sx / c.length; z.lat = sy / c.length; z.hay = (a.n + ' asylum').toLowerCase(); byId.set(id, z);
-      z.hotel = KEY(v, /Contingency/i);
-      return {type: 'Feature', properties: {id}, geometry: a.g};
+      const id = -1000 - (i++), tot = a.total || 1;
+      const z = {id, kind: 'asylum', n: a.n, code: a.code, pop: a.total, g: a.g, wb: (a.g['White British'] || 0) / tot * 100,
+        parts: A.groups.map(gn => [gn, a.g[gn] || 0, (a.g[gn] || 0) / tot * 100])};
+      const c = a.geom.type === 'Polygon' ? a.geom.coordinates[0] : a.geom.coordinates[0][0]; let sx = 0, sy = 0; for (const [x, y] of c) { sx += x; sy += y; }
+      z.lng = sx / c.length; z.lat = sy / c.length; z.hay = a.n.toLowerCase(); byId.set(id, z);
+      return {type: 'Feature', properties: {id}, geometry: a.geom};
     })};
     ASY.all = ASY.fc.features.map(f => byId.get(f.properties.id)); sortAsy();
-    toast(''); $('#asyLegend').hidden = S.theatre !== 'uk'; refresh(); $('#asyAsAt').textContent = 'As at ' + A.as_at + ' · Home Office'; if (ready) M.draw();
-  }).catch(() => { asyP = null; toast('Could not load the asylum support figures.'); });
+    toast(''); $('#asyLegend').hidden = S.theatre !== 'uk'; setAsyMode('wb'); $('#asyAsAt').textContent = 'Census 2021 · ONS'; if (ready) M.draw();
+  }).catch(() => { asyP = null; toast('Could not load the census figures.'); });
   return asyP;
 }
-
 function sortAsy() { if (ASY.all) ASY.list = [...ASY.all].sort((a, b) => asyRate(b) - asyRate(a) || asyVal(b) - asyVal(a)); }
 function setAsyMode(m) {
   S.asyMode = m; sortAsy();
@@ -503,7 +362,7 @@ function loadArchive() {
 }
 
 /* ---------- theatre switch ---------- */
-const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Home Office data', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
+const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
 function setTheatre(t, fly = true) {
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
   try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
@@ -562,9 +421,8 @@ function renderLayers() {
   }
   if (S.theatre === 'uk') {
     $('#layerList').innerHTML = section('uk', 'Layers',
-      row('asylum', 'Asylum support by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', 361, 'Home Office quarterly figures. Counts by council only, no addresses')
-      + `<div class="seg asymode" id="asyMode">${Object.entries(ASY_MODES).map(([k, m]) => `<button data-m="${k}" class="${S.asyMode === k ? 'on' : ''}">${m.lbl}</button>`).join('')}</div>`
-      + `<div class="lnote">${esc(ASY_MODES[S.asyMode].legend)}, as at ${esc((ASY.meta || {}).as_at || 'the latest quarter')}. Click a council for the breakdown.</div>`) + overlays();
+      row('asylum', 'Ethnicity by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', (ASY.all || []).length || '', 'Census 2021, ONS table TS021')
+      + `<div class="lnote">White British share of residents by council, Census 2021 (England and Wales). Click a council for its full ethnic-group breakdown.</div>`) + overlays();
     return;
   }
   const n = c => events.filter(e => e.cat === c).length, evIc = events[0] && events[0].ic;
@@ -669,14 +527,12 @@ function renderDetail(x) {
     body = [x.sub, x.num ? 'Military unit number: ' + x.num : '', x.last ? 'Last known location: ' + x.last.replace(/https?:\/\/\S+/g, '').trim() : ''].filter(Boolean).join('\n');
     x = {...x, l: lastLinks};
   } else if (x.kind === 'asylum') {
-    tag = 'Asylum support';
-    const H = S.asyMode === 'hotel', rr = asyRate(x);
-    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big">${Math.round(asyVal(x)).toLocaleString()}</div><div class="dwk">${H ? 'asylum seekers in hotels and contingency housing' : 'supported asylum seekers'}</div></div><div class="srow"><div class="big sm" style="color:rgb(${ASY.color(rr).slice(0, 3).join(',')})">${rr.toFixed(1)}</div><div class="dwk">per 10,000 residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length}${H ? ` · ${Math.round(x.total).toLocaleString()} supported in total` : ''}</div></div></div>`;
-    markLegend(rr);
-    const mx = Math.max(1, ...x.parts.map(p => p[1]));
+    tag = 'Census 2021';
+    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big" style="color:rgb(${ASY.color(x.wb).slice(0, 3).join(',')})">${x.wb.toFixed(1)}%</div><div class="dwk">of residents are White British</div></div><div class="srow"><div class="big sm">${Math.round(x.pop).toLocaleString()}</div><div class="dwk">residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length} by White British share</div></div></div>`;
+    markLegend(x.wb);
     body = '';
-    x = {...x, _bars: `<div class="bars">${x.parts.map(([l, v]) => `<div class="bar"><span>${l}</span><b>${Math.round(v).toLocaleString()}</b><i style="width:${v / mx * 100}%"></i></div>`).join('')}</div>
-      <p class="ddesc">As at ${esc(ASY.meta.as_at)}. Home Office table Asy_D11, includes dependants. Population: ${Math.round(x.pop).toLocaleString()}. The Home Office publishes counts by council only, not addresses.</p>`};
+    x = {...x, _bars: `<div class="dsec">Ethnic groups</div><div class="bars">${x.parts.map(([l, v, p]) => `<div class="bar"><span>${l}</span><b>${p.toFixed(1)}% · ${Math.round(v).toLocaleString()}</b><i style="width:${p}%"></i></div>`).join('')}</div>
+      <p class="ddesc">Census 2021 (21 March 2021), ONS table TS021 Ethnic group. Covers England and Wales; Scotland and Northern Ireland ran separate censuses with different categories.</p>`};
   } else if (x.kind === 'sea') {
     tag = x.type;
     const d = x.at ? new Date(x.at) : null, ago_ = x.dn !== null ? dayNum(todayISO) - x.dn : null;
@@ -735,7 +591,7 @@ function renderDetail(x) {
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
-      ${x.kind === 'sea' ? `<a class="chip" href="https://www.ukmto.org/maritime-security-alerts" target="_blank" rel="noopener">UKMTO alerts</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
+      ${x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'sea' ? `<a class="chip" href="https://www.ukmto.org/maritime-security-alerts" target="_blank" rel="noopener">UKMTO alerts</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
@@ -754,7 +610,7 @@ $('#dClose').onclick = closeDetail; $('#dPrev').onclick = () => step(-1); $('#dN
 /* ---------- tooltip / toast ---------- */
 function showTip(x, ev) {
   if (!x || !ev) return;
-  const sub = x.kind === 'sea' ? `${fmtDate(x.date)} · ${x.type}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${Math.round(asyVal(x)).toLocaleString()} ${S.asyMode === 'hotel' ? 'in hotels' : 'supported'} · ${asyRate(x).toFixed(1)} per 10k` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
+  const sub = x.kind === 'sea' ? `${fmtDate(x.date)} · ${x.type}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${x.wb.toFixed(1)}% White British · ${Math.round(x.pop).toLocaleString()} residents` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
   const t = $('#tip');
   t.innerHTML = `${x.ic && x.kind !== 'event' ? `<img src="${iconUri(x.ic)}" alt="" style="height:28px;float:left;margin:0 9px 0 0">` : ''}${esc(x.n || ZONE_G[x.g]?.lbl || '')}<small>${esc(sub)}</small>`;
   t.style.left = Math.min(innerWidth - 300, ev.clientX + 14) + 'px';
