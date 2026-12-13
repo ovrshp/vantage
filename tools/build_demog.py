@@ -35,7 +35,7 @@ WB = {"tfr": "SP.DYN.TFRT.IN", "mig": "SM.POP.TOTL.ZS", "netm": "SM.POP.NETM", "
 data = {c: {"s": {}, "src": {}} for c in ALL}
 inv3 = {v: k for k, v in ISO3.items()}
 for key, ind in WB.items():
-    codes = ";".join(ISO3[c] for c in ALL)
+    codes = ";".join(ISO3[c] for c in ALL if c != "VA")   # the World Bank has no Vatican series; one bad code voids the request
     j = get(f"https://api.worldbank.org/v2/country/{codes}/indicator/{ind}?format=json&date=1960:2026&per_page=20000")
     n = 0
     if j and len(j) > 1 and j[1]:
@@ -44,7 +44,7 @@ for key, ind in WB.items():
             if c and x.get("value") is not None:
                 data[c]["s"].setdefault(key, {})[x["date"]] = round(float(x["value"]), 3)
                 data[c]["src"][key] = "wb"; n += 1
-    LOG.append(f"World Bank {ind}: {n} values")
+    LOG.append(f"World Bank {ind}: {n} values" + ("" if n else f" ({str(j)[:200]})"))
 
 # ---------- Eurostat (JSON-stat 2.0) ----------
 def eurostat(ds, **flt):
