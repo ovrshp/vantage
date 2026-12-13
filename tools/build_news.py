@@ -123,6 +123,8 @@ def locate(text, names, pos, city, states, body=""):
             c = city.get(k)
             if not c: continue
             pop = int(c.get("population", 0))
+            if isos and c["countrycode"] not in isos and pop < 1_000_000:
+                continue  # the story names other countries: "Bondi" (Australia) must not become Bondy, France
             if pop >= 100_000 or (c["countrycode"] in isos and pop >= 20_000):
                 specific.append({"iso": c["countrycode"], "name": c["name"], "lat": float(c["latitude"]), "lng": float(c["longitude"]), "lvl": "city", "_s": (src_i, m.start())})
     specific = specific[:2]
