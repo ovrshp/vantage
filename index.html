@@ -6,10 +6,16 @@
 <title>Vantage · Live conflict map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230b0f14%22/%3E%3Cg transform=%22translate%281 6%29 scale%28.62%29%22 fill=%22%23e6ebf0%22 stroke=%22%230b0f14%22 stroke-width=%221%22%3E%3Cpath d=%22M 43.5 27.5 L 2 3 L 6.4 11.2 L 42.6 32.6 Z%22/%3E%3Cpath d=%22M 42.6 31.8 L 4.6 14.2 L 9.6 21.4 L 42 37 Z%22/%3E%3Cpath d=%22M 42 36.2 L 8.4 25.4 L 14 31.6 L 41.6 41.2 Z%22/%3E%3Cpath d=%22M 41.6 40.4 L 13 36 L 19.6 41.4 L 41.4 45.4 Z%22/%3E%3Cpath d=%22M 41.4 44.6 L 19.4 44 L 26.6 48.4 L 42 49.6 Z%22/%3E%3Cpath d=%22M56.5 27.5 L98 3 L93.6 11.2 L57.4 32.6 Z%22/%3E%3Cpath d=%22M57.4 31.8 L95.4 14.2 L90.4 21.4 L58 37 Z%22/%3E%3Cpath d=%22M58 36.2 L91.6 25.4 L86 31.6 L58.4 41.2 Z%22/%3E%3Cpath d=%22M58.4 40.4 L87 36 L80.4 41.4 L58.6 45.4 Z%22/%3E%3Cpath d=%22M58.6 44.6 L80.6 44 L73.4 48.4 L58 49.6 Z%22/%3E%3Cpath d=%22M50 12.6 L54.2 14.8 L56.6 19.4 L56 25.2 L58.8 29.6 L59 43.4 L55.2 51 L57.8 58.6 L53.4 56.2 L50 62.4 L46.6 56.2 L42.2 58.6 L44.8 51 L41 43.4 L41.2 29.6 L44 25.6 L43.6 22.4 L40.6 22.6 L37.4 26 L37.8 21.6 L41.2 17 L45.6 14 Z%22/%3E%3C/g%3E%3Ccircle cx=%2229.3%22 cy=%2218.2%22 r=%221.6%22 fill=%22%23ff3b2f%22/%3E%3C/svg%3E">
 <meta name="theme-color" content="#07090c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vantage">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=1797138172">
+<link rel="stylesheet" href="app.css?v=1797138348">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -54,6 +60,12 @@
   </div>
   <div class="spacer"></div>
   <div class="status"><span class="live"></span><span id="syncText">Loading…</span></div>
+  <button class="iconbtn" id="awayBtn" aria-label="While you were away" title="While you were away: what changed since your last visit">
+    <svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2M2 13.5h2M20 13.5h2"/></svg>
+  </button>
+  <button class="iconbtn" id="cmdBtn" aria-label="Command view" title="Command view: full screen for a wall display, cycles through the theatres">
+    <svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+  </button>
   <button class="iconbtn" id="panelBtn" aria-label="Toggle panel" title="Toggle panel">
     <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
   </button>
@@ -131,6 +143,14 @@
   <div class="la" id="asyAsAt"></div>
 </div>
 <div id="demLegend" class="legendcard" hidden></div>
+<aside id="cmdSide" aria-label="Command view">
+  <div id="cmdClocks"></div>
+  <div id="cmdTop"></div>
+  <div id="cmdCycle"></div>
+  <button id="cmdExit">Exit command view</button>
+</aside>
+<div id="cmdTicker"><div id="cmdTrack"></div></div>
+<div id="away" hidden><div class="sheet" id="awayBody"></div></div>
 <div id="tip" role="tooltip"></div>
 <div id="toast"></div>
 <div id="boot">
@@ -155,9 +175,9 @@
 </div>
 
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1797138172"></script>
-<script src="data/data.js?v=1797138172"></script>
-<script src="data/icons.js?v=1797138172"></script>
-<script src="app.js?v=1797138172"></script>
+<script src="config.js?v=1797138348"></script>
+<script src="data/data.js?v=1797138348"></script>
+<script src="data/icons.js?v=1797138348"></script>
+<script src="app.js?v=1797138348"></script>
 </body>
 </html>

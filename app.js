@@ -949,6 +949,127 @@ function geoDetail(x) {
   return null;
 }
 
+/* ---------- Top of the day, Command view, While you were away ---------- */
+const THEATRE_OF = {event: 'ua', sea: 'sea', news: 'news', brief: 'na', quake: 'na', bwt: 'na', region: 'na', fed: 'na', ctry: 'eu'};
+const KEYW = /captur|liberat|advanc|entered|encircl|killed|dead|casualt|ballistic|missile|kinzhal|iskander|kalibr|energy|power plant|substation|refinery|oil depot|kyiv|kharkiv|odesa|zaporizh|dnipro|pokrovsk|kostiantyniv|kramatorsk|sloviansk/i;
+function topItems(sinceMs, limit = 8) {
+  const now = Date.now(), since = sinceMs || now - 1.5 * 864e5, out = [], t = dayNum(todayISO), sinceDay = dayNum(new Date(since).toISOString().slice(0, 10));
+  const push = (x, score, at, label, col) => out.push({x, score, at, label, col, k: normT(x.t || x.n)});
+  // Ukraine: reports dated on or after the start day (the source map gives dates, not times)
+  const ua = events.filter(e => e.dn != null && e.dn >= Math.min(sinceDay, t - (sinceMs ? 0 : 1)));
+  for (const e of ua) push(e, (e.cat === 'ground' ? 5 : e.cat === 'strike' ? 3 : 1.5) - (e.src === 'uacm' ? 1 : 0) + (KEYW.test(e.n) ? 2.5 : 0) + (e.dn === t ? 1 : 0), new Date(e.date + 'T12:00:00').getTime(), e.cat === 'strike' ? 'Strike' : e.cat === 'ground' ? 'Ground' : 'Ukraine', REP[e.cat].c);
+  for (const a of SEA.items || []) { const at = a.at ? new Date(a.at).getTime() : 0; if (at >= since) push(a, {attack: 7, board: 6, susp: 3.5, adv: 2.5, other: 2}[a.k] || 2, at, 'Shipping', SEA_T[a.k].hex); }
+  for (const n of NEWS.items || []) { const at = new Date(n.at || n.seen).getTime(); if (at >= since) push(n, 4.5 + (n.img ? .3 : 0), at, 'News', '#ff6b5e'); }
+  for (const b of NA.brief || []) { const at = b.at ? new Date(b.at).getTime() : 0; if (at >= since) push(b, b.eo ? 5.5 : 3, at, BRIEF_SRC[b.src_].lbl, BRIEF_SRC[b.src_].c); }
+  for (const q of NA.quakes || []) { const at = new Date(q.at).getTime(); if (at >= since && q.m >= 5) push(q, 3 + (q.m - 5) * 2.5, at, 'Earthquake', '#ffba3c'); }
+  const seen = new Set();
+  return out.filter(o => o.k && !seen.has(o.k) && seen.add(o.k)).sort((a, b) => b.score - a.score || b.at - a.at).slice(0, limit);
+}
+function openItem(id) {
+  const x = byId.get(id); if (!x) return;
+  const th = THEATRE_OF[x.kind]; if (th && th !== S.theatre) setTheatre(th, false);
+  if (th === 'eu' && !DEM[x.code]) return;
+  setTimeout(() => select(id, true), 60);
+}
+const itemTitle = x => x.kind === 'quake' ? `M${x.m.toFixed(1)} earthquake · ${x.p}` : x.kind === 'sea' ? `${x.type}${x.place ? ' · ' + x.place : ''}${x.vessel ? ' · ' + x.vessel : ''}` : (x.t || x.n);
+const itemRow = o => `<button class="ti" data-open="${o.x.id}"><i style="background:${o.col}"></i><span><b>${esc(itemTitle(o.x))}</b><small>${esc(o.label)} · ${o.x.kind === 'event' ? (o.x.dn === dayNum(todayISO) ? 'today' : fmtDate(o.x.date)) : ago(new Date(o.at).toISOString())}</small></span></button>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { if (b.closest('#away')) awayClose(); openItem(+b.dataset.open); } });
+
+/* background loading + periodic refresh of every source (the always-on screen never goes stale) */
+function loadAllSources() { loadSea(); loadNews(); loadNA(); }
+function refreshSources() {
+  seaP = null; newsP = null; naP = null; delete window.GEO_UKMTO; delete window.GEO_NEWS; delete window.GEO_NA;
+  loadAllSources(); setTimeout(() => { cmdRender(); }, 4000);
+}
+setInterval(refreshSources, 10 * 6e4);
+
+/* Command view */
+const CMD = {cycle: true, order: ['ua', 'sea', 'na', 'eu'], i: 0, t: null, left: 0, lock: null, tick: null};
+function clocksHTML() {
+  const z = [['Toronto', 'America/Toronto'], ['Kyiv', 'Europe/Kyiv'], ['London', 'Europe/London'], ['UTC', 'UTC']], d = new Date();
+  return `<div class="clk main"><b>${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: z[0][1]})}</b><span>${d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', timeZone: z[0][1]})} · Toronto</span></div>`
+    + `<div class="clks">${z.slice(1).map(([n, tz]) => `<div><b>${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: tz})}</b><span>${n}</span></div>`).join('')}</div>`;
+}
+function cmdRender() {
+  if (!document.body.classList.contains('cmd')) return;
+  $('#cmdClocks').innerHTML = clocksHTML();
+  const T = topItems(null, 9);
+  const ua = events.filter(e => e.dn === dayNum(todayISO));
+  $('#cmdTop').innerHTML = `<div class="ch">Top of the day<span>${ua.length ? `Ukraine today: ${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground` : ''}</span></div>`
+    + (T.length ? T.map(itemRow).join('') : '<div class="empty">Quiet so far today.</div>');
+  $('#cmdCycle').innerHTML = `<button id="cmdCyc" class="${CMD.cycle ? 'on' : ''}">${CMD.cycle ? '❚❚ Cycling' : '▶ Cycle views'}</button><span>${CMD.cycle ? `${{ua: 'Ukraine', sea: 'Seas', na: 'North America', eu: 'Europe'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s` : 'Holding on ' + ({ua: 'Ukraine', sea: 'Seas', na: 'North America', eu: 'Europe', uk: 'UK', news: 'News'}[S.theatre])}</span>`;
+  // ticker: headlines + markets
+  const mk = ((NA.d && NA.d.markets) || []).map(m => `<span class="tk mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}">${esc(m.n)} <b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b> ${m.chg != null ? (m.chg > 0 ? '▲' : '▼') + Math.abs(m.chg).toFixed(2) + '%' : ''}</span>`).join('');
+  const heads = topItems(Date.now() - 2 * 864e5, 24).map(o => `<span class="tk" data-open="${o.x.id}"><i style="background:${o.col}"></i>${esc(itemTitle(o.x))}</span>`).join('');
+  const html = heads + mk, tr = $('#cmdTrack');
+  if (tr.dataset.h !== html) { tr.dataset.h = html; tr.innerHTML = html + html; tr.style.animationDuration = Math.max(60, tr.scrollWidth / 2 / 70) + 's'; }
+}
+function cmdTick() {
+  if (CMD.cycle) { CMD.left--; if (CMD.left <= 0) { CMD.i = (CMD.i + 1) % CMD.order.length; CMD.left = 45; closeDetail(); setTheatre(CMD.order[CMD.i]); } }
+  $('#cmdClocks').innerHTML = clocksHTML();
+  const c = $('#cmdCycle span'); if (c && CMD.cycle) c.textContent = `${{ua: 'Ukraine', sea: 'Seas', na: 'North America', eu: 'Europe'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s`;
+}
+async function cmdOn(on) {
+  document.body.classList.toggle('cmd', on);
+  try { localStorage.setItem('vantage.cmd', on ? '1' : ''); } catch (_) {}
+  clearInterval(CMD.tick); clearInterval(CMD.t);
+  if (on) {
+    loadAllSources();
+    CMD.i = Math.max(0, CMD.order.indexOf(S.theatre)); CMD.left = 45;
+    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (_) {}
+    try { CMD.lock = await navigator.wakeLock?.request('screen'); } catch (_) {}
+    CMD.tick = setInterval(cmdTick, 1000);
+    CMD.t = setInterval(cmdRender, 60000);
+    // reload the whole page every hour so the war map itself stays current; Command view resumes on its own
+    CMD.reload = setTimeout(() => location.reload(), 60 * 6e4);
+    cmdRender();
+  } else {
+    clearTimeout(CMD.reload);
+    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
+    try { await CMD.lock?.release(); } catch (_) {} CMD.lock = null;
+  }
+  try { if (ready) google.maps.event.trigger(M.map, 'resize'); } catch (_) {}
+}
+document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && document.body.classList.contains('cmd') && !CMD.lock) { try { CMD.lock = await navigator.wakeLock?.request('screen'); } catch (_) {} } });
+$('#cmdBtn').onclick = () => cmdOn(!document.body.classList.contains('cmd'));
+$('#cmdExit').onclick = () => cmdOn(false);
+document.addEventListener('click', e => { if (e.target.closest('#cmdCyc')) { CMD.cycle = !CMD.cycle; CMD.left = 45; cmdRender(); } });
+
+/* While you were away */
+const LS = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }};
+function snapshot() {
+  const s = LS.get('vantage.snap', {});
+  if (POL.d) s.hog = Object.fromEntries([...Object.entries(POL.d.countries), ...Object.entries(POL.d.regions || {})].map(([c, o]) => [c, o.hog]));
+  if (NA.d && NA.d.markets) s.mk = Object.fromEntries(NA.d.markets.map(m => [m.s, m.v]));
+  LS.set('vantage.snap', s);
+}
+function markSeen() { LS.set('vantage.seen', Date.now()); snapshot(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && $('#away').hidden) markSeen(); });
+function awayClose() { $('#away').hidden = true; markSeen(); }
+function awayOpen(force) {
+  const last = LS.get('vantage.seen', 0), since = last || Date.now() - 12 * 36e5;
+  if (!force && (!last || Date.now() - last < 3 * 36e5)) { if (!last) markSeen(); return; }
+  const hrs = Math.round((Date.now() - since) / 36e5), snap = LS.get('vantage.snap', {});
+  const T = topItems(since, 40), by = k => T.filter(o => THEATRE_OF[o.x.kind] === k);
+  const sinceDay = new Date(since).toISOString().slice(0, 10), ua = events.filter(e => e.dn != null && e.dn >= dayNum(sinceDay));
+  const sec = (title, sub, rows, empty) => `<section><h3>${title}${sub ? `<span>${sub}</span>` : ''}</h3>${rows.length ? rows.map(itemRow).join('') : `<p class="quiet">${empty}</p>`}</section>`;
+  const changes = [];
+  if (POL.d && snap.hog) for (const [c, o] of [...Object.entries(POL.d.countries), ...Object.entries(POL.d.regions || {})]) if (snap.hog[c] && o.hog && snap.hog[c] !== o.hog) changes.push(`<div class="chg"><b>${esc(c.includes('-') ? (GEO.r && GEO.r[c] ? GEO.r[c].n : c) : ctryName(c))}</b> ${esc(snap.hog[c])} → ${esc(o.hog)}</div>`);
+  const mk = ((NA.d && NA.d.markets) || []).filter(m => snap.mk && snap.mk[m.s]).map(m => { const d = (m.v - snap.mk[m.s]) / snap.mk[m.s] * 100; return `<span class="mkc ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(m.n)} <b>${d > 0 ? '+' : ''}${d.toFixed(2)}%</b></span>`; }).join('');
+  $('#awayBody').innerHTML = `<header><div><h2>While you were away</h2><p>Last here ${hrs < 1 ? 'under an hour' : hrs + ' hours'} ago · ${new Date(since).toLocaleString('en-GB', {weekday: 'short', hour: '2-digit', minute: '2-digit'})}</p></div><button class="iconbtn" id="awayX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="aw-top">${T.slice(0, 5).map(itemRow).join('') || '<p class="quiet">Nothing major since your last visit.</p>'}</div>
+    ${sec('Ukraine', `${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground actions · since ${fmtDate(sinceDay)}`, by('ua').slice(0, 4), 'No new reports on the map.')}
+    ${sec('Shipping', `${(SEA.items || []).filter(a => a.at && new Date(a.at) >= since).length} UKMTO alerts`, by('sea').slice(0, 3), 'No new UKMTO alerts.')}
+    ${sec('News', '', by('news').slice(0, 4), 'No new urgent headlines.')}
+    ${sec('North America', mk ? '' : '', by('na').slice(0, 4), 'No new orders or statements.')}${mk ? `<div class="mkrow">Markets since your last visit: ${mk}</div>` : ''}
+    ${changes.length ? `<section><h3>Who governs · changes</h3>${changes.join('')}</section>` : ''}
+    <button class="aw-done" id="awayDone">Got it</button>`;
+  $('#away').hidden = false;
+  $('#awayX').onclick = $('#awayDone').onclick = awayClose;
+}
+$('#awayBtn').onclick = () => { loadAllSources(); Promise.allSettled([seaP, newsP, naP]).then(() => awayOpen(true)); };
+$('#away').addEventListener('click', e => { if (e.target.id === 'away') awayClose(); });
+
 /* ---------- theatre switch ---------- */
 const THEATRE = {eu: {sub: 'Europe · population & government', cam: [53, 15, 4.1]}, na: {sub: 'North America', cam: [47, -96, 3.7]}, ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
 function setTheatre(t, fly = true) {
@@ -1314,6 +1435,6 @@ if (S.theatre === 'news') loadNews();
 if (S.theatre === 'sea') loadSea();
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([seaP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();

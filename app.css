@@ -581,3 +581,63 @@ body[data-theatre=uk] .range{display:none}
 .mk b,.mk span{color:var(--ink)}.mk span{color:var(--ink3)}
 .tag.ctry,.tag.fed{background:rgba(246,177,74,.15);color:#ffd08a}.tag.region{background:rgba(120,160,255,.15);color:#b9ccff}
 .tag.quake{background:rgba(255,186,60,.15);color:#ffd27a}.tag.bwt{background:rgba(52,199,89,.15);color:#8fe3a8}.tag.brief{background:rgba(201,182,255,.15);color:#dccfff}
+
+/* ===== v19: Command view & While you were away ===== */
+#cmdSide,#cmdTicker{display:none}
+body.cmd #panel{display:none}
+body.cmd #cmdSide{display:flex;flex-direction:column;position:fixed;top:80px;left:14px;bottom:72px;width:400px;z-index:4;padding:18px;gap:14px;border-radius:var(--r);
+  background:var(--gl-bg);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-edge),var(--gl-drop);overflow:hidden}
+body.cmd #cmdTicker{display:block;position:fixed;left:14px;right:14px;bottom:14px;height:46px;z-index:4;overflow:hidden;border-radius:999px;
+  background:var(--gl-bg);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-edge),var(--gl-drop);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+#cmdTrack{display:inline-flex;align-items:center;height:46px;white-space:nowrap;animation:tick 120s linear infinite}
+#cmdTicker:hover #cmdTrack{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.tk{display:inline-flex;align-items:center;gap:9px;padding:0 26px;font-size:14.5px;color:var(--ink);cursor:pointer}
+.tk i{width:8px;height:8px;border-radius:50%;flex:none}
+.tk.mk{font-family:"Geist Mono",monospace;font-size:13.5px;color:var(--ink2);cursor:default}
+.tk.mk b{color:var(--ink)}.tk.mk.up{color:#5fd38d}.tk.mk.down{color:#ff7b6e}
+body.cmd .legendcard{bottom:72px;left:428px}
+body.cmd #detail{bottom:72px}
+body.cmd .dock{display:flex}
+.clk.main b{display:block;font:600 52px/1 "Geist Mono",monospace;letter-spacing:-.03em}
+.clk.main span{font-size:13px;color:var(--ink2)}
+.clks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.clks div{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.clks b{display:block;font:600 19px "Geist Mono",monospace}
+.clks span{font-size:11px;color:var(--ink3)}
+#cmdTop{flex:1;min-height:0;overflow:auto;scrollbar-width:none;margin:0 -6px;padding:0 6px}
+.ch{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:600;color:var(--ink);margin:2px 0 8px}
+.ch span{font-size:11.5px;font-weight:400;color:var(--ink3)}
+.ti{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:12px;transition:background .15s}
+.ti:hover{background:rgba(255,255,255,.07)}
+.ti i{width:8px;height:8px;border-radius:50%;margin-top:6px}
+.ti b{display:block;font-size:14px;font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ti small{font-size:11.5px;color:var(--ink3)}
+body.cmd .ti b{font-size:15.5px}
+#cmdCycle{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink3)}
+#cmdCycle button,#cmdExit{height:32px;padding:0 13px;border-radius:999px;font-size:12.5px;color:var(--ink);background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+#cmdCycle button.on{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1))}
+#cmdExit{align-self:flex-start;color:var(--ink3)}
+body.cmd #cmdBtn{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.12))!important}
+#away{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,6,9,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#away[hidden]{display:none}
+#away .sheet{width:min(640px,100%);max-height:88vh;overflow:auto;padding:22px 22px 18px;border-radius:26px;
+  background:var(--gl-bg);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-edge),var(--gl-drop);scrollbar-width:thin}
+#away header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+#away h2{font-size:22px;font-weight:600;letter-spacing:-.02em}
+#away header p{font-size:12.5px;color:var(--ink3);margin-top:3px}
+.aw-top{padding:6px;border-radius:16px;background:rgba(255,255,255,.05);margin-bottom:6px}
+#away section{margin-top:14px}
+#away h3{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13px;font-weight:600;padding:0 10px 4px}
+#away h3 span{font-size:11.5px;font-weight:400;color:var(--ink3);text-align:right}
+.quiet{font-size:12.5px;color:var(--ink3);padding:4px 10px}
+.chg{font-size:13px;padding:6px 10px;color:var(--ink2)}.chg b{color:var(--ink)}
+.mkrow{font-size:12px;color:var(--ink3);padding:8px 10px 0;display:flex;flex-wrap:wrap;gap:4px 12px}
+.mkc b{font-family:"Geist Mono",monospace}.mkc.up b{color:#5fd38d}.mkc.down b{color:#ff7b6e}
+.aw-done{display:block;width:100%;height:44px;margin-top:18px;border-radius:14px;font-size:14px;font-weight:600;color:#0b0f14;background:linear-gradient(180deg,#fff,#d9dfe6)}
+@media (max-width:900px){
+  #away{padding:0;align-items:stretch}
+  #away .sheet{max-height:none;height:100%;border-radius:0;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+  #topbar #cmdBtn{display:none}
+}
