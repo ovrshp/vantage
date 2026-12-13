@@ -90,6 +90,33 @@ rows = eurostat("migr_pop3ctb", c_birth=["TOTAL", "NAT", "FOR", "EU27_2020_FOR",
 for k, cb in {"cob_tot": "TOTAL", "cob_nat": "NAT", "cob_for": "FOR", "cob_eu": "EU27_2020_FOR", "cob_neu": "NEU27_2020_FOR"}.items():
     put(rows, k, lambda d, cb=cb: d["c_birth"] == cb)
 
+# migration background (Labour Force Survey, people aged 15-74 in private households):
+# first generation = born abroad; second generation = born in the country with one or both parents born abroad
+rows = eurostat("lfsa_pgaccpm", mgstatus=["TOTAL", "FBO", "NBO_ABR", "NBO_ABR_PAR1", "NBO_ABR_PAR2"], c_birth=["TOTAL", "NEU27_2020_FOR"],
+                c_bthpar=["TOTAL", "NEU27_2020_FOR"], age="Y15-74", sex="T")
+mb = {}
+for dims, val in rows:
+    c = geo_back.get(dims.get("geo"))
+    if c and val is not None:
+        mb.setdefault(c, {}).setdefault(dims["time"], {})[(dims["mgstatus"], dims["c_birth"], dims["c_bthpar"])] = val
+for c, yrs in mb.items():
+    s_ = data[c]["s"]
+    for y, d in yrs.items():
+        tot = d.get(("TOTAL", "TOTAL", "TOTAL"))
+        if not tot: continue
+        g1, g2 = d.get(("FBO", "TOTAL", "TOTAL")), d.get(("NBO_ABR", "TOTAL", "TOTAL"))
+        if g1 is None or g2 is None: continue
+        s_.setdefault("mb", {})[y] = round(100 * (g1 + g2) / tot, 2)
+        s_.setdefault("mb1", {})[y] = round(100 * g1 / tot, 2)
+        s_.setdefault("mb2", {})[y] = round(100 * g2 / tot, 2)
+        p2 = d.get(("NBO_ABR_PAR2", "TOTAL", "TOTAL"))
+        if p2 is not None: s_.setdefault("mb2b", {})[y] = round(100 * p2 / tot, 2)
+        n1, n2 = d.get(("FBO", "NEU27_2020_FOR", "TOTAL")), d.get(("NBO_ABR", "TOTAL", "NEU27_2020_FOR"))
+        if n1 is not None and n2 is not None: s_.setdefault("mbneu", {})[y] = round(100 * (n1 + n2) / tot, 2)
+    for k in ("mb", "mb1", "mb2", "mb2b", "mbneu"):
+        if k in s_: data[c]["src"][k] = "es"
+LOG.append("migration background: " + ", ".join(f"{c} {max(data[c]['s']['mb'])}" for c in ALL if data[c]["s"].get("mb")))
+
 # derived: foreign-born share (%) from Eurostat where available, otherwise UN migrant stock (% of population)
 for c, d in data.items():
     s = d["s"]

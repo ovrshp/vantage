@@ -161,6 +161,176 @@ FEDERAL = {
 for c, f in FEDERAL.items():
     if c in countries: countries[c]["federal"] = f
 
+
+# ---------- Who holds power, governing parties, parliament (Wikipedia lists, updated within hours of changes) ----------
+NAME_ISO = {"Albania": "AL", "Andorra": "AD", "Austria": "AT", "Belarus": "BY", "Belgium": "BE", "Bosnia and Herzegovina": "BA", "Bulgaria": "BG", "Croatia": "HR",
+    "Cyprus": "CY", "Czech Republic": "CZ", "Czechia": "CZ", "Denmark": "DK", "Estonia": "EE", "Finland": "FI", "France": "FR", "Germany": "DE", "Greece": "GR",
+    "Hungary": "HU", "Iceland": "IS", "Ireland": "IE", "Republic of Ireland": "IE", "Italy": "IT", "Kosovo": "XK", "Latvia": "LV", "Liechtenstein": "LI", "Lithuania": "LT",
+    "Luxembourg": "LU", "Malta": "MT", "Moldova": "MD", "Monaco": "MC", "Montenegro": "ME", "Netherlands": "NL", "Kingdom of the Netherlands": "NL", "North Macedonia": "MK",
+    "Norway": "NO", "Poland": "PL", "Portugal": "PT", "Romania": "RO", "Russia": "RU", "San Marino": "SM", "Serbia": "RS", "Slovakia": "SK", "Slovenia": "SI", "Spain": "ES",
+    "Sweden": "SE", "Switzerland": "CH", "Ukraine": "UA", "United Kingdom": "GB", "Vatican City": "VA", "Turkey": "TR", "Türkiye": "TR", "United States": "US", "Canada": "CA"}
+BOLD = "'" * 3
+ITAL = "'" * 2
+
+def wikitext(page):
+    url = "https://en.wikipedia.org/w/api.php?action=parse&prop=wikitext&format=json&redirects=1&page=" + urllib.parse.quote(page)
+    for i in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "VantageBot/1.0 (https://github.com/ovrshp/vantage)"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read().decode())["parse"]["wikitext"]["*"]
+        except Exception as e:
+            LOG.append(f"wikipedia {page} retry {i + 1}: {e}"); time.sleep(5)
+    return ""
+
+def links(t):
+    """[[Target|Label]] -> (Label, Target)"""
+    return [((m.group(2) or m.group(1)).strip(), m.group(1).strip()) for m in re.finditer(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]", t)]
+
+def plain(t):
+    t = re.sub(r"<!--.*?-->", "", t, flags=re.S)
+    t = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]+)\]\]", r"\1", t)
+    t = re.sub(r"\{\{(?:small|nowrap|hanging indent)\|([^{}]*)\}\}", r"\1", t)
+    t = re.sub(r"\{\{[^{}]*\}\}", "", t)
+    t = re.sub(r"<[^>]+>", " ", t).replace(BOLD, "").replace(ITAL, "")
+    return re.sub(r"\s+", " ", t).strip(" ,;|")
+
+heads = {}
+w = wikitext("List of current heads of state and government")
+for row in w.split("\n|-"):
+    m = re.search(r"\{\{flag(?:country)?\|([^}|]+)", row)
+    if not m or m.group(1).strip() not in NAME_ISO:
+        continue
+    iso = NAME_ISO[m.group(1).strip()]
+    if iso in heads:
+        continue
+    rest = re.sub(r"<!--.*?-->", "", row[m.end():], flags=re.S)
+    rest = rest.split("\n", 1)[1] if "\n" in rest else ""
+    cells = [c for c in re.split(r"\n\|(?!\})", "\n" + rest) if c.strip()]
+    people = []
+    for c in cells:
+        both = "colspan=2" in c.replace(" ", "")
+        c2 = re.sub(r"^\s*(?:colspan|rowspan|style|align)[^|\[{]*\|", "", c)
+        power = "{{success" in c2
+        acting = bool(re.search(r"\b(acting|caretaker|interim)\b", c2, re.I))
+        parts = re.split(r"\s+[–—]\s+", c2, maxsplit=1)
+        if len(parts) < 2:
+            continue
+        lk = links(parts[1])
+        if not lk:
+            continue
+        title = re.sub(r"^(Acting|Caretaker|Interim)\s+", "", plain(parts[0]), flags=re.I).strip()
+        people.append({"title": title, "name": lk[0][0], "wiki": lk[0][1], "power": power, "acting": acting, "both": both})
+    if not people:
+        continue
+    hos = people[0]
+    hog = people[0] if people[0]["both"] else (people[1] if len(people) > 1 else people[0])
+    heads[iso] = {"hos": hos, "hog": hog}
+LOG.append(f"heads list: {len(heads)} countries")
+
+ruling = {}
+w = wikitext("List of ruling political parties by country")
+for nm, iso in NAME_ISO.items():
+    m = re.search(r"\{\{flag\+link\|List of political parties in\|" + re.escape(nm) + r"\}\}(.*?)(?=\n\|-)", w, re.S)
+    if not m or iso in ruling:
+        continue
+    cells = [c.strip() for c in re.split(r"\n\|", m.group(1)) if c.strip()]
+    if len(cells) < 2:
+        continue
+    pc = cells[1]
+    halves = re.split(r"<hr\s*/?>", pc, maxsplit=1)
+    gov_part, opp_part = halves[0], (halves[1] if len(halves) > 1 else "")
+    bold = re.findall(re.escape(BOLD) + r"(.*?)" + re.escape(BOLD), gov_part, re.S)
+    gov = [l for l, _ in links(" ".join(bold) or gov_part)]
+    opp = [l for l, _ in links(opp_part)]
+    ruling[iso] = {"system": plain(cells[0]), "gov": gov[:10], "opp": opp[:14], "election": plain(cells[2]) if len(cells) > 2 else ""}
+LOG.append(f"ruling parties list: {len(ruling)} countries")
+
+# party and documented ties for every head of state / government named above (Wikidata, via their English Wikipedia article)
+TIES = "World Economic Forum|Young Global Leader|Open Society|BlackRock|Vanguard Group|Bilderberg|Trilateral Commission|Council on Foreign Relations|Goldman Sachs|Rothschild|Brookfield|Atlantic Council"
+arts = sorted({p["wiki"] for h in heads.values() for p in (h["hos"], h["hog"])})
+person = {}
+def art_key(u):
+    return urllib.parse.unquote(u.split("/wiki/", 1)[1]).replace("_", " ")
+for i in range(0, len(arts), 60):
+    vals = " ".join("<https://en.wikipedia.org/wiki/" + urllib.parse.quote(a.replace(" ", "_"), safe="/_()',.-") + ">" for a in arts[i:i + 60])
+    for b in sparql(f"""SELECT ?art ?p ?partyLabel ?color WHERE {{ VALUES ?art {{ {vals} }} ?art schema:about ?p .
+        OPTIONAL {{ ?p p:P102 ?ps . ?ps ps:P102 ?party . FILTER NOT EXISTS {{ ?ps pq:P582 ?e }} OPTIONAL {{ ?party wdt:P465 ?color }} }}
+        SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }} }}"""):
+        o = person.setdefault(art_key(v(b, "art")), {"q": None, "parties": {}, "ties": []})
+        o["q"] = qid(v(b, "p"))
+        if v(b, "partyLabel"):
+            o["parties"][v(b, "partyLabel")] = v(b, "color")
+    for b in sparql(f"""SELECT ?art ?prop ?oLabel ?s ?e ?t WHERE {{ VALUES ?art {{ {vals} }} ?art schema:about ?p .
+        VALUES (?pp ?ps ?prop) {{ (p:P108 ps:P108 "worked for") (p:P463 ps:P463 "member of") (p:P39 ps:P39 "position") (p:P1344 ps:P1344 "attended") (p:P166 ps:P166 "named") }}
+        ?p ?pp ?st . ?st ?ps ?o . OPTIONAL {{ ?st pq:P580 ?s }} OPTIONAL {{ ?st pq:P582 ?e }} OPTIONAL {{ ?st pq:P585 ?t }}
+        ?o rdfs:label ?ol . FILTER(lang(?ol)='en') FILTER(REGEX(?ol, "{TIES}", "i"))
+        SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }} }}"""):
+        yrs = "–".join(x for x in [(v(b, "s") or v(b, "t") or "")[:4], (v(b, "e") or "")[:4]] if x)
+        person.setdefault(art_key(v(b, "art")), {"q": None, "parties": {}, "ties": []})["ties"].append({"k": v(b, "prop"), "org": v(b, "oLabel"), "y": yrs})
+LOG.append(f"people looked up: {len(person)}; with documented ties: {sum(1 for p in person.values() if p['ties'])}")
+
+def pinfo(p):
+    o = person.get(p["wiki"].replace("_", " "), {"q": None, "parties": {}, "ties": []})
+    names = sorted(o["parties"], key=lambda n: not o["parties"][n])
+    names = [n for n in names if n not in EURO_PARTIES] or names
+    party = names[0] if names else None
+    col = o["parties"].get(party) if party else None
+    if not col and party:
+        for pat, c in PARTY_FALLBACK:
+            if re.search(pat, party, re.I):
+                col = c.lstrip("#"); break
+    ties, seen = [], set()
+    for t in sorted(o["ties"], key=lambda t: (t["k"], t["org"], t["y"])):
+        k = (t["k"], t["org"], t["y"])
+        if k not in seen:
+            seen.add(k); ties.append(t)
+    return {"name": p["name"], "title": p["title"], "acting": p["acting"], "power": p["power"], "party": party, "color": ("#" + col) if col else None,
+            "q": o["q"], "ties": ties, "wiki": "https://en.wikipedia.org/wiki/" + p["wiki"].replace(" ", "_")}
+
+# Verified transitions the lists cannot show yet. Each expires, so a stale note never lingers.
+NOTES = {
+    "ES": {"until": "2027-01-31", "text": "Snap election on 29 November 2026: the People's Party and Vox won a majority. Pedro Sánchez stays on as caretaker until parliament votes in the next prime minister; Alberto Núñez Feijóo (PP) is expected.",
+           "src": "https://www.euronews.com/2026/11/30/a-bad-day-a-big-loss-europes-socialists-in-mourning-over-sanchezs-defeat"},
+    "RS": {"until": "2027-01-31", "text": "Parliamentary election on 25 October 2026: the Student List won 140 of 250 seats and a new government is being formed. Aleksandar Vučić resigned as president on 27 September; Ana Brnabić is acting president until a presidential election due by the end of December.",
+           "src": "https://brusselssignal.eu/2026/10/serbian-students-end-vucics-14-years-in-power/"},
+}
+today = datetime.date.today().isoformat()
+def euro_of(q, party):
+    grp = set()
+    if q:
+        for row in sparql(f"""SELECT ?gLabel WHERE {{ wd:{q} p:P102 ?ps . ?ps ps:P102 ?party . FILTER NOT EXISTS {{ ?ps pq:P582 ?e }}
+            ?party p:P463 ?ms . ?ms ps:P463 ?g . FILTER NOT EXISTS {{ ?ms pq:P582 ?me }} SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }} }}"""):
+            if v(row, "gLabel") in EURO_PARTIES:
+                grp.add(EURO_PARTIES[v(row, "gLabel")])
+    if party in EURO_PARTIES:
+        grp.add(EURO_PARTIES[party])
+    return sorted(grp)
+for c in COUNTRIES:
+    o = countries.setdefault(c, {"place": c})
+    o.setdefault("orgs", mem.get(c, []))
+    h = heads.get(c)
+    if h:
+        o["hosP"] = pinfo(h["hos"])
+        o["hogP"] = o["hosP"] if h["hos"]["wiki"] == h["hog"]["wiki"] else pinfo(h["hog"])
+        # who actually runs the country: the office Wikipedia marks as holding executive power
+        hos_runs = h["hos"]["power"] and not h["hog"]["power"]
+        boss = o["hosP"] if hos_runs else o["hogP"]
+        o["exec"] = "hos" if hos_runs else "hog"
+        if boss["name"] != o.get("hog") or boss["party"] != o.get("party"):
+            o["euro"] = euro_of(boss["q"], boss["party"])
+        o["hog"], o["party"] = boss["name"], boss["party"] or o.get("party")
+        if boss["color"]:
+            o["color"] = boss["color"]
+    if c in ruling:
+        o["parl"] = ruling[c]
+    n = NOTES.get(c)
+    if n and n["until"] >= today:
+        o["note"] = n
+    o.pop("intl", None)
+for o in regions.values():
+    o.pop("intl", None)
+
 LOG.append(f"countries {len(countries)}/{len(COUNTRIES)}, regions {len(regions)}/{len(US_STATES) + len(CA_PROV)}")
 if len(countries) < 35:
     raise SystemExit("too little data, keeping the previous file\n" + "\n".join(LOG))
@@ -170,5 +340,5 @@ open("data/politics.js", "w").write("window.GEO_POL=" + json.dumps({"built": sta
              "PfE": "Patriots for Europe", "ESN": "Europe of Sovereign Nations", "Greens": "European Green Party", "Left": "Party of the European Left", "EFA": "European Free Alliance"},
     "intl": {"IDU": "International Democracy Union", "CDI": "Centrist Democrat International", "LI": "Liberal International", "SI": "Socialist International",
              "PA": "Progressive Alliance", "GG": "Global Greens"}}, separators=(",", ":"), ensure_ascii=False) + ";\n")
-open("data/politics_debug.txt", "w").write(stamp + "\n" + "\n".join(LOG) + "\n" + "\n".join(f"{c}: {o['hog']} | {o['party']} | {o['euro']} {o['intl']}" for c, o in sorted({**countries, **regions}.items())) + "\n")
+open("data/politics_debug.txt", "w").write(stamp + "\n" + "\n".join(LOG) + "\n" + "\n".join(f"{c}: {(o.get('hosP') or {}).get('name', '')} / {o.get('hog')} | {o.get('party')} | {o.get('euro')} | gov {(o.get('parl') or {}).get('gov')} | ties {len((o.get('hogP') or {}).get('ties', [])) + len((o.get('hosP') or {}).get('ties', []))}" for c, o in sorted({**countries, **regions}.items())) + "\n")
 print("\n".join(LOG))
