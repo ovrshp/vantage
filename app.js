@@ -37,7 +37,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 
 /* ---------- state ---------- */
 const S = {
-  theatre: 'ua', asyMode: 'wb', basemap: 'sat', q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
+  theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('vantage.basemap') || 'dark'; } catch (_) { return 'dark'; } })(), q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
@@ -120,6 +120,31 @@ for (const b of BELT) byId.set(b.id, b);
 const GOLD = [255, 205, 96];
 
 /* ---------- map: Google basemap + deck.gl (WebGL) for every feature ---------- */
+// muted charcoal basemap: borders and place names only, so the data carries the colour
+const DARK_STYLE = [
+  {elementType: 'geometry', stylers: [{color: '#16151a'}]},
+  {elementType: 'labels.icon', stylers: [{visibility: 'off'}]},
+  {elementType: 'labels.text.fill', stylers: [{color: '#8e8996'}]},
+  {elementType: 'labels.text.stroke', stylers: [{color: '#0e0d11'}, {weight: 3}]},
+  {featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{color: '#35303b'}]},
+  {featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{color: '#6e6478'}, {weight: 1.1}]},
+  {featureType: 'administrative.province', elementType: 'geometry.stroke', stylers: [{color: '#2c2832'}, {weight: .6}]},
+  {featureType: 'administrative.country', elementType: 'labels.text.fill', stylers: [{color: '#c8c1cf'}]},
+  {featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{color: '#aaa3b2'}]},
+  {featureType: 'administrative.neighborhood', stylers: [{visibility: 'off'}]},
+  {featureType: 'landscape', elementType: 'geometry', stylers: [{color: '#18161c'}]},
+  {featureType: 'landscape.natural.terrain', elementType: 'geometry', stylers: [{color: '#1b1920'}]},
+  {featureType: 'poi', stylers: [{visibility: 'off'}]},
+  {featureType: 'road', elementType: 'geometry', stylers: [{color: '#24212a'}]},
+  {featureType: 'road', elementType: 'labels', stylers: [{visibility: 'off'}]},
+  {featureType: 'road.highway', elementType: 'geometry', stylers: [{color: '#30282a'}]},
+  {featureType: 'road.local', stylers: [{visibility: 'off'}]},
+  {featureType: 'transit', stylers: [{visibility: 'off'}]},
+  {featureType: 'water', elementType: 'geometry', stylers: [{color: '#0b0c11'}]},
+  {featureType: 'water', elementType: 'labels.text.fill', stylers: [{color: '#4a4d58'}]},
+];
+// soft radial glow, tinted per category (white sprite used as a mask)
+const GLOW = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><radialGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".18" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="64" cy="64" r="64" fill="url(#g)"/></svg>');
 const hex = (h, a = 255) => { const n = parseInt((h || '#888888').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, a]; };
 const M = {
   async init() {
@@ -185,9 +210,9 @@ const M = {
         getIcon: d => { const s = (D.meta.icons || {})[d.ic] || [64, 64]; return {id: 'i' + d.ic, url: iconUri(d.ic), width: s[0], height: s[1], anchorY: d.type === 'Site' ? s[1] : s[1] / 2}; },
         getSize: sizeOf, updateTriggers: {getSize: [b, sel]}}),
       // recent happenings (last 3 days) get a soft halo so new activity stands out
-      new deck.ScatterplotLayer({id: 'recent-halo', data: [...(this.data.reps || []), ...(this.data.geos || [])].filter(e => e.dn !== null && e.dn >= dayNum(todayISO) - 2),
-        getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: [10, 13, 16, 18, 20][b], getFillColor: d => hex(REP[d.cat].c, 70), stroked: true,
-        getLineColor: d => hex(REP[d.cat].c, 200), getLineWidth: 1.2, lineWidthUnits: 'pixels'}),
+      new deck.IconLayer({id: 'recent-halo', data: [...(this.data.reps || []), ...(this.data.geos || [])].filter(e => e.dn !== null && e.dn >= dayNum(todayISO) - 2),
+        getPosition: d => [d.lng, d.lat], sizeUnits: 'pixels', getIcon: () => ({id: 'glow', url: GLOW, width: 128, height: 128, mask: true}),
+        getSize: d => [44, 54, 64, 74, 84][b] * (d.dn >= dayNum(todayISO) - 1 ? 1 : .75), getColor: d => hex(REP[d.cat].c, d.dn >= dayNum(todayISO) - 1 ? 210 : 140), updateTriggers: {getSize: b}}),
       new deck.IconLayer({id: 'geos', data: this.data.geos || [], pickable: true, sizeUnits: 'pixels',
         getPosition: d => [d.lng, d.lat], getIcon: d => ({id: 'b' + d.cat + glyphOf(d) + d.side + (d.id === sel ? 1 : 0), url: badgeUri(d.cat, glyphOf(d), d.side, d.id === sel), width: 64, height: 64}),
         getSize: d => d.id === sel ? 30 : [11, 14, 17, 21, 24][b], updateTriggers: {getIcon: sel, getSize: [b, sel]}}),
@@ -236,7 +261,11 @@ const M = {
   restyle() { this.draw(); },
   render(f) { this.setPoints(f); },
   flyTo(x) { if (x.kind === 'brief') return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'sea') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
-  setBasemap(b) { this.map.setMapTypeId(b === 'sat' ? 'hybrid' : 'roadmap'); },
+  setBasemap(b) {
+    try { if (!this.map.mapTypes.get('vdark')) this.map.mapTypes.set('vdark', new google.maps.StyledMapType(DARK_STYLE, {name: 'Dark'})); } catch (_) {}
+    this.map.setMapTypeId(b === 'sat' ? 'hybrid' : b === 'map' ? 'roadmap' : 'vdark');
+    document.body.dataset.basemap = b;
+  },
 };
 
 /* ---------- 3D close-up (Google photorealistic 3D) ---------- */
@@ -282,6 +311,7 @@ function refresh(now) {
 function setStats(a) {
   const ids = ['sTotal', 'sStrike', 'sGround'];
   a.forEach(([v, l], i) => { const b = $('#' + ids[i]); b.textContent = typeof v === 'number' ? Math.round(v).toLocaleString() : v; b.nextElementSibling.textContent = l; });
+  if (typeof kpiSoon === 'function') kpiSoon();
 }
 function renderUK() {
   $('#feedTitle').textContent = 'Councils';
@@ -874,7 +904,7 @@ function naControls() {
   box.hidden = !(S.theatre === 'world' && S.pane === 'feed'); if (box.hidden) return;
   const mk = (NA.d && NA.d.markets) || [];
   const spark = a => { if (!a || a.length < 2) return ''; const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1; return `<svg viewBox="0 0 60 18" preserveAspectRatio="none"><polyline points="${a.map((v, i) => `${(i / (a.length - 1) * 60).toFixed(1)},${(17 - (v - lo) / r * 16).toFixed(1)}`).join(' ')}"/></svg>`; };
-  box.innerHTML = (mk.length ? `<div class="mkts">${mk.map(m => `<div class="mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}" title="${esc(m.src)} · ${esc(new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}"><span>${esc(m.n)}</span><b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b><em>${m.chg != null ? (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '%' : ''}</em>${spark(m.spark)}</div>`).join('')}</div>` : '')
+  box.innerHTML = (false ? `<div class="mkts">${mk.map(m => `<div class="mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}" title="${esc(m.src)} · ${esc(new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}"><span>${esc(m.n)}</span><b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b><em>${m.chg != null ? (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '%' : ''}</em>${spark(m.spark)}</div>`).join('')}</div>` : '')
     + `<div class="chips" id="naFilt">${[['all', 'All'], ['sea', 'Shipping'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM'], ['quake', 'Earthquakes']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 const quakeCol = m => m >= 6 ? [255, 59, 48] : m >= 5 ? [255, 120, 40] : m >= 4 ? [255, 186, 60] : [255, 226, 140];
@@ -1136,6 +1166,103 @@ function awayOpen(force) {
 }
 $('#awayBtn').onclick = () => { loadAllSources(); Promise.allSettled([seaP, newsP, naP]).then(() => awayOpen(true)); };
 $('#away').addEventListener('click', e => { if (e.target.id === 'away') awayClose(); });
+
+/* ---------- KPI strip: grouped key figures for each theatre ---------- */
+let kpiRaf = 0;
+function kpiSoon() { cancelAnimationFrame(kpiRaf); kpiRaf = requestAnimationFrame(renderKPI); }
+const spark = (vals, col) => {
+  if (!vals.length) return '';
+  const mx = Math.max(...vals, 1), w = 100 / vals.length;
+  return `<svg class="ksp" viewBox="0 0 100 22" preserveAspectRatio="none">${vals.map((v, i) => `<rect x="${(i * w + w * .18).toFixed(2)}" y="${(22 - Math.max(1.5, v / mx * 22)).toFixed(2)}" width="${(w * .64).toFixed(2)}" height="${Math.max(1.5, v / mx * 22).toFixed(2)}" rx="1" fill="${col}" opacity="${i === vals.length - 1 ? 1 : .45}"/>`).join('')}</svg>`;
+};
+const line = (vals, col) => {
+  if (!vals || vals.length < 2) return '';
+  const lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1;
+  return `<svg class="ksp" viewBox="0 0 100 22" preserveAspectRatio="none"><polyline points="${vals.map((v, i) => `${(i / (vals.length - 1) * 100).toFixed(1)},${(20 - (v - lo) / r * 18).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+};
+function delta(cur, prev, unit = '', label = 'vs day before') {
+  if (prev == null || cur == null) return '';
+  const d = cur - prev, cls = d > 0 ? 'up' : d < 0 ? 'down' : 'flat';
+  return `<span class="kd ${cls}">${d > 0 ? '▲' : d < 0 ? '▼' : '•'} ${Math.abs(d).toLocaleString(undefined, {maximumFractionDigits: 1})}${unit} <em>${label}</em></span>`;
+}
+const card = (o) => `<div class="kc${o.tone ? ' t-' + o.tone : ''}"${o.open ? ` data-open="${o.open}"` : ''}${o.title ? ` title="${esc(o.title)}"` : ''}><span class="kl">${o.dot ? `<i style="background:${o.dot}"></i>` : ''}${esc(o.l)}</span><b class="kv">${o.v}${o.u ? `<sup>${o.u}</sup>` : ''}</b>${o.d || (o.s ? `<span class="kd flat"><em>${esc(o.s)}</em></span>` : '')}${o.viz || ''}</div>`;
+const group = (h, cards) => cards.length ? `<div class="kg"><div class="kgh">${esc(h)}</div><div class="kgc">${cards.join('')}</div></div>` : '';
+
+function kpiUA() {
+  const T = dayNum(todayISO), days = {};
+  for (const e of events) if (e.dn != null && e.dn <= T) (days[e.dn] = days[e.dn] || []).push(e);
+  const cnt = (d, f) => (days[d] || []).filter(f).length;
+  const isS = e => e.cat === 'strike' && e.src !== 'uacm', isG = e => e.cat === 'ground' && e.src !== 'uacm', isGeo = e => e.src === 'uacm';
+  // the latest day the source map has filled in (geolocations often arrive before the day's reports)
+  const L = Math.max(...Object.keys(days).map(Number).filter(d => d > T - 30 && cnt(d, e => isS(e) || isG(e)) > 0), T - 1);
+  const lbl = L === T ? 'Today' : L === T - 1 ? 'Yesterday' : fmtDate(isoOf(L));
+  const daily = Array.from({length: 14}, (_, i) => (days[L - 13 + i] || []).length);
+  const w1 = daily.slice(7).reduce((a, b) => a + b, 0), w0 = daily.slice(0, 7).reduce((a, b) => a + b, 0);
+  const pct = w0 ? Math.round((w1 - w0) / w0 * 100) : null;
+  const fires = (LIVE.fires || []).filter(p => p[0] > 44 && p[0] < 53 && p[1] > 22 && p[1] < 41);
+  const recent = events.filter(e => e.dn != null && e.dn >= L - 2);
+  return group(`${lbl} · latest reports`, [
+      card({l: 'Strikes', dot: REP.strike.c, v: cnt(L, isS), d: delta(cnt(L, isS), cnt(L - 1, isS)), tone: cnt(L, isS) > cnt(L - 1, isS) ? 'hot' : ''}),
+      card({l: 'Ground actions', dot: REP.ground.c, v: cnt(L, isG), d: delta(cnt(L, isG), cnt(L - 1, isG)), tone: cnt(L, isG) > cnt(L - 1, isG) ? 'warm' : ''}),
+      card({l: 'Geolocations', dot: '#8fb3d9', v: cnt(L, isGeo), d: delta(cnt(L, isGeo), cnt(L - 1, isGeo))})])
+    + group('Two-week trend', [
+      card({l: 'Reports, last 7 days', v: w1, d: pct != null ? `<span class="kd ${pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat'}">${pct > 0 ? '▲' : pct < 0 ? '▼' : '•'} ${Math.abs(pct)}% <em>vs week before</em></span>` : '', viz: spark(daily, '#e8a35c'), wide: 1}),
+      card({l: 'Active in 72 h', v: recent.length, s: `${new Set(recent.map(e => Math.round(e.lat * 2) + ':' + Math.round(e.lng * 2))).size} separate areas`})])
+    + group('Forces & signals', [
+      card({l: 'Units on the map', v: units.length.toLocaleString(), s: 'brigades, battalions, HQs'}),
+      fires.length ? card({l: 'Heat detections, 48 h', dot: '#ff9a3c', v: fires.length.toLocaleString(), s: 'NASA satellites, front region', tone: fires.length > 150 ? 'warm' : ''}) : card({l: 'Heat detections, 48 h', v: '—', s: 'loading NASA data'})]);
+}
+function kpiWorld() {
+  const T = dayNum(todayISO), t30 = Date.now() - 30 * 864e5, t60 = Date.now() - 60 * 864e5;
+  const sea = SEA.items || [], att = sea.filter(a => a.k === 'attack' && a.at && new Date(a.at) > t30).length, attPrev = sea.filter(a => a.k === 'attack' && a.at && new Date(a.at) > t60 && new Date(a.at) <= t30).length;
+  const brief = (NA.brief || []).filter(b => b.dn === T || b.dn === T - 1).length;
+  const q5 = (NA.quakes || []).filter(e => e.m >= 5).length;
+  const mk = ((NA.d && NA.d.markets) || []).filter(m => ['^GSPC', '^GSPTSE', 'CL=F', 'GC=F', 'CAD=X'].includes(m.s)).map(m => card({l: m.n, v: m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2), tone: m.chg > 0 ? 'good' : m.chg < 0 ? 'hot' : '', title: `${m.src} · ${new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}`,
+    d: m.chg != null ? `<span class="kd ${m.chg > 0 ? 'good' : m.chg < 0 ? 'bad' : 'flat'}">${m.chg > 0 ? '▲' : m.chg < 0 ? '▼' : '•'} ${Math.abs(m.chg).toFixed(2)}% <em>day</em></span>` : '', viz: line(m.spark, m.chg >= 0 ? '#5fd38d' : '#ff7b6e')}));
+  let eu = [];
+  if (DEM.d) {
+    const ys = yearsOf('tfr'), y = defaultYear('tfr'), EU = DEM.codes.filter(c => c !== 'US' && c !== 'CA'), avg = weightedAvg('tfr', y, EU), prev = weightedAvg('tfr', y - 10, EU);
+    const yb = defaultYear('mb'), mb = weightedAvg('mb', yb, EU), mbp = weightedAvg('mb', yb - 3, EU);
+    eu = [card({l: `Fertility · ${y}`, v: avg ? avg.toFixed(2) : '–', d: delta(avg && +avg.toFixed(2), prev && +prev.toFixed(2), '', `vs ${y - 10}`), tone: 'hot', open: ''}),
+      mb ? card({l: `Immigrant background · ${yb}`, v: mb.toFixed(1), u: '%', d: delta(+mb.toFixed(1), mbp && +mbp.toFixed(1), ' pts', `vs ${yb - 3}`)}) : ''].filter(Boolean);
+  }
+  return group('Briefing', [card({l: 'Items, last 2 days', v: brief, s: 'White House, US orders, Canada PM'}), card({l: 'Ship attacks, 30 days', dot: '#ff483a', v: att, d: delta(att, attPrev, '', 'vs 30 days before'), tone: att > attPrev ? 'hot' : ''}), card({l: 'Quakes M5+, 7 days', dot: '#ffba3c', v: q5})])
+    + group('Markets', mk) + group('Europe', eu);
+}
+function kpiUK() {
+  if (!ASY.all) return group('Census 2021', [card({l: 'Loading', v: '…'})]);
+  const L = [...ASY.all].sort((a, b) => asyRate(a) - asyRate(b)), tot = ASY.all.reduce((s, f) => s + (f.pop || 0), 0);
+  const wb = tot ? ASY.all.reduce((s, f) => s + (f.pop || 0) * asyRate(f), 0) / tot : null;
+  const lo = L[0], hi = L[L.length - 1];
+  return group('England & Wales · Census 2021', [
+    card({l: 'White British share', v: wb != null ? wb.toFixed(1) : '–', u: '%', s: `${ASY.all.length} councils`}),
+    card({l: 'Councils under 50%', v: L.filter(f => asyRate(f) < 50).length, tone: 'warm', s: `${L.filter(f => asyRate(f) < 75).length} under 75%`})])
+    + group('Extremes', [
+      card({l: 'Lowest share', v: asyRate(lo).toFixed(1), u: '%', s: lo.n, open: lo.id}),
+      card({l: 'Highest share', v: asyRate(hi).toFixed(1), u: '%', s: hi.n, open: hi.id})]);
+}
+function kpiNews() {
+  const it = NEWS.items || [], now = Date.now(), at = n => new Date(n.at || n.seen).getTime();
+  const d1 = it.filter(n => now - at(n) < 864e5), d0 = it.filter(n => now - at(n) >= 864e5 && now - at(n) < 2 * 864e5);
+  const places = {}; for (const n of it.filter(n => now - at(n) < 3 * 864e5)) for (const p of n.places || []) places[p.name] = (places[p.name] || 0) + 1;
+  const top = Object.entries(places).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const daily = Array.from({length: 10}, (_, i) => it.filter(n => { const a = (now - at(n)) / 864e5; return a >= 9 - i && a < 10 - i; }).length);
+  const latest = it.length ? it.reduce((m, n) => at(n) > m ? at(n) : m, 0) : null;
+  return group('Last 24 hours', [card({l: 'Stories', v: d1.length, d: delta(d1.length, d0.length, '', 'vs day before'), viz: spark(daily, '#ff6b5e')}),
+      card({l: 'Places in the news', v: new Set(d1.flatMap(n => (n.places || []).map(p => p.name))).size, s: latest ? 'latest ' + ago(new Date(latest).toISOString()) : ''})])
+    + group('Most mentioned · 3 days', top.map(([n, c], i) => card({l: `#${i + 1}`, v: esc(n), s: `${c} ${c === 1 ? 'story' : 'stories'}`, tone: i === 0 ? 'warm' : ''})));
+}
+function renderKPI() {
+  const box = $('#kpi'); if (!box) return;
+  let html = '';
+  try { html = S.theatre === 'ua' ? kpiUA() : S.theatre === 'world' ? kpiWorld() : S.theatre === 'uk' ? kpiUK() : S.theatre === 'news' ? kpiNews() : ''; } catch (e) { console.warn('kpi', e); }
+  if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
+  box.hidden = !html;
+}
+document.getElementById('kpi').addEventListener('click', e => { const c = e.target.closest('[data-open]'); if (c && c.dataset.open) { const id = +c.dataset.open; if (byId.has(id)) select(id, true); } });
+setInterval(kpiSoon, 60000);
+// NASA heat detections feed the Ukraine strip even when the fire layer is off
+setTimeout(() => { if (!LIVE.fires) loadScript('data/fires.js?' + Math.floor(Date.now() / 6e5)).then(() => { if (!LIVE.fires) LIVE.fires = (window.GEO_FIRES || {}).pts || []; kpiSoon(); }).catch(() => {}); }, 2500);
 
 /* ---------- theatre switch ---------- */
 const THEATRE = {world: {sub: 'World briefing', cam: [40, -28, 2.7]}, eu: {sub: 'Europe · population & government', cam: [53, 15, 4.1]}, na: {sub: 'North America', cam: [47, -96, 3.7]}, ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
@@ -1487,8 +1614,13 @@ function toast(msg, ms = 3200) {
 /* ---------- controls ---------- */
 let qT;
 $('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); S.feedLimit = 120; refresh(); }, 120); });
-$('#bmSat').onclick = () => { S.basemap = 'sat'; $('#bmSat').classList.add('on'); $('#bmMap').classList.remove('on'); ready && M.setBasemap('sat'); };
-$('#bmMap').onclick = () => { S.basemap = 'map'; $('#bmMap').classList.add('on'); $('#bmSat').classList.remove('on'); ready && M.setBasemap('map'); };
+function pickBasemap(b) {
+  S.basemap = b; try { localStorage.setItem('vantage.basemap', b); } catch (_) {}
+  document.querySelectorAll('#bmRail button').forEach(x => x.classList.toggle('on', x.dataset.bm === b));
+  if (ready) M.setBasemap(b);
+}
+$('#bmRail').addEventListener('click', e => { const b = e.target.closest('button[data-bm]'); if (b) pickBasemap(b.dataset.bm); });
+pickBasemap(S.basemap);
 $('#panelBtn').onclick = () => document.body.classList.toggle('nopanel');
 addEventListener('keydown', e => {
   if (e.target.matches('input')) { if (e.key === 'Escape') e.target.blur(); return; }
@@ -1518,6 +1650,6 @@ if (S.theatre === 'news') loadNews();
 if (S.theatre === 'sea') loadSea();
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([seaP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([seaP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();

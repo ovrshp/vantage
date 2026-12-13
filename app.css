@@ -800,3 +800,76 @@ b,.stats b,.val,.dval,.mk b,.clk b,.clks b{font-variant-numeric:tabular-nums}
 .brand .name{letter-spacing:.02em;font-weight:600}
 .dock button.on{background:rgba(255,255,255,.14)}
 .status{font-size:12px}
+
+/* ===== v23: operations-centre layout (top bar · right rail · KPI strip) ===== */
+:root{--kh:118px;--amber:#e8a35c;--rose:#ff6b7a;--gl-bg:linear-gradient(160deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.035) 45%,rgba(255,255,255,.015) 100%),rgba(16,14,20,.62)}
+/* top bar: brand · theatres + search · status · actions */
+#topbar{gap:10px}
+.tbmid{display:flex;align-items:center;gap:10px;margin-left:6px}
+.tbmid .seg.theatre{margin:0;height:46px;width:auto;display:flex;padding:4px;border-radius:999px}
+.tbmid .seg.theatre button{height:38px;padding:0 15px;border-radius:999px;font-size:13px}
+.tbmid .search{margin:0;width:300px;height:46px;border-radius:999px;background:var(--gl-bg);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-edge),var(--gl-drop)}
+.tbmid .search input{height:46px;background:transparent;border:0;box-shadow:none;border-radius:999px;padding-left:40px}
+.tbmid .search svg{left:15px}
+#panel .seg.theatre,#panel .search{display:none}
+#panel .stats{display:none}
+#panel{top:80px;bottom:14px}
+#panel .ptabs{margin-top:8px}
+/* right rail */
+.rail{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:8px;transition:right .3s cubic-bezier(.2,.8,.2,1)}
+.rgrp{display:flex;flex-direction:column;gap:2px;padding:5px;border-radius:22px;background:var(--gl-bg)!important;backdrop-filter:var(--gl-blur)!important;-webkit-backdrop-filter:var(--gl-blur)!important;box-shadow:var(--gl-edge),var(--gl-drop)!important}
+.rail .dock{position:static;transform:none;height:auto;flex-direction:column;align-items:stretch}
+.rail .dock .dsep{width:22px;height:1px;margin:3px auto}
+.rgrp button{position:relative;width:42px;height:42px;padding:0!important;display:flex;align-items:center;justify-content:center;border-radius:15px!important;color:var(--ink3)}
+.rgrp button:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.rgrp button.on{color:#fff;background:rgba(255,255,255,.15)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}
+.rgrp button svg{width:19px;height:19px}
+.rail .dock .dl{display:none!important}
+.rail .dock .dc{position:absolute;bottom:3px;right:3px;font-size:9px;padding:1px 4px;border-radius:999px;background:rgba(10,10,14,.85);color:var(--ink2);line-height:1.2}
+.rail .dock button[data-st=load]::after,.rail .dock button[data-st=err]::after{top:5px;right:5px}
+body:has(#detail.open) .rail{right:calc(var(--dw) + 26px)}
+/* KPI strip */
+.kpi{position:fixed;left:calc(var(--pw) + 26px);right:76px;bottom:14px;height:var(--kh);z-index:4;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;transition:right .3s cubic-bezier(.2,.8,.2,1),left .3s}
+.kpi::-webkit-scrollbar{display:none}
+body.nopanel .kpi{left:14px}
+body:has(#detail.open) .kpi{right:calc(var(--dw) + 88px)}
+.kg{flex:none;display:flex;flex-direction:column;padding:8px 8px 8px;border-radius:20px;background:var(--gl-bg);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-edge),var(--gl-drop)}
+.kgh{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);padding:0 6px 6px;white-space:nowrap}
+.kgc{display:flex;gap:6px;flex:1}
+.kc{position:relative;display:flex;flex-direction:column;justify-content:flex-start;min-width:132px;max-width:190px;padding:9px 12px 8px;border-radius:14px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);overflow:hidden}
+.kc[data-open]:not([data-open=""]){cursor:pointer}
+.kc[data-open]:not([data-open=""]):hover{background:rgba(255,255,255,.08)}
+.kl{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl i{width:6px;height:6px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.kv{font-size:25px;font-weight:500;letter-spacing:-.03em;line-height:1.15;margin-top:3px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.kv sup{font-size:12px;font-weight:500;margin-left:2px;color:var(--ink2);vertical-align:super}
+.kd{font-size:11px;font-weight:600;white-space:nowrap;margin-top:1px}
+.kd em{font-style:normal;font-weight:400;color:var(--ink3)}
+.kd.up{color:#ff8a7a}.kd.down{color:#8fd0b0}.kd.flat{color:var(--ink3)}.kd.good{color:#5fd38d}.kd.bad{color:#ff7b6e}
+.ksp{position:absolute;left:12px;right:12px;bottom:6px;width:calc(100% - 24px);height:16px;opacity:.9}
+.kc:has(.ksp){padding-bottom:26px}
+.kc.t-hot{background:linear-gradient(180deg,rgba(255,92,92,.16),rgba(255,92,92,.04));box-shadow:inset 0 0 0 1px rgba(255,110,110,.22)}
+.kc.t-warm{background:linear-gradient(180deg,rgba(232,163,92,.16),rgba(232,163,92,.04));box-shadow:inset 0 0 0 1px rgba(232,163,92,.24)}
+.kc.t-good{background:linear-gradient(180deg,rgba(95,211,141,.13),rgba(95,211,141,.03));box-shadow:inset 0 0 0 1px rgba(95,211,141,.2)}
+/* everything that used to sit at the bottom moves above the strip */
+.legendcard{bottom:calc(var(--kh) + 26px)!important;left:calc(var(--pw) + 26px)}
+body.nopanel .legendcard{left:14px}
+#detail{bottom:14px}
+#toast{bottom:calc(var(--kh) + 30px)}
+/* command view: strip above the ticker, beside the side card */
+body.cmd .kpi{left:428px;bottom:72px}
+body.cmd .legendcard{bottom:calc(var(--kh) + 84px)!important;left:428px}
+body.cmd .rail{top:calc(50% - 30px)}
+/* map style buttons reflect the active basemap */
+body[data-basemap=dark] .legendcard,body[data-basemap=dark] .kg{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(20,18,24,.72)}
+@media (max-width:1250px){.tbmid .search{width:200px}}
+@media (max-width:1050px){.tbmid .search{display:none}}
+@media (max-width:900px){
+  .kpi{display:none}
+  .tbmid{display:none}
+  #panel .seg.theatre,#panel .search{display:flex}
+  .rail{top:auto;bottom:14px;right:50%;transform:translateX(50%);flex-direction:row}
+  .rail .rgrp,.rail .dock{flex-direction:row}
+  body:not(.nopanel) .rail{display:none}
+  .legendcard{bottom:14px!important}
+}

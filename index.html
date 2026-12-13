@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=1797142267">
+<link rel="stylesheet" href="app.css?v=1797203229">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -43,20 +43,22 @@
       <div class="sub"><span class="dotlive"></span>Live · Russia–Ukraine</div>
     </div>
   </div>
-  <div class="seg small" id="basemapSeg" aria-label="Basemap">
-    <button id="bmSat" class="on">Satellite</button>
-    <button id="bmMap">Map</button>
-  </div>
+
   <button class="pill3d" id="btn3d" hidden title="Photorealistic 3D view of this spot">
     <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>View in 3D</button>
-  <div class="dock" id="dock" role="toolbar" aria-label="Live overlays">
-    <button data-k="fires" title="Fires & heat: NASA satellite detections, last 48 hours"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-3.8 2.4-5 .2 1.6.9 2.6 2 3.1C11 8.6 11.3 5.6 12 3z"/></svg><span class="dl">Fires</span><b class="dc"></b></button>
-    <button data-k="air" title="Flights: live aircraft around the centre of the map"><svg viewBox="0 0 24 24"><path d="M12 2.5c.8 0 1.3.8 1.3 1.8v5.4l7.7 4.4v2l-7.7-2.3v4.4l2.2 1.7v1.6L12 20.6l-3.5.9v-1.6l2.2-1.7v-4.4L3 16.1v-2l7.7-4.4V4.3c0-1 .5-1.8 1.3-1.8z"/></svg><span class="dl">Flights</span><b class="dc"></b></button>
-    <button data-k="mil" title="Military aircraft broadcasting anywhere in the world"><svg viewBox="0 0 24 24"><path d="M12 2.5 13.6 9l7.4 5v2l-7.4-2 .6 5 2.3 1.6V22L12 21l-4.5 1v-1.4L9.8 19l.6-5-7.4 2v-2l7.4-5z"/></svg><span class="dl">Military</span><b class="dc"></b></button>
-    <button data-k="gps" title="GPS jamming: where aircraft report degraded GPS accuracy"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><path d="M4 4l16 16"/></svg><span class="dl">GPS jam</span><b class="dc"></b></button>
-    <button data-k="net" title="Internet outages: country connectivity drops in the last 24 hours (IODA)"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.6a9 9 0 0 1 12 0M9.4 16.1a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.5" r="1"/></svg><span class="dl">Outages</span><b class="dc"></b></button>
-    <i class="dsep"></i>
-    <button data-k="borders" title="Country borders drawn over the map"><svg viewBox="0 0 24 24"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg><span class="dl">Borders</span></button>
+
+  <div class="tbmid">
+  <div class="seg theatre" id="theatre" role="tablist" aria-label="Theatre">
+    <button data-t="ua" class="on"><span class="flag ua"></span>Ukraine</button>
+    <button data-t="world"><svg class="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>World</button>
+    <button data-t="uk"><span class="flag uk"></span>UK</button>
+    <button data-t="news"><svg class="globe" viewBox="0 0 24 24"><path d="M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-4 0M7.5 8h5M7.5 12h5M7.5 16h3"/></svg>News</button>
+  </div>
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="q" type="search" placeholder="Search reports, places, units" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
   </div>
   <div class="spacer"></div>
   <div class="status"><span class="live"></span><span id="syncText">Loading…</span></div>
@@ -73,17 +75,8 @@
 
 <!-- Left panel -->
 <aside id="panel">
-  <div class="seg theatre" id="theatre" role="tablist" aria-label="Theatre">
-    <button data-t="ua" class="on"><span class="flag ua"></span>Ukraine</button>
-    <button data-t="world"><svg class="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>World</button>
-    <button data-t="uk"><span class="flag uk"></span>UK</button>
-    <button data-t="news"><svg class="globe" viewBox="0 0 24 24"><path d="M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-4 0M7.5 8h5M7.5 12h5M7.5 16h3"/></svg>News</button>
-  </div>
-  <div class="search">
-    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-    <input id="q" type="search" placeholder="Search reports, places, units" autocomplete="off">
-    <kbd>/</kbd>
-  </div>
+
+  
 
   <div class="stats">
     <div><b id="sTotal">–</b><span>Reports</span></div>
@@ -141,6 +134,22 @@
   <div class="rampwrap"><div class="ramp"></div><div class="mark" id="asyMark" hidden><b></b><i></i></div></div><div class="ticks"><span>0</span><span>5</span><span>10</span><span>20</span><span>35</span><span>60+</span></div>
   <div class="la" id="asyAsAt"></div>
 </div>
+<nav id="rail" class="rail" aria-label="Map tools">
+  <div class="rgrp" id="bmRail" aria-label="Map style">
+    <button id="bmDark" data-bm="dark" title="Dark map"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <button id="bmSat" data-bm="sat" title="Satellite"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg></button>
+    <button id="bmMap" data-bm="map" title="Street map"><svg viewBox="0 0 24 24"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg></button>
+  </div>
+  <div class="dock rgrp" id="dock" role="toolbar" aria-label="Live overlays">
+    <button data-k="fires" title="Fires & heat: NASA satellite detections, last 48 hours"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-3.8 2.4-5 .2 1.6.9 2.6 2 3.1C11 8.6 11.3 5.6 12 3z"/></svg><span class="dl">Fires</span><b class="dc"></b></button>
+    <button data-k="air" title="Flights: live aircraft around the centre of the map"><svg viewBox="0 0 24 24"><path d="M12 2.5c.8 0 1.3.8 1.3 1.8v5.4l7.7 4.4v2l-7.7-2.3v4.4l2.2 1.7v1.6L12 20.6l-3.5.9v-1.6l2.2-1.7v-4.4L3 16.1v-2l7.7-4.4V4.3c0-1 .5-1.8 1.3-1.8z"/></svg><span class="dl">Flights</span><b class="dc"></b></button>
+    <button data-k="mil" title="Military aircraft broadcasting anywhere in the world"><svg viewBox="0 0 24 24"><path d="M12 2.5 13.6 9l7.4 5v2l-7.4-2 .6 5 2.3 1.6V22L12 21l-4.5 1v-1.4L9.8 19l.6-5-7.4 2v-2l7.4-5z"/></svg><span class="dl">Military</span><b class="dc"></b></button>
+    <button data-k="gps" title="GPS jamming: where aircraft report degraded GPS accuracy"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><path d="M4 4l16 16"/></svg><span class="dl">GPS jam</span><b class="dc"></b></button>
+    <button data-k="net" title="Internet outages: country connectivity drops in the last 24 hours (IODA)"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.6a9 9 0 0 1 12 0M9.4 16.1a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.5" r="1"/></svg><span class="dl">Outages</span><b class="dc"></b></button>
+    <i class="dsep"></i>
+    <button data-k="borders" title="Country borders drawn over the map"><svg viewBox="0 0 24 24"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg><span class="dl">Borders</span></button>
+  </div></nav>
+<section id="kpi" class="kpi" aria-label="Key figures"></section>
 <div id="demLegend" class="legendcard" hidden></div>
 <aside id="cmdSide" aria-label="Command view">
   <div id="cmdClocks"></div>
@@ -174,9 +183,9 @@
 </div>
 
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1797142267"></script>
-<script src="data/data.js?v=1797142267"></script>
-<script src="data/icons.js?v=1797142267"></script>
-<script src="app.js?v=1797142267"></script>
+<script src="config.js?v=1797203229"></script>
+<script src="data/data.js?v=1797203229"></script>
+<script src="data/icons.js?v=1797203229"></script>
+<script src="app.js?v=1797203229"></script>
 </body>
 </html>
