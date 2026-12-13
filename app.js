@@ -852,6 +852,7 @@ function renderNA() {
 function renderWorld() {
   if (S.pane === 'countries') { $('#feedTitle').textContent = 'Briefing'; renderEU(); naControls(); return; }
   $('#feedTitle').textContent = 'Briefing';
+  if (DEM.d && (S.year == null || !yearsOf(S.met).includes(S.year))) S.year = defaultYear(S.met);
   euControls(); naControls(); demLegend();
   if (!NA.d && !SEA.items) { $('#feed').innerHTML = '<div class="empty">Loading the world briefing…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
   if (ready) M.draw();
