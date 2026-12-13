@@ -728,7 +728,7 @@ function renderEU() {
   setStats(k === 'tfr' ? [[avg != null ? avg.toFixed(2) : '–', 'Europe average'], [`${rows.filter(r => r.c !== 'US' && r.c !== 'CA' && r.v.v < 2.1).length}/${rows.filter(r => r.c !== 'US' && r.c !== 'CA').length}`, 'Below 2.1'], [rows.length ? rows[rows.length - 1].v.v.toFixed(2) : '–', 'Lowest']]
     : [[avg != null ? m.fmt(avg) : '–', 'Europe average'], [rows.length ? m.fmt(rows[0].v.v) : '–', 'Highest'], [rows.length ? m.fmt(rows[rows.length - 1].v.v) : '–', 'Lowest']]);
   $('#feedCount').textContent = `${m.unit} · ${y}`;
-  const base = c => { const s = series(c, k), yrs = Object.keys(s).map(Number).filter(v => v <= y - 25); const b = yrs.length ? yrs.find(v => v >= y - 35) || yrs[yrs.length - 1] : null; return b ? {y: b, v: s[b]} : null; };
+  const base = c => { const s = series(c, k), all = Object.keys(s).map(Number).filter(v => v < y), yrs = all.filter(v => v <= y - 25); const b = yrs.length ? yrs.find(v => v >= y - 35) || yrs[yrs.length - 1] : all.length ? all[0] : null; return b ? {y: b, v: s[b]} : null; };
   $('#feed').innerHTML = rows.map((r, i) => {
     const x = DEM[r.c], b = base(r.c), col = ramp(m.stops, r.v.v), dv = b ? r.v.v - b.v : null;
     return `<button class="item ctry${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="wd rank"><b>${i + 1}</b></span><span><span class="t">${esc(x.n)}<span class="val" style="color:rgb(${col})">${m.fmt(r.v.v)}</span></span><span class="m">${r.v.y !== y ? `<span>${r.v.y} figure</span><span>·</span>` : ''}${dv != null ? `<span class="${dv > 0 ? 'up' : 'down'}">${dv > 0 ? '▲' : '▼'} ${Math.abs(dv).toFixed(m.d)} since ${b.y}</span>` : '<span>no earlier figure</span>'}<span>·</span><span>${SRCN[srcOf(r.c, k)] || ''}</span></span></span></button>`;
