@@ -24,6 +24,7 @@ if (!D) { bootError('Map data is missing. Make sure the data folder sits next to
 /* ---------- data ---------- */
 const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
 const dayNum = iso => Math.round(Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10)) / DAY);
+const isoOf = n => new Date(n * DAY).toISOString().slice(0, 10);
 const prepEv = e => ({...e, kind: 'event', dn: e.date ? dayNum(e.date) : null, hay: (e.n + ' ' + (e.d || '')).toLowerCase()});
 const events = [...D.events, ...(D.geos || [])].map(prepEv);
 const SRC = {main: {name: D.meta.title, url: D.meta.source}, uacm: {name: 'Ukraine Control Map (@UAControlMap)', url: 'https://www.google.com/maps/d/viewer?mid=1xPxgT8LtUjuspSOGHJc2VzA5O5jWMTE'}};
@@ -37,7 +38,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'wb', basemap: 'sat', q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, n_disclose: true, n_afpost: true, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
@@ -131,12 +132,13 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && info.layer.id === 'sea-dots') { showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'sea-dots') { showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
     this.zoom = 7;
+    this.map.addListener('idle', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
     this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (oz >= 8.5) !== (z >= 8.5) || (oz >= 4.5) !== (z >= 4.5)) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
@@ -210,6 +212,7 @@ const M = {
       layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: 11, getColor: d => d.k === act ? [10, 12, 16, 255] : [255, 255, 255, 255],
         fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', updateTriggers: {getColor: act}}));
     }
+    layers.push(...liveLayers(sel, b));
     if (S.layers.borders && this.borders) {
       const bl = [
         new deck.PathLayer({id: 'borders-shadow', data: this.borders, getPath: d => d, getColor: [6, 8, 11, 150], getWidth: 3.4, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
@@ -340,6 +343,90 @@ async function showForecast(lat, lng) {
     try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)).json(); place = [g.city || g.locality, g.countryName].filter(Boolean).join(', '); } catch (_) {}
     renderDetail({...base, w, place});
   } catch (e) { renderDetail({...base, err: true}); }
+}
+
+/* ---------- live overlays: fires (NASA FIRMS), aircraft (adsb.lol via relay), GPS interference, internet outages (IODA) ---------- */
+const RELAY = 'https://vantage-relay.peppethefroggo.workers.dev';
+const LIVE = {fires: null, near: new Map(), mil: new Map(), net: null, countries: null, timers: {}};
+const PLANE = (c) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24"><path d="M12 1.5c.8 0 1.3.8 1.3 1.8v6.1l8.2 4.6v2.2l-8.2-2.4v4.6l2.4 1.8V22L12 20.9 8.3 22v-1.8l2.4-1.8v-4.6l-8.2 2.4V14l8.2-4.6V3.3c0-1 .5-1.8 1.3-1.8z" fill="${c}" stroke="#06080b" stroke-width=".9" stroke-linejoin="round"/></svg>`);
+const ICON_CIV = PLANE('#e8f1ff'), ICON_MIL = PLANE('#ffb02e');
+const isMil = a => (a.dbFlags & 1) === 1;
+LIVE.pollNear = async function () {
+  if (!ready) return;
+  const c = M.map.getCenter(); const key = c.lat().toFixed(1) + c.lng().toFixed(1);
+  if (this._lastNear && this._lastNear.key === key && Date.now() - this._lastNear.t < 9000) return;
+  this._lastNear = {key, t: Date.now()};
+  try {
+    const j = await (await fetch(`${RELAY}/v2/lat/${c.lat().toFixed(3)}/lon/${c.lng().toFixed(3)}/dist/250`)).json();
+    this.near = new Map((j.ac || []).filter(a => a.lat != null).map(a => [a.hex, a])); M.draw();
+  } catch (e) { toast('Air traffic is unavailable right now.'); }
+};
+LIVE.pollMil = async function () {
+  try { const j = await (await fetch(`${RELAY}/v2/mil`)).json(); this.mil = new Map((j.ac || []).filter(a => a.lat != null).map(a => [a.hex, a])); M.draw(); }
+  catch (e) { toast('Military aircraft feed is unavailable right now.'); }
+};
+async function liveToggle(k) {
+  const on = S.layers[k], T = LIVE.timers;
+  if (k === 'fires' && on && !LIVE.fires) { try { await loadScript('data/fires.js?' + Math.floor(Date.now() / 6e5)); LIVE.fires = (window.GEO_FIRES || {}).pts || []; if (!LIVE.fires.length) toast('No fire detections collected yet. The first batch arrives within the hour.'); } catch (e) { LIVE.fires = []; toast('Fire data is not ready yet.'); } }
+  if (k === 'air' || k === 'gps') { clearInterval(T.near); if (S.layers.air || S.layers.gps) { LIVE.pollNear(); T.near = setInterval(() => LIVE.pollNear(), 12000); } else LIVE.near = new Map(); }
+  if (k === 'mil' || k === 'gps') { clearInterval(T.mil); if (S.layers.mil || S.layers.gps) { LIVE.pollMil(); T.mil = setInterval(() => LIVE.pollMil(), 30000); } else LIVE.mil = new Map(); }
+  if (k === 'net' && on && !LIVE.net) {
+    try {
+      if (!LIVE.countries) LIVE.countries = await (await fetch('data/countries.json')).json();
+      const now = Math.floor(Date.now() / 1000);
+      const j = await (await fetch(`https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?from=${now - 86400}&until=${now}&entityType=country&limit=500`)).json();
+      const by = new Map();
+      for (const e of j.data || []) {
+        const cc = (e.location || '').split('/')[1], pos = LIVE.countries[cc]; if (!pos) continue;
+        const o = by.get(cc) || {cc, name: e.location_name, lat: pos[0], lng: pos[1], score: 0, ev: []};
+        o.score = Math.max(o.score, e.score || 0); o.ev.push(e); by.set(cc, o);
+      }
+      LIVE.net = [...by.values()].sort((a, b) => b.score - a.score).slice(0, 30);
+      if (!LIVE.net.length) toast('No significant internet outages in the last 24 hours.');
+    } catch (e) { LIVE.net = []; toast('Internet outage data is unavailable right now.'); }
+  }
+  if (ready) M.draw();
+}
+function gpsCells() {
+  const cells = new Map();
+  for (const a of [...LIVE.near.values(), ...LIVE.mil.values()]) {
+    if (a.nac_p == null && a.nic == null) continue;
+    const k = Math.floor(a.lat) + ':' + Math.floor(a.lon), c = cells.get(k) || {lat: Math.floor(a.lat), lng: Math.floor(a.lon), n: 0, bad: 0};
+    c.n++; if ((a.nac_p != null && a.nac_p <= 7) || (a.nic != null && a.nic <= 6)) c.bad++; cells.set(k, c);
+  }
+  return [...cells.values()].filter(c => c.n >= 2).map(c => ({...c, pct: c.bad / c.n * 100}));
+}
+function liveLayers(sel, b) {
+  const L = S.layers, out = [];
+  if (L.gps) out.push(new deck.PolygonLayer({id: 'gps-cells', data: gpsCells(), pickable: true, getPolygon: c => [[c.lng, c.lat], [c.lng + 1, c.lat], [c.lng + 1, c.lat + 1], [c.lng, c.lat + 1]],
+    getFillColor: c => c.pct > 10 ? [255, 59, 48, 110] : c.pct > 2 ? [255, 196, 0, 95] : [52, 199, 89, 60], getLineColor: [255, 255, 255, 60], getLineWidth: .6, lineWidthUnits: 'pixels'}));
+  if (L.net && LIVE.net) out.push(new deck.ScatterplotLayer({id: 'net-dots', data: LIVE.net, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels',
+    getRadius: d => 8 + Math.min(22, Math.log10(1 + d.score) * 3.2), getFillColor: [175, 82, 222, 150], stroked: true, getLineColor: [230, 200, 255, 255], getLineWidth: 1.6, lineWidthUnits: 'pixels'}));
+  if (L.fires && LIVE.fires) {
+    const now = Date.now();
+    out.push(new deck.ScatterplotLayer({id: 'fires', data: LIVE.fires, pickable: true, getPosition: p => [p[1], p[0]], radiusUnits: 'pixels',
+      getRadius: p => Math.min(14, 2.5 + Math.sqrt(p[2]) * .7) * (b >= 3 ? 1.3 : 1),
+      getFillColor: p => (now - new Date(p[4])) < 12 * 3600e3 ? [255, 214, 10, 235] : [255, 120, 30, 190], stroked: true, getLineColor: [40, 10, 0, 200], getLineWidth: .8, lineWidthUnits: 'pixels'}));
+  }
+  const ac = [...(L.air ? LIVE.near.values() : []), ...(L.mil ? LIVE.mil.values() : [])];
+  if (ac.length) out.push(new deck.IconLayer({id: 'aircraft', data: ac, pickable: true, sizeUnits: 'pixels', getPosition: a => [a.lon, a.lat],
+    getIcon: a => isMil(a) ? {id: 'mil', url: ICON_MIL, width: 64, height: 64} : {id: 'civ', url: ICON_CIV, width: 64, height: 64},
+    getSize: a => (isMil(a) ? 24 : 18) * (a.hex === LIVE.sel ? 1.4 : 1), getAngle: a => -(a.track ?? a.true_heading ?? 0), updateTriggers: {getSize: LIVE.sel}}));
+  return out;
+}
+function liveTip(id, o) {
+  if (id === 'fires') return {n: 'Heat detected', kind: 'live', sub: `${new Date(o[4]).toUTCString().slice(5, 22)} UTC · ${o[2]} MW`};
+  if (id === 'aircraft') return {n: (o.flight || '').trim() || o.r || o.hex, kind: 'live', sub: `${o.t || 'Aircraft'}${isMil(o) ? ' · military' : ''} · ${o.alt_baro === 'ground' ? 'on ground' : (o.alt_baro || 0).toLocaleString() + ' ft'}`};
+  if (id === 'net-dots') return {n: o.name, kind: 'live', sub: `Internet outage · ${o.ev.length} signal${o.ev.length > 1 ? 's' : ''}`};
+  return {n: 'GPS interference', kind: 'live', sub: `${Math.round(o.pct)}% of ${o.n} aircraft degraded`};
+}
+function openLive(id, o) {
+  let x;
+  if (id === 'fires') x = {id: -800001, kind: 'fire', lat: o[0], lng: o[1], frp: o[2], conf: o[3], at: o[4], sat: o[5], dn_: o[6]};
+  if (id === 'aircraft') { LIVE.sel = o.hex; x = {id: -800002, kind: 'ac', lat: o.lat, lng: o.lon, a: o}; }
+  if (id === 'net-dots') x = {id: -800003, kind: 'net', lat: o.lat, lng: o.lng, o};
+  if (id === 'gps-cells') x = {id: -800004, kind: 'gps', lat: o.lat + .5, lng: o.lng + .5, o};
+  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) M.draw();
 }
 
 /* ---------- maritime: UKMTO security alerts ---------- */
@@ -542,7 +629,12 @@ function section(id, title, inner, def = true) {
   return `<details class="lsec" data-sec="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="lbody">${inner}</div></details>`;
 }
 function overlays() {
-  return section('live', 'Map', row('borders', 'Country borders', '<span class="pinsw"><i class="lsw" style="background:#fff;box-shadow:0 0 0 1.5px #06080b"></i></span>', '', 'Crisp borders drawn over the map so they stay visible under zones and markers') + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
+  return section('live2', 'Live intelligence', row('fires', 'Fires & heat (NASA)', '<span class="pinsw"><i class="sdot" style="background:#ffd60a;box-shadow:0 0 6px #ff7a1e"></i></span>', '', 'Satellite fire and heat detections from the last 48 hours (VIIRS). Bright yellow: last 12 hours')
+    + row('air', 'Air traffic in view', `<img class="pinsw" src="${ICON_CIV}" alt="">`, '', 'Live aircraft within ~450 km of the map centre (adsb.lol). Refreshes every 12 seconds')
+    + row('mil', 'Military aircraft (worldwide)', `<img class="pinsw" src="${ICON_MIL}" alt="">`, '', 'Every aircraft flagged military that is broadcasting, worldwide. Refreshes every 30 seconds')
+    + row('gps', 'GPS interference', '<span class="pinsw"><span class="zsw"><i style="background:#34c759"></i><i style="background:#ffc400"></i><i style="background:#ff3b30"></i></span></span>', '', 'Share of aircraft in each 1° square reporting degraded GPS accuracy, from the live aircraft feeds')
+    + row('net', 'Internet outages (24h)', '<span class="pinsw"><i class="sdot" style="background:#af52de"></i></span>', '', 'Country-level connectivity drops detected by IODA (Georgia Tech) in the last 24 hours'), true)
+  + section('live', 'Map', row('borders', 'Country borders', '<span class="pinsw"><i class="lsw" style="background:#fff;box-shadow:0 0 0 1.5px #06080b"></i></span>', '', 'Crisp borders drawn over the map so they stay visible under zones and markers') + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
 }
 function renderLayers() {
   if (S.theatre === 'sea') {
@@ -601,6 +693,7 @@ $('#layerList').addEventListener('click', e => {
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
+  if (['fires', 'air', 'mil', 'gps', 'net'].includes(k)) liveToggle(k);
   if (k.startsWith('n_')) { renderLayers(); }
   if (ready && (k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
@@ -670,6 +763,29 @@ function renderDetail(x) {
     body = '';
     x = {...x, _bars: `<div class="dsec">Ethnic groups</div><div class="bars">${x.parts.map(([l, v, p]) => `<div class="bar"><span>${l}</span><b>${p.toFixed(1)}% · ${Math.round(v).toLocaleString()}</b><i style="width:${p}%"></i></div>`).join('')}</div>
       <p class="ddesc">Census 2021 (21 March 2021), ONS table TS021 Ethnic group. Covers England and Wales; Scotland and Northern Ireland ran separate censuses with different categories.</p>`};
+  } else if (x.kind === 'fire') {
+    tag = 'Heat detected';
+    const d = new Date(x.at), hrs = Math.round((Date.now() - d) / 36e5);
+    hero = `<div class="dhero"><div class="dday">${d.getUTCDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'})}</div><div class="dwk">${d.toISOString().slice(11, 16)} UTC · ${hrs < 1 ? 'within the hour' : hrs + ' h ago'}</div></div></div>`;
+    title = `${x.frp} MW fire radiative power`;
+    body = `Satellite ${x.sat === 'N' ? 'Suomi NPP' : x.sat === '1' || x.sat === 'N20' ? 'NOAA-20' : x.sat === 'N21' ? 'NOAA-21' : x.sat} (VIIRS) detected unusual heat here during a ${x.dn_ === 'N' ? 'night' : 'day'} pass, ${x.conf === 'h' ? 'high' : 'nominal'} confidence. Big readings near refineries, depots or power plants often mean a strike; small ones are usually field or forest fires.`;
+  } else if (x.kind === 'ac') {
+    const a = x.a, mil = isMil(a);
+    tag = mil ? 'Military aircraft' : 'Aircraft';
+    hero = `<div class="dhero"><img src="${mil ? ICON_MIL : ICON_CIV}" width="48" height="48" alt="" style="transform:rotate(${a.track || 0}deg)"><div><div class="dmon">${esc((a.flight || '').trim() || a.r || a.hex)}</div><div class="dwk">${esc([a.t, a.r].filter(Boolean).join(' · '))}</div></div></div>`;
+    x = {...x, _bars: `<div class="wxgrid"><div><span>Altitude</span><b>${a.alt_baro === 'ground' ? 'Ground' : (a.alt_baro || 0).toLocaleString() + ' ft'}</b><small>${a.baro_rate ? (a.baro_rate > 0 ? '▲ ' : '▼ ') + Math.abs(a.baro_rate) + ' ft/min' : 'level'}</small></div>
+      <div><span>Speed</span><b>${Math.round(a.gs || 0)} kt</b><small>heading ${Math.round(a.track || 0)}°</small></div>
+      <div><span>Squawk</span><b>${esc(a.squawk || '—')}</b><small>${a.emergency && a.emergency !== 'none' ? 'EMERGENCY: ' + esc(a.emergency) : 'no emergency'}</small></div></div>
+      <a class="cta" href="https://globe.adsb.lol/?icao=${esc(a.hex)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Track on ADSB.lol</b><small>hex ${esc(a.hex)}</small></span>${ARROW}</a>`};
+  } else if (x.kind === 'net') {
+    const o = x.o; tag = 'Internet outage';
+    hero = `<div class="dhero"><div class="dday" style="font-size:34px">${o.ev.length}</div><div><div class="dmon">${esc(o.name)}</div><div class="dwk">outage signal${o.ev.length > 1 ? 's' : ''} in the last 24 hours</div></div></div>`;
+    x = {...x, _bars: `<div class="bars">${o.ev.slice(0, 8).map(e => `<div class="bar"><span>${esc({'ping-slash24': 'Active probing', bgp: 'Routing (BGP)', 'merit-nt': 'Telescope traffic', gtr: 'Google traffic'}[e.datasource] || e.datasource)}</span><b>${new Date(e.start * 1000).toUTCString().slice(5, 22)} · ${Math.round(e.duration / 3600)} h</b><i style="width:0"></i></div>`).join('')}</div>
+      <a class="cta" href="https://ioda.inetintel.cc.gatech.edu/country/${esc(o.cc)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Open the IODA dashboard</b><small>Georgia Tech Internet Outage Detection</small></span>${ARROW}</a>`};
+  } else if (x.kind === 'gps') {
+    const o = x.o; tag = 'GPS interference';
+    hero = `<div class="dhero"><div class="dday" style="font-size:38px">${Math.round(o.pct)}%</div><div><div class="dmon">of aircraft degraded</div><div class="dwk">${o.bad} of ${o.n} aircraft in this 1° square</div></div></div>`;
+    body = 'Aircraft broadcast how accurate their GPS position is. When many in one area report poor accuracy at once, it usually means jamming or spoofing. Based only on aircraft currently loaded on the map.';
   } else if (x.kind === 'sea') {
     tag = x.type;
     const d = x.at ? new Date(x.at) : null, ago_ = x.dn !== null ? dayNum(todayISO) - x.dn : null;
@@ -727,8 +843,9 @@ function renderDetail(x) {
     ${imgs.length ? `<div class="dimgs">${imgs.map(s => `<img src="${esc(s)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>` : ''}
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
+      ${['event', 'sea', 'fire', 'unit', 'infra', 'belt'].includes(x.kind) ? `<a class="chip sat" href="https://browser.dataspace.copernicus.eu/?zoom=14&lat=${x.lat}&lng=${x.lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&fromTime=${isoOf(dayNum(todayISO) - 30)}T00%3A00%3A00.000Z&toTime=${todayISO}T23%3A59%3A59.999Z&layerId=1_TRUE_COLOR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg>Latest satellite image</a>` : ''}
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
-      ${x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'sea' ? `<a class="chip" href="https://www.ukmto.org/maritime-security-alerts" target="_blank" rel="noopener">UKMTO alerts</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
+      ${x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'sea' ? `<a class="chip" href="https://www.ukmto.org/maritime-security-alerts" target="_blank" rel="noopener">UKMTO alerts</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
@@ -736,7 +853,7 @@ function renderDetail(x) {
   $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || x.kind === 'sea' ? 'visible' : 'hidden';
   if (x.kind === 'news') $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
 }
-function closeDetail() { markLegend(null); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
+function closeDetail() { LIVE.sel = null; markLegend(null); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
   if (S.theatre === 'sea') { const L = seaFiltered(), i = L.findIndex(a => a.id === S.selected), n = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i) + d))]; if (n) select(n.id, true); return; }
   const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
@@ -747,7 +864,7 @@ $('#dClose').onclick = closeDetail; $('#dPrev').onclick = () => step(-1); $('#dN
 /* ---------- tooltip / toast ---------- */
 function showTip(x, ev) {
   if (!x || !ev) return;
-  const sub = x.kind === 'sea' ? `${fmtDate(x.date)} · ${x.type}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${x.wb.toFixed(1)}% White British · ${Math.round(x.pop).toLocaleString()} residents` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
+  const sub = x.kind === 'live' ? x.sub : x.kind === 'sea' ? `${fmtDate(x.date)} · ${x.type}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${x.wb.toFixed(1)}% White British · ${Math.round(x.pop).toLocaleString()} residents` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
   const t = $('#tip');
   t.innerHTML = `${x.ic && x.kind !== 'event' ? `<img src="${iconUri(x.ic)}" alt="" style="height:28px;float:left;margin:0 9px 0 0">` : ''}${esc(x.n || ZONE_G[x.g]?.lbl || '')}<small>${esc(sub)}</small>`;
   t.style.left = Math.min(innerWidth - 300, ev.clientX + 14) + 'px';
@@ -795,6 +912,6 @@ if (S.theatre === 'news') loadNews();
 if (S.theatre === 'sea') loadSea();
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; setTheatre(S.theatre, S.theatre !== 'ua'); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();
