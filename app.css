@@ -874,3 +874,23 @@ body[data-basemap=dark] .legendcard,body[data-basemap=dark] .kg{background:linea
   .legendcard{bottom:14px!important}
 }
 @media (max-width:1500px){body:has(#detail.open) .kpi{display:none}}
+
+/* ===== v24: lighter overall ===== */
+:root{--bg:#1b1e25;--gl-bg:linear-gradient(160deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.06) 45%,rgba(255,255,255,.03) 100%),rgba(30,33,41,.58)}
+body[data-basemap=dark] .legendcard,body[data-basemap=dark] .kg{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),rgba(32,35,43,.66)}
+.kc{background:rgba(255,255,255,.06)}
+#gmap{background:#2b2f38}
+body[data-theatre=news] .ptabs [data-p=layers]{display:none}
+.dhero .dday{flex:none;min-width:max-content}
+@media (max-width:900px){
+  .tbmid{display:flex!important;position:fixed;top:74px;left:14px;right:14px;margin:0;z-index:5}
+  .tbmid .search{display:none}
+  .tbmid .seg.theatre{width:100%;display:grid;grid-template-columns:repeat(4,1fr);height:44px}
+  .tbmid .seg.theatre button{padding:0 6px;font-size:12.5px}
+  #panel{top:128px}
+  .rail{max-width:calc(100vw - 28px);overflow-x:auto;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  body:has(#detail.open) .rail,body:has(#detail.open) .legendcard{display:none!important}
+  body.nopanel .legendcard{bottom:80px!important}
+  .dhero .dday{font-size:30px!important}
+}

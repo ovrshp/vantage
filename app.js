@@ -122,26 +122,27 @@ const GOLD = [255, 205, 96];
 /* ---------- map: Google basemap + deck.gl (WebGL) for every feature ---------- */
 // muted charcoal basemap: borders and place names only, so the data carries the colour
 const DARK_STYLE = [
-  {elementType: 'geometry', stylers: [{color: '#16151a'}]},
+  {elementType: 'geometry', stylers: [{color: '#2b2f38'}]},
   {elementType: 'labels.icon', stylers: [{visibility: 'off'}]},
-  {elementType: 'labels.text.fill', stylers: [{color: '#8e8996'}]},
-  {elementType: 'labels.text.stroke', stylers: [{color: '#0e0d11'}, {weight: 3}]},
-  {featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{color: '#35303b'}]},
-  {featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{color: '#6e6478'}, {weight: 1.1}]},
-  {featureType: 'administrative.province', elementType: 'geometry.stroke', stylers: [{color: '#2c2832'}, {weight: .6}]},
-  {featureType: 'administrative.country', elementType: 'labels.text.fill', stylers: [{color: '#c8c1cf'}]},
-  {featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{color: '#aaa3b2'}]},
+  {elementType: 'labels.text.fill', stylers: [{color: '#a9b0bc'}]},
+  {elementType: 'labels.text.stroke', stylers: [{color: '#1d2027'}, {weight: 3}]},
+  {featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{color: '#4b515d'}]},
+  {featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{color: '#8d95a3'}, {weight: 1.1}]},
+  {featureType: 'administrative.province', elementType: 'geometry.stroke', stylers: [{color: '#434955'}, {weight: .6}]},
+  {featureType: 'administrative.country', elementType: 'labels.text.fill', stylers: [{color: '#dfe3ea'}]},
+  {featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{color: '#c3c9d3'}]},
   {featureType: 'administrative.neighborhood', stylers: [{visibility: 'off'}]},
-  {featureType: 'landscape', elementType: 'geometry', stylers: [{color: '#18161c'}]},
-  {featureType: 'landscape.natural.terrain', elementType: 'geometry', stylers: [{color: '#1b1920'}]},
+  {featureType: 'landscape', elementType: 'geometry', stylers: [{color: '#2e323c'}]},
+  {featureType: 'landscape.natural.terrain', elementType: 'geometry', stylers: [{color: '#323743'}]},
+  {featureType: 'landscape.natural.landcover', elementType: 'geometry', stylers: [{color: '#30353f'}]},
   {featureType: 'poi', stylers: [{visibility: 'off'}]},
-  {featureType: 'road', elementType: 'geometry', stylers: [{color: '#24212a'}]},
+  {featureType: 'road', elementType: 'geometry', stylers: [{color: '#3a3f4a'}]},
   {featureType: 'road', elementType: 'labels', stylers: [{visibility: 'off'}]},
-  {featureType: 'road.highway', elementType: 'geometry', stylers: [{color: '#30282a'}]},
+  {featureType: 'road.highway', elementType: 'geometry', stylers: [{color: '#4a4846'}]},
   {featureType: 'road.local', stylers: [{visibility: 'off'}]},
   {featureType: 'transit', stylers: [{visibility: 'off'}]},
-  {featureType: 'water', elementType: 'geometry', stylers: [{color: '#0b0c11'}]},
-  {featureType: 'water', elementType: 'labels.text.fill', stylers: [{color: '#4a4d58'}]},
+  {featureType: 'water', elementType: 'geometry', stylers: [{color: '#1d2836'}]},
+  {featureType: 'water', elementType: 'labels.text.fill', stylers: [{color: '#6f8094'}]},
 ];
 // soft radial glow, tinted per category (white sprite used as a mask)
 const GLOW = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><radialGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".18" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="64" cy="64" r="64" fill="url(#g)"/></svg>');
@@ -151,7 +152,7 @@ const M = {
     const {Map} = await google.maps.importLibrary('maps');
     const host = $('#map'); host.innerHTML = '<div id="gmap" style="width:100%;height:100%"></div>';
     this.map = new Map($('#gmap'), {
-      center: {lat: 48.5, lng: 36.6}, zoom: 7, mapTypeId: 'hybrid', backgroundColor: '#0b0f14',
+      center: {lat: 48.5, lng: 36.6}, zoom: 7, mapTypeId: 'hybrid', backgroundColor: '#2b2f38',
       disableDefaultUI: true, zoomControl: true, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
       zoomControlOptions: {position: google.maps.ControlPosition.RIGHT_BOTTOM},
       // one copy of the world, always filling the screen
@@ -916,7 +917,7 @@ function geoLayers(sel) {
     const fill = d => { if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), 205] : [40, 46, 56, 120]; }
       const v = valAt(d.code, k, y); return v ? [...ramp(m.stops, v.v), 215] : [40, 46, 56, 110]; };
     const isSel = d => DEM[d.code] && DEM[d.code].id === sel;
-    out.push(new deck.PolygonLayer({id: 'geo-veil', data: [{p: [[-180, -85], [180, -85], [180, 85], [-180, 85]]}], getPolygon: d => d.p, getFillColor: [6, 9, 14, 105], stroked: false, pickable: false}));
+    out.push(new deck.PolygonLayer({id: 'geo-veil', data: [{p: [[-180, -85], [180, -85], [180, 85], [-180, 85]]}], getPolygon: d => d.p, getFillColor: [6, 9, 14, S.basemap === 'sat' ? 95 : 35], stroked: false, pickable: false}));
     out.push(new deck.PolygonLayer({id: 'geo-fill', data: GEO.cp, pickable: true, getPolygon: d => d.rings, getFillColor: fill,
       getLineColor: [255, 255, 255, 95], getLineWidth: .7, lineWidthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, 40],
       transitions: {getFillColor: {duration: 450}}, updateTriggers: {getFillColor: [pol, k, y]}}));
@@ -1192,7 +1193,7 @@ function kpiUA() {
   const T = dayNum(todayISO), days = {};
   for (const e of events) if (e.dn != null && e.dn <= T) (days[e.dn] = days[e.dn] || []).push(e);
   const cnt = (d, f) => (days[d] || []).filter(f).length;
-  const isS = e => e.cat === 'strike' && e.src !== 'uacm', isG = e => e.cat === 'ground' && e.src !== 'uacm', isGeo = e => e.src === 'uacm';
+  const isS = e => e.cat === 'strike', isG = e => e.cat === 'ground', isGeo = e => e.src === 'uacm';
   // the latest day the source map has filled in (geolocations often arrive before the day's reports)
   const filled = Object.keys(days).map(Number).filter(d => d > T - 30 && cnt(d, e => isS(e) || isG(e)) > 0);
   const L = filled.length ? Math.max(...filled) : T - 1;
@@ -1283,7 +1284,7 @@ function setTheatre(t, fly = true) {
   if (t === 'eu' || t === 'world') loadDem();
   if (t === 'na' || t === 'world') loadNA();
   if (t === 'world') loadSea();
-  if (t !== 'world' && S.pane === 'countries') setPane('feed');
+  if ((t !== 'world' && S.pane === 'countries') || (t === 'news' && S.pane === 'layers')) setPane('feed');
   yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();
   if (ready) { if (fly) { const [la, ln, z] = THEATRE[t].cam; M.map.setCenter({lat: la, lng: ln}); M.map.setZoom(z); } M.renderStatic(); }
@@ -1415,7 +1416,7 @@ function toggleLayer(k) {
 
 /* ---------- panel tabs & date menu ---------- */
 function setPane(p) {
-  if (p === 'countries' && S.theatre !== 'world') p = 'feed';
+  if ((p === 'countries' && S.theatre !== 'world') || (p === 'layers' && S.theatre === 'news')) p = 'feed';
   S.pane = p; document.body.dataset.pane = p; try { localStorage.setItem('vantage.pane', p); } catch (_) {}
   document.querySelectorAll('.ptabs button').forEach(b => { b.classList.toggle('on', b.dataset.p === p); b.setAttribute('aria-selected', b.dataset.p === p); });
   $('#paneLayers').hidden = p !== 'layers'; $('#feed').hidden = p === 'layers'; $('#feedbar').hidden = p !== 'feed';
