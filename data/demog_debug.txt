@@ -1,4 +1,4 @@
-2026-12-13T05:03:05Z
+2026-12-13T05:31:35Z
 World Bank SP.DYN.TFRT.IN: 3118 values
 World Bank SM.POP.TOTL.ZS: 376 values
 World Bank SM.POP.NETM: 3168 values
@@ -11,4 +11,6 @@ Eurostat demo_find: 1885 values
 Eurostat demo_gind: 12798 values
 Eurostat migr_imm1ctz: 1961 values
 Eurostat migr_pop3ctb: 2560 values
+Eurostat lfsa_pgaccpm: 2211 values
+migration background: AT 2025, BE 2025, BA 2025, BG 2025, HR 2025, CY 2025, CZ 2025, DK 2025, EE 2025, FI 2025, FR 2025, DE 2025, GR 2025, HU 2025, IS 2025, IE 2025, IT 2025, LV 2025, LT 2025, LU 2025, MT 2025, ME 2025, NL 2025, MK 2025, NO 2025, PL 2025, PT 2025, RO 2025, RS 2025, SK 2025, SI 2025, ES 2025, SE 2025, CH 2025, TR 2025
 countries with fertility data: 48/49
