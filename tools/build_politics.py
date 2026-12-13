@@ -219,6 +219,7 @@ for ci, row in enumerate(chunks):
         c2 = re.sub(r"^\s*(?:colspan|rowspan|style|align)[^|\[{]*\|", "", c)
         power = "{{success" in c2
         acting = bool(re.search(r"\b(acting|caretaker|interim)\b", c2, re.I))
+        c2 = re.sub(r"\{\{(?:success|operational|failure|small|nowrap)\s*\|(?:\s*align\s*=\s*\w+\s*\|)?", "", c2)
         parts = re.split(r"\s+[–—]\s+", c2, maxsplit=1)
         if len(parts) < 2:
             continue
