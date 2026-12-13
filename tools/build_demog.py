@@ -74,10 +74,8 @@ def put(rows, key, pick, scale=1):
             data[c]["src"][key] = "es"
 
 # fertility (Eurostat replaces World Bank where it has the country: more recent and official national figures)
+# Eurostat figures replace the World Bank/UN ones year by year; earlier years keep the longer World Bank history
 rows = eurostat("demo_find", indic_de="TOTFERRT")
-for c in ALL:
-    if any(geo_back.get(d["geo"]) == c for d, v in rows if v is not None):
-        data[c]["s"]["tfr"] = {}
 put(rows, "tfr", lambda d: True)
 # population, natural change, net migration (absolute + per 1,000)
 rows = eurostat("demo_gind", indic_de=["JAN", "NATGROW", "CNMIGRAT", "NATGROWRT", "CNMIGRATRT"])

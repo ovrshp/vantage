@@ -132,8 +132,8 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'sea-dots') { showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) select(x.id); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'sea-dots') { showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
@@ -212,13 +212,14 @@ const M = {
       layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: 11, getColor: d => d.k === act ? [10, 12, 16, 255] : [255, 255, 255, 255],
         fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', updateTriggers: {getColor: act}}));
     }
+    layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
     if (S.layers.borders && this.borders) {
       const bl = [
         new deck.PathLayer({id: 'borders-shadow', data: this.borders, getPath: d => d, getColor: [6, 8, 11, 150], getWidth: 3.4, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
         new deck.PathLayer({id: 'borders', data: this.borders, getPath: d => d, getColor: [255, 255, 255, 215], getWidth: 1.3, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
       ];
-      const at = layers.findIndex(l => l && /^(zones|asylum)$/.test(l.id));
+      const at = layers.findIndex(l => l && /^(zones|asylum|geo-fill|reg-fill)$/.test(l.id));
       layers.splice(at >= 0 ? at + 1 : 0, 0, ...bl);
     }
     this.overlay.setProps({layers: layers.filter(Boolean)});
@@ -231,7 +232,7 @@ const M = {
   renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
   restyle() { this.draw(); },
   render(f) { this.setPoints(f); },
-  flyTo(x) { this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'sea') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
+  flyTo(x) { if (x.kind === 'brief') return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'sea') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   setBasemap(b) { this.map.setMapTypeId(b === 'sat' ? 'hybrid' : 'roadmap'); },
 };
 
@@ -267,6 +268,8 @@ function refresh(now) {
   if (S.theatre === 'uk') { renderUK(); return; }
   if (S.theatre === 'news') { renderNews(); return; }
   if (S.theatre === 'sea') { renderSea(); return; }
+  if (S.theatre === 'eu') { renderEU(); return; }
+  if (S.theatre === 'na') { renderNA(); return; }
   setStats([[f.ev.length, 'Reports'], [f.ev.filter(e => e.cat === 'strike').length, 'Strikes'], [f.ev.filter(e => e.cat === 'ground').length, 'Ground']]);
   $('#feedTitle').textContent = 'Reports';
   renderFeed();
@@ -610,8 +613,344 @@ function loadArchive() {
   return archiveP;
 }
 
+/* ---------- Europe & North America: demographics, who governs, briefings ---------- */
+const BUST = () => Math.floor(Date.now() / 3e5);
+const GEO = {};
+let geoP = null;
+function ringCentre(p) { let sx = 0, sy = 0; const r = p[0]; for (const [x, y] of r) { sx += x; sy += y; } return [sx / r.length, sy / r.length]; }
+function ringArea(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a / 2); }
+const CENTRE_FIX = {RU: [38.5, 56], NO: [9.5, 61.5], FR: [2.4, 46.6], US: [-98.5, 39.5], CA: [-101, 56.5], GB: [-1.8, 52.8], HR: [16.2, 45.3]};
+function loadGeo() {
+  if (!geoP) geoP = Promise.all([fetch('data/geo-countries.json').then(r => r.json()), fetch('data/geo-regions.json').then(r => r.json())]).then(([c, r]) => {
+    const flat = (src, kind) => Object.entries(src).flatMap(([code, o]) => o.p.map(rings => ({code, kind, rings})));
+    GEO.c = c; GEO.r = r; GEO.cp = flat(c, 'ctry'); GEO.rp = flat(r, 'region');
+    GEO.centre = {};
+    for (const [code, o] of [...Object.entries(c), ...Object.entries(r)]) {
+      const big = o.p.slice().sort((a, b) => ringArea(b[0]) - ringArea(a[0]))[0];
+      GEO.centre[code] = CENTRE_FIX[code] || (big ? ringCentre(big) : [0, 0]);
+    }
+  }).catch(e => { geoP = null; throw e; });
+  return geoP;
+}
+const NAMES = {GB: 'United Kingdom', RU: 'Russia', MD: 'Moldova', MK: 'North Macedonia', BA: 'Bosnia and Herzegovina', CZ: 'Czechia', VA: 'Vatican City', XK: 'Kosovo', US: 'United States', CA: 'Canada', TR: 'Türkiye'};
+const ctryName = c => NAMES[c] || (GEO.c && GEO.c[c] ? GEO.c[c].n : c);
+
+/* metric definitions: neutral wording, every figure carries its source */
+const SEQ = (a, cols) => a.map((v, i) => [v, cols[i]]);
+const MET = {
+  tfr: {lbl: 'Fertility rate', unit: 'children per woman', fmt: v => v.toFixed(2), d: 2, ref: 2.1, refLbl: 'replacement level 2.1',
+    stops: SEQ([0.9, 1.2, 1.4, 1.6, 1.85, 2.1, 2.5, 3.2], ['#6b1131', '#b3262e', '#e2582b', '#f39a3a', '#f6d27a', '#e8ecef', '#7fd4c1', '#1f9e8a']),
+    desc: 'Average number of children a woman would have at current birth rates. About 2.1 keeps a population the same size without migration.'},
+  fb: {lbl: 'Born abroad', unit: '% of residents', fmt: v => v.toFixed(1) + '%', d: 1, win: 5,
+    stops: SEQ([0, 3, 6, 10, 14, 18, 25, 35, 50], ['#14202b', '#1d3a52', '#245a78', '#2b7a98', '#3f9bb0', '#6cbcbf', '#a8d8c8', '#e0f0d8', '#ffffff']),
+    desc: 'Residents born in another country, whatever their citizenship today. Eurostat counts every year from 2013; elsewhere the UN estimates it every five years.'},
+  immr: {lbl: 'New arrivals', unit: 'immigrants per 1,000 residents a year', fmt: v => v.toFixed(1), d: 1,
+    stops: SEQ([0, 3, 6, 9, 12, 16, 22, 30], ['#1a1d2e', '#2c2f5a', '#463f8a', '#6b4ca8', '#9459b5', '#c06bb3', '#e58fb0', '#ffc3c7']),
+    desc: 'People who moved to the country in the year and intend to stay at least 12 months, including returning citizens, per 1,000 residents. Eurostat.'},
+  netmr: {lbl: 'Net migration', unit: 'per 1,000 residents a year', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1), d: 1,
+    stops: SEQ([-12, -6, -2, 0, 2, 6, 12, 20], ['#7a2e0e', '#c2541a', '#eea25a', '#e8ecef', '#9fd3e6', '#4aa3d0', '#1f66a8', '#123c75']),
+    desc: 'People arriving minus people leaving, per 1,000 residents. Eurostat (includes its statistical adjustment); UN estimates outside the EU.'},
+  natr: {lbl: 'Births minus deaths', unit: 'per 1,000 residents a year', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1), d: 1,
+    stops: SEQ([-10, -6, -3, 0, 2, 5, 10], ['#6b1131', '#b3262e', '#ec8a4b', '#e8ecef', '#8fd0b0', '#3a9e78', '#1b6b4a']),
+    desc: 'Natural change: births minus deaths per 1,000 residents. Below zero means more people die than are born.'},
+  old: {lbl: 'Aged 65+', unit: '% of population', fmt: v => v.toFixed(1) + '%', d: 1,
+    stops: SEQ([6, 10, 14, 17, 20, 23, 26], ['#0f2a2e', '#1b4d50', '#2c7470', '#5a9c86', '#9fc39a', '#dde5b0', '#fff6d2']),
+    desc: 'Share of the population aged 65 and over. UN Population Division via the World Bank.'},
+};
+const SRCN = {es: 'Eurostat', wb: 'World Bank / UN', un: 'UN estimate'};
+const DEM = {}, POL = {}, NA = {};
+let demP = null, naP = null;
+S.euMode = 'dem'; S.met = 'tfr'; S.year = null; S.naFilter = 'all';
+try { const e = JSON.parse(localStorage.getItem('vantage.eu') || '{}'); Object.assign(S, {euMode: e.mode || 'dem', met: MET[e.met] ? e.met : 'tfr'}); } catch (_) {}
+for (const k of ['na_gov', 'na_bwt', 'na_quake']) if (S.layers[k] === undefined) S.layers[k] = true;
+const saveEU = () => { try { localStorage.setItem('vantage.eu', JSON.stringify({mode: S.euMode, met: S.met})); } catch (_) {} };
+
+function loadDem() {
+  if (!demP) demP = Promise.all([loadScript('data/demog.js?' + BUST()), loadScript('data/politics.js?' + BUST()), loadGeo()]).then(() => {
+    DEM.d = window.GEO_DEMOG; POL.d = window.GEO_POL;
+    DEM.codes = DEM.d.countries.filter(c => GEO.c[c]);
+    let i = 0;
+    for (const c of [...DEM.codes]) {
+      const [lng, lat] = GEO.centre[c];
+      const x = {id: 900000 + (i++), kind: 'ctry', code: c, n: ctryName(c), lat, lng};
+      byId.set(x.id, x); DEM[c] = x;
+    }
+    refresh(); if (ready) M.draw();
+  }).catch(() => { demP = null; toast('Could not load the Europe data.'); });
+  return demP;
+}
+const series = (c, k) => ((DEM.d.data[c] || {}).s || {})[k] || {};
+const srcOf = (c, k) => ((DEM.d.data[c] || {}).src || {})[k];
+function yearsOf(k) { const ys = new Set(); for (const c of DEM.codes) for (const y of Object.keys(series(c, k))) ys.add(+y); return [...ys].sort((a, b) => a - b); }
+function valAt(c, k, y) {
+  const s = series(c, k); if (s[y] != null) return {v: s[y], y};
+  const win = MET[k] && MET[k].win || 2;
+  for (let d = 1; d <= win; d++) if (s[y - d] != null) return {v: s[y - d], y: y - d};
+  return null;
+}
+function defaultYear(k) {
+  const ys = yearsOf(k); if (!ys.length) return null;
+  for (let i = ys.length - 1; i >= 0; i--) { const n = DEM.codes.filter(c => valAt(c, k, ys[i])).length; if (n >= DEM.codes.length * .6) return ys[i]; }
+  return ys[ys.length - 1];
+}
+const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+function ramp(stops, v) {
+  if (v <= stops[0][0]) return hexRGB(stops[0][1]);
+  for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) {
+    const [a, ca] = stops[i - 1], [b, cb] = stops[i], t = (v - a) / (b - a), A = hexRGB(ca), B = hexRGB(cb);
+    return A.map((x, j) => Math.round(x + (B[j] - x) * t));
+  }
+  return hexRGB(stops[stops.length - 1][1]);
+}
+const popOf = (c, y) => { const v = valAt(c, 'es_pop', y) || valAt(c, 'pop', y); return v ? v.v : 0; };
+function weightedAvg(k, y, codes) {
+  let s = 0, w = 0, n = 0;
+  for (const c of codes) { const v = valAt(c, k, y); if (!v) continue; const p = popOf(c, y) || 1; s += v.v * p; w += p; n++; }
+  return n ? s / w : null;
+}
+
+/* who governs */
+const ALLY = {EPP: '#3d7fd9', PES: '#e0453a', Renew: '#f2c500', ECR: '#29a8de', PfE: '#4b2f8f', ESN: '#6e4a2b', Greens: '#3aa64a', Left: '#a3122e', EFA: '#8a6bb8'};
+const allyOf = o => o && o.euro && o.euro.find(a => ALLY[a]);
+function polColour(o) { const a = allyOf(o); return a ? ALLY[a] : (o && o.color) || '#7d8590'; }
+
+function renderEU() {
+  $('#feedTitle').textContent = S.euMode === 'pol' ? 'Who governs' : 'Countries';
+  euControls();
+  if (!DEM.d) { $('#feed').innerHTML = '<div class="empty">Loading Europe…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
+  if (ready) M.draw();
+  if (S.euMode === 'pol') return renderPol();
+  const k = S.met, m = MET[k], ys = yearsOf(k);
+  if (S.year == null || !ys.includes(S.year)) S.year = defaultYear(k);
+  const y = S.year, EU = DEM.codes.filter(c => c !== 'US' && c !== 'CA');
+  const q = S.q.toLowerCase(), rows = DEM.codes.map(c => ({c, v: valAt(c, k, y)})).filter(r => r.v && (!q || DEM[r.c].n.toLowerCase().includes(q))).sort((a, b) => b.v.v - a.v.v);
+  const avg = weightedAvg(k, y, EU);
+  setStats(k === 'tfr' ? [[avg != null ? avg.toFixed(2) : '–', 'Europe average'], [`${rows.filter(r => r.c !== 'US' && r.c !== 'CA' && r.v.v < 2.1).length}/${rows.filter(r => r.c !== 'US' && r.c !== 'CA').length}`, 'Below 2.1'], [rows.length ? rows[rows.length - 1].v.v.toFixed(2) : '–', 'Lowest']]
+    : [[avg != null ? m.fmt(avg) : '–', 'Europe average'], [rows.length ? m.fmt(rows[0].v.v) : '–', 'Highest'], [rows.length ? m.fmt(rows[rows.length - 1].v.v) : '–', 'Lowest']]);
+  $('#feedCount').textContent = `${m.unit} · ${y}`;
+  const base = c => { const s = series(c, k), yrs = Object.keys(s).map(Number).filter(v => v <= y - 25); const b = yrs.length ? yrs.find(v => v >= y - 35) || yrs[yrs.length - 1] : null; return b ? {y: b, v: s[b]} : null; };
+  $('#feed').innerHTML = rows.map((r, i) => {
+    const x = DEM[r.c], b = base(r.c), col = ramp(m.stops, r.v.v), dv = b ? r.v.v - b.v : null;
+    return `<button class="item ctry${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="wd rank"><b>${i + 1}</b></span><span><span class="t">${esc(x.n)}<span class="val" style="color:rgb(${col})">${m.fmt(r.v.v)}</span></span><span class="m">${r.v.y !== y ? `<span>${r.v.y} figure</span><span>·</span>` : ''}${dv != null ? `<span class="${dv > 0 ? 'up' : 'down'}">${dv > 0 ? '▲' : '▼'} ${Math.abs(dv).toFixed(m.d)} since ${b.y}</span>` : '<span>no earlier figure</span>'}<span>·</span><span>${SRCN[srcOf(r.c, k)] || ''}</span></span></span></button>`;
+  }).join('') + `<div class="lnote">${esc(m.desc)}</div>`;
+  demLegend();
+}
+function renderPol() {
+  const P = POL.d, q = S.q.toLowerCase(), C = DEM.codes.map(c => ({c, o: P.countries[c]})).filter(r => r.o && (!q || (DEM[r.c].n + ' ' + r.o.hog + ' ' + r.o.party).toLowerCase().includes(q)));
+  const groups = {};
+  for (const r of C) (groups[allyOf(r.o) || '_'] = groups[allyOf(r.o) || '_'] || []).push(r);
+  const order = Object.keys(groups).sort((a, b) => (a === '_') - (b === '_') || groups[b].length - groups[a].length);
+  const top = order.find(a => a !== '_');
+  setStats([[C.length, 'Countries'], [order.filter(a => a !== '_').length, 'EU-level alliances'], [top ? groups[top].length : '–', top ? top + '-led' : '']]);
+  $('#feedCount').textContent = 'Head of government, Wikidata';
+  $('#feed').innerHTML = order.map(a => `<div class="grp"><i style="background:${a === '_' ? '#7d8590' : ALLY[a]}"></i>${a === '_' ? 'No European party alliance' : esc(P.euro[a] || a)}<span>${groups[a].length}</span></div>`
+    + groups[a].sort((x, y) => DEM[x.c].n.localeCompare(DEM[y.c].n)).map(r => { const x = DEM[r.c], o = r.o; return `<button class="item ctry${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="sw" style="background:${polColour(o)}"></span><span><span class="t">${esc(x.n)}</span><span class="m"><span>${esc(o.hog || '—')}</span>${o.party ? `<span>·</span><span>${esc(o.party)}</span>` : ''}${o.since ? `<span>·</span><span>since ${esc(o.since.slice(0, 4))}</span>` : ''}</span></span></button>`; }).join('')).join('')
+    + '<div class="lnote">Coloured by the European political party the head of government\'s party belongs to. Countries outside these alliances use the party\'s own colour. Party internationals (IDU, Liberal International, Socialist International, Progressive Alliance) are listed in each country card.</div>';
+  demLegend();
+}
+function euControls() {
+  const box = $('#euCtl'); if (!box) return;
+  box.hidden = S.theatre !== 'eu';
+  if (S.theatre !== 'eu') return;
+  const ys = DEM.d ? yearsOf(S.met) : [];
+  const sig = [S.euMode, S.met, !!DEM.d, ys[0], ys[ys.length - 1]].join('|');
+  if (box.dataset.sig === sig) { const r = $('#yrR'), l = $('#yrL'), b = $('#yrPlay'); if (r && document.activeElement !== r) r.value = S.year; if (l) l.textContent = S.year || ''; if (b) b.textContent = S.playing ? '❚❚' : '▶'; return; }
+  box.dataset.sig = sig;
+  box.innerHTML = `<div class="seg mini" id="euMode"><button data-m="dem" class="${S.euMode === 'dem' ? 'on' : ''}">Demographics</button><button data-m="pol" class="${S.euMode === 'pol' ? 'on' : ''}">Who governs</button></div>`
+    + (S.euMode === 'dem' ? `<div class="mets">${Object.entries(MET).map(([k, m]) => `<button data-k="${k}" class="${k === S.met ? 'on' : ''}">${m.lbl}</button>`).join('')}</div>
+      ${ys.length ? `<div class="yr"><button id="yrPlay" title="Play through the years">${S.playing ? '❚❚' : '▶'}</button><input type="range" id="yrR" min="${ys[0]}" max="${ys[ys.length - 1]}" step="1" value="${S.year || ys[ys.length - 1]}"><b id="yrL">${S.year || ''}</b></div>` : ''}` : '');
+}
+document.addEventListener('click', e => {
+  const mb = e.target.closest('#euMode button'); if (mb) { S.euMode = mb.dataset.m; saveEU(); closeDetail(); refresh(); return; }
+  const kb = e.target.closest('#euCtl .mets button'); if (kb) { S.met = kb.dataset.k; S.year = null; saveEU(); refresh(); return; }
+  if (e.target.closest('#yrPlay')) { yrPlay(!S.playing); return; }
+  const nf = e.target.closest('#naFilt button'); if (nf) { S.naFilter = nf.dataset.f; refresh(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'yrR') { S.year = +e.target.value; $('#yrL').textContent = S.year; yrPlay(false, true); renderEUquick(); } });
+let yrT = null;
+function yrPlay(on, quiet) {
+  S.playing = on; clearInterval(yrT);
+  if (on) { const ys = yearsOf(S.met); if (S.year >= ys[ys.length - 1]) S.year = ys[0]; yrT = setInterval(() => { const i = ys.indexOf(S.year); if (i < 0 || i >= ys.length - 1) { yrPlay(false); return; } S.year = ys[i + 1]; renderEUquick(); }, 700); }
+  const b = $('#yrPlay'); if (b) b.textContent = on ? '❚❚' : '▶';
+  if (!quiet && !on) renderEUquick();
+}
+function renderEUquick() { renderEU(); }
+function demLegend() {
+  const L = $('#demLegend'); if (!L) return;
+  L.hidden = S.theatre !== 'eu' || !DEM.d;
+  if (L.hidden) return;
+  if (S.euMode === 'pol') {
+    const P = POL.d, cnt = {};
+    for (const c of DEM.codes) { const a = allyOf(P.countries[c]); if (a) cnt[a] = (cnt[a] || 0) + 1; }
+    L.innerHTML = `<div class="lt">Head of government's European party</div><div class="ally">${Object.keys(ALLY).filter(a => cnt[a]).map(a => `<span><i style="background:${ALLY[a]}"></i>${esc(P.euro[a] || a)} <b>${cnt[a]}</b></span>`).join('')}<span><i style="background:#7d8590"></i>Outside these alliances</span></div><div class="la">Wikidata · updated ${new Date(P.built).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'})}</div>`;
+    return;
+  }
+  const m = MET[S.met], st = m.stops, lo = st[0][0], hi = st[st.length - 1][0], pct = v => (v - lo) / (hi - lo) * 100;
+  L.innerHTML = `<div class="lt">${esc(m.lbl)} · ${esc(m.unit)} · ${S.year || ''}</div>
+    <div class="rampwrap${m.ref ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([v, c]) => `${c} ${pct(v).toFixed(1)}%`).join(',')})"></div>${m.ref ? `<div class="refm" style="left:${pct(m.ref)}%"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}</div>
+    <div class="ticks">${st.filter((_, i) => i % 2 === 0 || i === st.length - 1).map(([v]) => `<span style="left:${pct(v)}%">${m.fmt(v)}</span>`).join('')}</div>
+    <div class="la">Eurostat · World Bank / UN Population Division</div>`;
+}
+
+/* ---------- North America ---------- */
+function loadNA() {
+  if (!naP) naP = Promise.all([loadScript('data/na.js?' + BUST()), loadScript('data/politics.js?' + BUST()), loadGeo()]).then(() => { NA.d = window.GEO_NA; POL.d = window.GEO_POL; buildNA(); refresh(); if (ready) M.draw(); })
+    .catch(() => { naP = null; toast('Could not load North America.'); });
+  return naP;
+}
+let naTimer = null;
+function reloadNA() { naP = null; delete window.GEO_NA; loadNA(); }
+const normT = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 70);
+function buildNA() {
+  const d = NA.d; let i = 0;
+  const reg = (x, base) => { x.id = base + (i++); byId.set(x.id, x); return x; };
+  const seen = new Set(), brief = [];
+  const add = (it, src, lat, lng) => { const k = normT(it.t); if (seen.has(k)) return; seen.add(k); brief.push(reg({...it, sub_: it.kind, kind: 'brief', src_: src, n: it.t, lat, lng, dn: it.at ? dayNum(it.at.slice(0, 10)) : null}, 920000)); };
+  for (const it of d.us_wh || []) add(it, 'wh', 38.8977, -77.0365);
+  for (const it of d.us_docs || []) add(it, 'fr', 38.8977, -77.0365);
+  for (const it of d.ca_pm || []) add(it, 'pm', 45.4236, -75.7009);
+  NA.brief = brief.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  NA.border = (d.border || []).map(p => reg({...p, kind: 'bwt'}, 930000));
+  NA.quakes = (d.quakes || []).map(q => reg({...q, kind: 'quake', n: q.p}, 940000));
+  NA.regions = {};
+  for (const [code, o] of Object.entries(POL.d.regions || {})) {
+    if (!GEO.r[code]) continue;
+    const [lng, lat] = GEO.centre[code];
+    NA.regions[code] = reg({...o, kind: 'region', code, n: GEO.r[code].n, lat, lng}, 950000);
+  }
+  for (const code of Object.keys(GEO.r)) if (!NA.regions[code]) { const [lng, lat] = GEO.centre[code]; NA.regions[code] = reg({kind: 'region', code, n: GEO.r[code].n, lat, lng}, 950000); }
+  for (const c of ['US', 'CA']) { const o = POL.d.countries[c]; if (o) { const [lat, lng] = c === 'US' ? [38.8977, -77.0365] : [45.4236, -75.7009]; NA[c] = reg({...o, kind: 'fed', code: c, n: c === 'US' ? 'United States' : 'Canada', lat, lng}, 960000); } }
+  clearInterval(naTimer); naTimer = setInterval(() => { if (S.theatre === 'na' || document.body.classList.contains('cmd')) reloadNA(); }, 10 * 6e4);
+}
+const BRIEF_SRC = {wh: {lbl: 'White House', c: '#9fc2ff'}, fr: {lbl: 'Federal Register', c: '#c9b6ff'}, pm: {lbl: 'Prime Minister of Canada', c: '#ff9b9b'}};
+function naBrief() {
+  const r = dayRange(), q = S.q.toLowerCase();
+  return (NA.brief || []).filter(b => (S.naFilter === 'all' || b.src_ === S.naFilter) && (!r || b.dn == null || (b.dn >= r[0] && b.dn <= r[1])) && (!q || (b.t + ' ' + (b.d || '')).toLowerCase().includes(q)));
+}
+function renderNA() {
+  $('#feedTitle').textContent = 'Briefing';
+  naControls();
+  if (!NA.d) { $('#feed').innerHTML = '<div class="empty">Loading North America…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
+  if (ready) M.draw();
+  const L = naBrief(), worst = (NA.border || []).reduce((m, p) => p.car != null && p.car > (m ? m.car : -1) ? p : m, null);
+  setStats([[L.length, 'Briefing items'], [worst ? worst.car + ' min' : '–', 'Longest border wait'], [(NA.quakes || []).filter(q => q.m >= 4).length, 'Quakes M4+ (7 days)']]);
+  $('#feedCount').textContent = '';
+  const fed = ['US', 'CA'].map(c => NA[c]).filter(Boolean).map(x => `<button class="item fed${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="sw" style="background:${x.color || '#7d8590'}"></span><span><span class="t">${esc(x.n)} · ${esc(x.hog || '')}</span><span class="m"><span>${esc(x.party || '')}</span>${x.federal ? `<span>·</span><span>${esc(x.federal.lines[0].split(':')[0])}</span>` : ''}</span></span></button>`).join('');
+  $('#feed').innerHTML = fed + (L.length ? L.slice(0, S.feedLimit).map(b => { const s = BRIEF_SRC[b.src_]; return `<button class="item brief${b.id === S.selected ? ' sel' : ''}" data-id="${b.id}"><span class="wd"><b>${b.at ? new Date(b.at).getDate() : '–'}</b>${b.at ? new Date(b.at).toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(b.t)}</span><span class="m"><span style="color:${s.c}">${s.lbl}</span>${b.eo ? `<span>·</span><span>Executive Order ${esc(b.eo)}</span>` : b.sub_ ? `<span>·</span><span>${esc(b.sub_)}</span>` : ''}<span>·</span><span>${ago(b.at)}</span></span></span></button>`; }).join('')
+    : '<div class="empty">Nothing in this period.</div>');
+}
+function naControls() {
+  const box = $('#naCtl'); if (!box) return;
+  box.hidden = S.theatre !== 'na'; if (box.hidden) return;
+  const mk = (NA.d && NA.d.markets) || [];
+  const spark = a => { if (!a || a.length < 2) return ''; const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1; return `<svg viewBox="0 0 60 18" preserveAspectRatio="none"><polyline points="${a.map((v, i) => `${(i / (a.length - 1) * 60).toFixed(1)},${(17 - (v - lo) / r * 16).toFixed(1)}`).join(' ')}"/></svg>`; };
+  box.innerHTML = (mk.length ? `<div class="mkts">${mk.map(m => `<div class="mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}" title="${esc(m.src)} · ${esc(new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}"><span>${esc(m.n)}</span><b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b><em>${m.chg != null ? (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '%' : ''}</em>${spark(m.spark)}</div>`).join('')}</div>` : '')
+    + `<div class="chips" id="naFilt">${[['all', 'All'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+}
+const quakeCol = m => m >= 6 ? [255, 59, 48] : m >= 5 ? [255, 120, 40] : m >= 4 ? [255, 186, 60] : [255, 226, 140];
+const waitCol = w => w == null ? [140, 150, 160] : w >= 45 ? [255, 69, 58] : w >= 20 ? [255, 176, 46] : [52, 199, 89];
+function geoLayers(sel) {
+  const out = [];
+  if (S.theatre === 'eu' && GEO.cp && DEM.d) {
+    const pol = S.euMode === 'pol', k = S.met, m = MET[k], y = S.year;
+    const fill = d => { if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), DEM[d.code] && DEM[d.code].id === sel ? 235 : 175] : [60, 66, 74, 90]; }
+      const v = valAt(d.code, k, y); return v ? [...ramp(m.stops, v.v), DEM[d.code] && DEM[d.code].id === sel ? 240 : 190] : [60, 66, 74, 70]; };
+    out.push(new deck.PolygonLayer({id: 'geo-fill', data: GEO.cp, pickable: true, getPolygon: d => d.rings, getFillColor: fill,
+      getLineColor: d => DEM[d.code] && DEM[d.code].id === sel ? [255, 255, 255, 255] : [10, 12, 16, 200], getLineWidth: d => DEM[d.code] && DEM[d.code].id === sel ? 2.5 : .8, lineWidthUnits: 'pixels',
+      updateTriggers: {getFillColor: [pol, k, y, sel], getLineColor: sel, getLineWidth: sel}}));
+    if (M.zoom >= 3.5) out.push(new deck.TextLayer({id: 'geo-val', data: DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
+      getText: c => pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
+      fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [pol, k, y]}}));
+  }
+  if (S.theatre === 'na' && GEO.rp && NA.d) {
+    if (S.layers.na_gov) out.push(new deck.PolygonLayer({id: 'reg-fill', data: GEO.rp, pickable: true, getPolygon: d => d.rings,
+      getFillColor: d => { const x = NA.regions[d.code]; return x && x.color ? [...hexRGB(x.color), x.id === sel ? 200 : 115] : [90, 96, 104, 70]; },
+      getLineColor: d => NA.regions[d.code] && NA.regions[d.code].id === sel ? [255, 255, 255, 255] : [235, 240, 245, 140], getLineWidth: d => NA.regions[d.code] && NA.regions[d.code].id === sel ? 2.5 : .8, lineWidthUnits: 'pixels',
+      updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}}));
+    if (S.layers.na_quake) out.push(new deck.ScatterplotLayer({id: 'quakes', data: NA.quakes || [], pickable: true, getPosition: q => [q.lng, q.lat], radiusUnits: 'pixels',
+      getRadius: q => (q.id === sel ? 4 : 2) + Math.pow(Math.max(q.m, 2.5) - 2, 1.6) * 2.4, getFillColor: q => [...quakeCol(q.m), Date.now() - new Date(q.at) < 864e5 ? 220 : 120], stroked: true,
+      getLineColor: q => q.id === sel ? [255, 255, 255, 255] : [20, 10, 0, 180], getLineWidth: q => q.id === sel ? 2 : .8, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel, getLineColor: sel, getLineWidth: sel}}));
+    if (S.layers.na_bwt) out.push(new deck.ScatterplotLayer({id: 'bwt', data: NA.border || [], pickable: true, getPosition: p => [p.lng, p.lat], radiusUnits: 'pixels',
+      getRadius: p => p.id === sel ? 9 : 6, getFillColor: p => [...waitCol(p.car), 240], stroked: true, getLineColor: [255, 255, 255, 230], getLineWidth: 1.5, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel}}));
+  }
+  return out;
+}
+function geoPick(id, o) {
+  if (id === 'geo-fill') return DEM[o.code];
+  if (id === 'reg-fill') return NA.regions[o.code];
+  return o;   // quakes, border crossings are registered objects
+}
+function geoTip(id, o) {
+  const x = geoPick(id, o); if (!x) return null;
+  if (x.kind === 'ctry') {
+    if (S.euMode === 'pol') { const p = POL.d.countries[x.code] || {}; return {n: x.n, kind: 'live', sub: [p.hog, p.party].filter(Boolean).join(' · ') || 'No data'}; }
+    const v = valAt(x.code, S.met, S.year); return {n: x.n, kind: 'live', sub: v ? `${MET[S.met].lbl}: ${MET[S.met].fmt(v.v)} (${v.y})` : 'No figure for this year'};
+  }
+  if (x.kind === 'region') return {n: x.n, kind: 'live', sub: x.hog ? `${x.hog} · ${x.party || 'party not listed'}` : 'Not listed on Wikidata'};
+  if (x.kind === 'quake') return {n: `M${x.m.toFixed(1)} · ${x.p}`, kind: 'live', sub: ago(x.at) + ` · ${x.dep} km deep`};
+  if (x.kind === 'bwt') return {n: x.n, kind: 'live', sub: x.car != null ? `Cars ${x.car} min${x.truck != null ? ` · trucks ${x.truck} min` : ''}` : (x.carSt || 'No reading')};
+  return null;
+}
+/* tiny line chart for detail cards */
+function lineChart(sets, opt = {}) {
+  const W = 340, H = 96, P = 4, all = sets.flatMap(s => Object.entries(s.s).map(([y, v]) => [+y, v]));
+  if (!all.length) return '<div class="nochart">No figures published</div>';
+  let x0 = Math.min(...all.map(a => a[0])), x1 = Math.max(...all.map(a => a[0])), y0 = Math.min(...all.map(a => a[1]), opt.ref ?? Infinity, opt.zero ? 0 : Infinity), y1 = Math.max(...all.map(a => a[1]), opt.ref ?? -Infinity, opt.zero ? 0 : -Infinity);
+  if (x1 === x0) x1 = x0 + 1; const pad = (y1 - y0) * .1 || 1; y0 -= pad; y1 += pad;
+  const X = x => P + (x - x0) / (x1 - x0) * (W - 2 * P), Y = v => H - P - (v - y0) / (y1 - y0) * (H - 2 * P);
+  const line = s => Object.entries(s.s).map(([y, v]) => `${X(+y).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  return `<svg class="lc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${opt.ref != null ? `<line x1="0" x2="${W}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" class="ref"/>` : ''}${opt.zero && y0 < 0 && y1 > 0 ? `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/>` : ''}${sets.map(s => `<polyline points="${line(s)}" style="stroke:${s.c}"/>`).join('')}</svg><div class="lcx"><span>${x0}</span>${opt.ref != null ? `<span class="refl">${esc(opt.refLbl || '')}</span>` : ''}<span>${x1}</span></div>`;
+}
+function barChart(s, s2) {
+  const e = Object.entries(s); if (!e.length) return '<div class="nochart">No figures published</div>';
+  const mx = Math.max(...e.map(a => a[1])) || 1;
+  return `<div class="bc">${e.map(([y, v]) => `<div title="${y}: ${Math.round(v).toLocaleString()}${s2 && s2[y] != null ? ` · from outside the EU: ${Math.round(s2[y]).toLocaleString()}` : ''}"><i style="height:${v / mx * 100}%">${s2 && s2[y] != null ? `<u style="height:${s2[y] / v * 100}%"></u>` : ''}</i><small>${String(y).slice(2)}</small></div>`).join('')}</div>`;
+}
+const latestOf = s => { const k = Object.keys(s); return k.length ? {y: k[k.length - 1], v: s[k[k.length - 1]]} : null; };
+function chartCard(title, key, c, body, fmt) {
+  const l = latestOf(series(c, key)); const src = SRCN[srcOf(c, key)];
+  return `<div class="dsec">${esc(title)}${l ? `<span class="dval">${fmt ? fmt(l.v) : l.v} <small>${l.y}</small></span>` : ''}</div>${body}${src ? `<div class="srcl">${esc(src)}</div>` : ''}`;
+}
+function ctryDetail(x) {
+  const c = x.code, P = POL.d && POL.d.countries[c], tfr = series(c, 'tfr');
+  const hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div>${P ? `<div class="dwk">${esc(P.hog || '')}${P.party ? ' · ' + esc(P.party) : ''}${P.since ? ' · since ' + esc(fmtLong(P.since)) : ''}</div>` : ''}</div>`;
+  const pol = P ? `<div class="dsec">Who governs</div><div class="kv">
+      <div><span>Head of government</span><b>${esc(P.hog || '—')}</b></div>
+      <div><span>Party</span><b><i class="swi" style="background:${polColour(P)}"></i>${esc(P.party || 'Not listed')}</b></div>
+      ${P.hos ? `<div><span>Head of state</span><b>${esc(P.hos)}${P.hosParty ? ` <small>${esc(P.hosParty)}</small>` : ''}</b></div>` : ''}
+      ${P.euro && P.euro.length ? `<div><span>European party</span><b>${P.euro.map(a => esc(POL.d.euro[a] || a)).join(', ')}</b></div>` : ''}
+      ${P.intl && P.intl.length ? `<div><span>International alliance</span><b>${P.intl.map(a => esc(POL.d.intl[a] || a)).join(', ')}</b></div>` : ''}
+    </div>${P.federal ? `<p class="ddesc">${P.federal.lines.map(esc).join('<br>')}<br><small>As of ${esc(P.federal.as_of)}</small></p>` : ''}
+    ${P.orgs && P.orgs.length ? `<div class="dlinks">${P.orgs.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div>` : ''}` : '';
+  const imm = series(c, 'imm'), immNeu = series(c, 'imm_neu');
+  const charts = chartCard('Fertility rate', 'tfr', c, lineChart([{s: tfr, c: '#f6b14a'}], {ref: 2.1, refLbl: 'replacement 2.1'}), v => v.toFixed(2))
+    + chartCard('Born abroad (% of residents)', 'fb', c, lineChart([{s: series(c, 'fb'), c: '#6cbcbf'}].concat(Object.keys(series(c, 'fb_neu')).length ? [{s: series(c, 'fb_neu'), c: '#c58df0'}] : [])) + (Object.keys(series(c, 'fb_neu')).length ? '<div class="lk"><span><i style="background:#6cbcbf"></i>All born abroad</span><span><i style="background:#c58df0"></i>Born outside the EU</span></div>' : ''), v => v.toFixed(1) + '%')
+    + (Object.keys(imm).length ? chartCard('Immigrants per year', 'imm', c, barChart(imm, Object.keys(immNeu).length ? immNeu : null) + (Object.keys(immNeu).length ? '<div class="lk"><span><i style="background:#8b93a1"></i>All arrivals</span><span><i style="background:#c58df0"></i>Citizens of non-EU countries</span></div>' : ''), v => Math.round(v).toLocaleString()) : '')
+    + chartCard('Births minus deaths vs net migration (per 1,000)', 'natr', c, lineChart([{s: series(c, 'natr'), c: '#8fd0b0'}, {s: series(c, 'netmr'), c: '#4aa3d0'}], {zero: true}) + '<div class="lk"><span><i style="background:#8fd0b0"></i>Births minus deaths</span><span><i style="background:#4aa3d0"></i>Net migration</span></div>', v => (v > 0 ? '+' : '') + v.toFixed(1))
+    + (Object.keys(series(c, 'old')).length ? chartCard('Aged 65 and over (%)', 'old', c, lineChart([{s: series(c, 'old'), c: '#dde5b0'}]), v => v.toFixed(1) + '%') : '');
+  return {tag: 'Country', hero, bars: pol + charts + '<p class="ddesc">Official statistics only: Eurostat for EU and EFTA countries, the UN Population Division (via the World Bank) elsewhere. Hover a bar for exact numbers.</p>',
+    chips: `<a class="chip" href="https://ec.europa.eu/eurostat/databrowser/view/demo_find/default/table" target="_blank" rel="noopener">Eurostat</a><a class="chip" href="https://data.worldbank.org/indicator/SP.DYN.TFRT.IN?locations=${esc(c === 'XK' ? 'XK' : c)}" target="_blank" rel="noopener">World Bank</a>`};
+}
+const fmtLong = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+function geoDetail(x) {
+  if (x.kind === 'ctry') return ctryDetail(x);
+  if (x.kind === 'fed') return ctryDetail({...x, n: x.n, code: x.code});
+  if (x.kind === 'region') return {tag: x.code.startsWith('US') ? 'US state' : 'Province / territory',
+    hero: `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div></div>`,
+    bars: x.hog ? `<div class="kv"><div><span>${x.code.startsWith('US') ? 'Governor' : 'Premier'}</span><b>${esc(x.hog)}</b></div><div><span>Party</span><b><i class="swi" style="background:${x.color || '#7d8590'}"></i>${esc(x.party || 'Not listed')}</b></div>${x.since ? `<div><span>In office since</span><b>${esc(fmtLong(x.since))}</b></div>` : ''}${x.intl && x.intl.length ? `<div><span>International alliance</span><b>${x.intl.map(a => esc(POL.d.intl[a] || a)).join(', ')}</b></div>` : ''}</div>`
+      : '<p class="ddesc">Wikidata does not list a current head of government here yet.</p>', chips: ''};
+  if (x.kind === 'quake') return {tag: 'Earthquake', hero: `<div class="dhero"><div class="dday" style="font-size:38px">M${x.m.toFixed(1)}</div><div><div class="dmon">${esc(x.p)}</div><div class="dwk">${new Date(x.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})} · ${ago(x.at)} · ${x.dep} km deep</div></div></div>`,
+    bars: `${x.tsu ? '<p class="ddesc">USGS flags possible tsunami relevance; check official warning centres.</p>' : ''}<a class="cta" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>USGS event page</b><small>earthquake.usgs.gov</small></span>${ARROW}</a>`, chips: ''};
+  if (x.kind === 'bwt') return {tag: 'Border crossing', hero: `<div class="dhero"><div class="dday" style="font-size:36px;color:rgb(${waitCol(x.car).join(',')})">${x.car != null ? x.car + "'" : '–'}</div><div><div class="dmon">${esc(x.n)}</div><div class="dwk">Into the US · ${esc(x.upd || '')} · ${esc(x.hours || '')}</div></div></div>`,
+    bars: `<div class="wxgrid"><div><span>Cars</span><b>${x.car != null ? x.car + ' min' : '—'}</b><small>${esc(x.carSt || '')}</small></div><div><span>NEXUS</span><b>${x.nexus != null ? x.nexus + ' min' : '—'}</b><small>&nbsp;</small></div><div><span>Trucks</span><b>${x.truck != null ? x.truck + ' min' : '—'}</b><small>&nbsp;</small></div></div><p class="ddesc">US Customs and Border Protection wait times for traffic entering the US. Port status: ${esc(x.status || '—')}.</p>`,
+    chips: '<a class="chip" href="https://bwt.cbp.gov/" target="_blank" rel="noopener">CBP wait times</a><a class="chip" href="https://www.cbsa-asfc.gc.ca/bwt-taf/menu-eng.html" target="_blank" rel="noopener">CBSA (into Canada)</a>'};
+  if (x.kind === 'brief') { const s = BRIEF_SRC[x.src_]; return {tag: s.lbl, hero: x.at ? `<div class="dhero"><div class="dday">${new Date(x.at).getDate()}</div><div><div class="dmon">${new Date(x.at).toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${x.src_ === 'fr' ? 'Signed' : 'Published'} · ${ago(x.at)}</div></div></div>` : '',
+    title: x.t, body: x.d || '', bars: `<a class="cta" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Read the full text</b><small>${esc(domain(x.u))}</small></span>${ARROW}</a>`, chips: ''}; }
+  return null;
+}
+
 /* ---------- theatre switch ---------- */
-const THEATRE = {ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
+const THEATRE = {eu: {sub: 'Europe · population & government', cam: [53, 15, 4.1]}, na: {sub: 'North America', cam: [47, -96, 3.7]}, ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
 function setTheatre(t, fly = true) {
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
   try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
@@ -619,12 +958,15 @@ function setTheatre(t, fly = true) {
   document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.body.dataset.theatre = t;
   $('.brand .sub').lastChild.textContent = THEATRE[t].sub;
-  $('#q').placeholder = t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'sea' ? 'Search alerts, places, vessel types' : 'Search reports, places, units';
+  $('#q').placeholder = t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'sea' ? 'Search alerts, places, vessel types' : 'Search reports, places, units';
   $('#asyLegend').hidden = t !== 'uk';
   closeDetail();
   if (t === 'uk') loadAsylum();
   if (t === 'news') { S.newsPlace = null; loadNews(); }
   if (t === 'sea') loadSea();
+  if (t === 'eu') loadDem();
+  if (t === 'na') loadNA();
+  yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();
   if (ready) { if (fly) { const [la, ln, z] = THEATRE[t].cam; M.map.setCenter({lat: la, lng: ln}); M.map.setZoom(z); } M.renderStatic(); }
   refresh();
@@ -676,6 +1018,18 @@ function renderLayers() {
       + `<div class="lnote">Checked every 30 minutes and pinned to the place each story names. Dots are sized by the number of stories; click one to filter. These outlets move fast and have their own slant, so check the original reporting before you rely on a story.</div>`) + liveNote();
     return;
   }
+  if (S.theatre === 'eu') {
+    $('#layerList').innerHTML = section('eu', 'About this view', `<div class="lnote">Switch between <b>Demographics</b> and <b>Who governs</b> above the list. Demographics colours each country by the measure you pick; drag the year slider or press play to watch it change since 1960.</div><div class="lnote">Figures are official statistics: Eurostat for EU and EFTA countries, the UN Population Division (published through the World Bank) for the rest. Who governs comes from Wikidata, cross-checked against current office-holders, refreshed every 6 hours.</div>`);
+    return;
+  }
+  if (S.theatre === 'na') {
+    $('#layerList').innerHTML = section('na', 'Layers',
+      row('na_gov', 'Governors & premiers', '<span class="pinsw"><span class="zsw"><i style="background:#e9151e"></i><i style="background:#003cba"></i><i style="background:#f58220"></i></span></span>', Object.keys(NA.regions || {}).length || '', 'Each state and province coloured by the governing party\'s official colour')
+      + row('na_bwt', 'Border wait times', '<span class="pinsw"><i class="sdot" style="background:#34c759"></i></span>', (NA.border || []).length || '', 'US Customs and Border Protection, entering the US. Green under 20 min, amber 20–45, red over 45')
+      + row('na_quake', 'Earthquakes (7 days)', '<span class="pinsw"><i class="sdot" style="background:#ffba3c"></i></span>', (NA.quakes || []).length || '', 'USGS, magnitude 2.5 and up. Sized by magnitude; bright if in the last 24 hours')
+      + `<div class="lnote">The briefing merges White House presidential actions, documents signed by the President (Federal Register) and statements from the Prime Minister of Canada. Refreshed every 15 minutes.</div>`);
+    return;
+  }
   if (S.theatre === 'uk') {
     $('#layerList').innerHTML = section('uk', 'Layers',
       row('asylum', 'Ethnicity by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', (ASY.all || []).length || '', 'Census 2021, ONS table TS021')
@@ -724,6 +1078,7 @@ function toggleLayer(k) {
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
   if (['fires', 'air', 'mil', 'gps', 'net', 'borders'].includes(k)) liveToggle(k);
   if (k.startsWith('n_')) { renderLayers(); }
+  if (k.startsWith('na_')) { renderLayers(); }
   if (ready && (k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   refresh();
 }
@@ -733,6 +1088,7 @@ function setPane(p) {
   S.pane = p; try { localStorage.setItem('vantage.pane', p); } catch (_) {}
   document.querySelectorAll('.ptabs button').forEach(b => { b.classList.toggle('on', b.dataset.p === p); b.setAttribute('aria-selected', b.dataset.p === p); });
   $('#paneLayers').hidden = p !== 'layers'; $('#feed').hidden = $('#feedbar').hidden = p !== 'feed';
+  document.querySelectorAll('.tctl').forEach(e => e.classList.toggle('paneoff', p !== 'feed'));
 }
 $('.ptabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPane(b.dataset.p); });
 const WHEN_LBL = {today: 'Today', yesterday: 'Yesterday', week: 'This week', month: 'This month', year: 'This year', custom: 'Custom'};
@@ -863,6 +1219,9 @@ function renderDetail(x) {
     x = {...x, l: [], img: [], _bars: `${nimg ? `<img class="newsimg" src="${esc(nimg)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <a class="cta" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="pi ${/(^|\.)x\.com|twitter\.com/.test(x.url) ? 'x' : 'link'}">${/(^|\.)x\.com|twitter\.com/.test(x.url) ? BRAND.x : BRAND.link}</span><span class="ct"><b>Read the full story</b><small>${esc(x.url.replace(/^https?:\/\//, ''))}</small></span>${ARROW}</a>
       ${x.places.length ? `<div class="dsec">Places mentioned</div><div class="dlinks">${x.places.map(p => `<button class="chip" data-place="${esc(p.k || p.iso)}">${esc(p.name)}</button>`).join('')}</div>` : ''}`};
+  } else if (['ctry', 'fed', 'region', 'quake', 'bwt', 'brief'].includes(x.kind)) {
+    const g = geoDetail(x); tag = g.tag; hero = g.hero; title = g.title || ''; body = g.body || '';
+    x = {...x, l: [], img: [], _bars: g.bars + (x.verified ? `<p class="ddesc"><small>Corrected by hand while Wikidata catches up · <a href="${esc(x.verified)}" target="_blank" rel="noopener">source</a></small></p>` : ''), _chips: g.chips};
   } else if (x.kind === 'belt') {
     tag = 'Fortress belt';
     hero = `<div class="dhero"><span class="beltbig"></span><div><div class="dmon">${esc(x.n)}</div><div class="dwk">Fortress belt city · key objective</div></div></div>`;
@@ -888,7 +1247,7 @@ function renderDetail(x) {
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
       ${['event', 'sea', 'fire', 'unit', 'infra', 'belt'].includes(x.kind) ? `<a class="chip sat" href="https://browser.dataspace.copernicus.eu/?zoom=14&lat=${x.lat}&lng=${x.lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&fromTime=${isoOf(dayNum(todayISO) - 30)}T00%3A00%3A00.000Z&toTime=${todayISO}T23%3A59%3A59.999Z&layerId=1_TRUE_COLOR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg>Latest satellite image</a>` : ''}
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
-      ${x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'sea' ? `<a class="chip" href="https://www.ukmto.org/maritime-security-alerts" target="_blank" rel="noopener">UKMTO alerts</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
+      ${x._chips != null ? x._chips : x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'sea' ? `<a class="chip" href="https://www.ukmto.org/maritime-security-alerts" target="_blank" rel="noopener">UKMTO alerts</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});

@@ -104,7 +104,9 @@ for sym, name, stq in MK:
         r = j["chart"]["result"][0]; m = r["meta"]
         closes = [round(c, 4) for c in r["indicators"]["quote"][0]["close"] if c is not None]
         price, prevc = m["regularMarketPrice"], m.get("chartPreviousClose")
-        if len(closes) >= 2: prevc = closes[-2] if abs(closes[-1] - price) < 1e-6 else closes[-1]
+        # previous close = the last daily close that differs from today's price (handles weekends and repeated rows)
+        prior = [c for c in closes if abs(c - price) > 1e-9]
+        if prior: prevc = prior[-1]
         mk.append({"s": sym, "n": name, "v": round(price, 4), "chg": round(100 * (price - prevc) / prevc, 2) if prevc else None,
                    "at": iso(datetime.datetime.fromtimestamp(m["regularMarketTime"], datetime.timezone.utc)), "spark": closes[-22:], "src": "Yahoo Finance"})
         continue
