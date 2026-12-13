@@ -36,10 +36,22 @@ def leaders(code_prop, codes):
         OPTIONAL {{ ?party p:P463 ?ms . ?ms ps:P463 ?grp . FILTER NOT EXISTS {{ ?ms pq:P582 ?me }} }} }}
       OPTIONAL {{ ?place p:P35 ?hs . ?hs ps:P35 ?hos . FILTER NOT EXISTS {{ ?hs pq:P582 ?he }}
         OPTIONAL {{ ?hos p:P102 ?hps . ?hps ps:P102 ?hosParty . FILTER NOT EXISTS {{ ?hps pq:P582 ?hpe }} }} }}
-      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
+      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }}
     }}""")
     LOG.append(f"{code_prop}: {len(rows)} rows")
-    return rows
+    # second signal: whoever currently holds the office (e.g. "Governor of Indiana"), which is often updated sooner
+    rows2 = sparql(f"""SELECT ?code ?placeLabel ?hog ?hogLabel ?start ?party ?partyLabel ?color ?grp ?grpLabel WHERE {{
+      VALUES ?code {{ {vals} }}
+      ?place wdt:{code_prop} ?code . ?place wdt:P1313 ?office .
+      ?hog p:P39 ?st . ?st ps:P39 ?office . ?st pq:P580 ?start . FILTER NOT EXISTS {{ ?st pq:P582 ?e }}
+      FILTER(?start > "1990-01-01"^^xsd:dateTime)
+      OPTIONAL {{ ?hog p:P102 ?ps . ?ps ps:P102 ?party . FILTER NOT EXISTS {{ ?ps pq:P582 ?pe }}
+        OPTIONAL {{ ?party wdt:P465 ?color }}
+        OPTIONAL {{ ?party p:P463 ?ms . ?ms ps:P463 ?grp . FILTER NOT EXISTS {{ ?ms pq:P582 ?me }} }} }}
+      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }}
+    }}""")
+    LOG.append(f"{code_prop} office holders: {len(rows2)} rows")
+    return rows + rows2
 
 EURO_PARTIES = {
     "European People's Party": "EPP", "Party of European Socialists": "PES",
@@ -93,7 +105,7 @@ def orgs(codes):
       VALUES ?code {{ {vals} }} ?c wdt:P297 ?code .
       OPTIONAL {{ ?c p:P463 ?ms . ?ms ps:P463 ?org . FILTER NOT EXISTS {{ ?ms pq:P582 ?e }} }}
       OPTIONAL {{ ?c wdt:P38 ?cur . }}
-      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }} }}""")
+      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }} }}""")
     LOG.append(f"memberships: {len(rows)} rows")
     m = {}
     for b in rows:
@@ -109,6 +121,26 @@ for c in countries: countries[c]["orgs"] = mem.get(c, [])
 US_STATES = "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split()
 CA_PROV = "AB BC MB NB NL NS NT NU ON PE QC SK YT".split()
 regions = build(leaders("P300", [f"US-{s}" for s in US_STATES] + [f"CA-{p}" for p in CA_PROV]))
+
+# Verified corrections for places where Wikidata lags behind. Each applies only while Wikidata still shows an
+# older start date, so it switches itself off once Wikidata catches up.
+CORRECTIONS = {
+    "CA-BC": {"hog": "Lorne Doerkson", "party": "Conservative Party of British Columbia", "color": "#1b3f8b", "since": "2026-11-20",
+              "src": "https://www.ctvnews.ca/vancouver/article/bc-conservatives-including-premier-designate-doerkson-take-office-oath"},
+    "CA-YT": {"hog": "Currie Dixon", "party": "Yukon Party", "color": "#0b4f9c", "since": "2025-11-22", "src": "https://yukon.ca/en/news/currie-dixon-sworn-yukons-12th-premier"},
+    "CA-NU": {"hog": "John Main", "party": "Consensus government (no parties)", "color": "#8a8f98", "since": "2025-11-18", "src": "https://www.premier.gov.nu.ca/en/about/about-the-premier"},
+    "CA-NT": {"party": "Consensus government (no parties)", "color": "#8a8f98"},
+}
+for c, fix in CORRECTIONS.items():
+    o = regions.get(c) or countries.get(c)
+    if o is None: continue
+    if "since" not in fix:
+        if not o.get("party"): o.update(fix)
+        continue
+    if (o.get("since") or "") < fix["since"] or o.get("hog") == fix["hog"]:
+        keep_hog = o.get("hog") == fix["hog"]
+        if not keep_hog or not o.get("party"): o.update({k: v for k, v in fix.items() if k != "src"}, verified=fix["src"], euro=[], intl=[] if not keep_hog else o.get("intl", []))
+        LOG.append(f"correction applied: {c} -> {fix['hog']}")
 
 # Federal legislatures (not reliably in Wikidata): set by hand from reporting, with dates.
 FEDERAL = {
