@@ -284,6 +284,143 @@ function renderUK() {
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '') || '<div class="empty">No councils match.</div>';
 }
 
+/* ---------- weather: RainViewer radar + Open-Meteo forecasts (free, no key) ---------- */
+const WX = {frames: [], i: 0, tiles: new Set(), timer: null};
+class RadarType {
+  constructor() { this.tileSize = new google.maps.Size(256, 256); this.maxZoom = 20; this.name = 'radar'; }
+  getTile(c, z, doc) {
+    const d = doc.createElement('div'); d.style.cssText = 'width:256px;height:256px;overflow:hidden;position:relative;opacity:.68';
+    const img = doc.createElement('img'); img.style.cssText = 'position:absolute;pointer-events:none'; img.alt = '';
+    d.appendChild(img); d._c = c; d._z = z; this.paint(d); WX.tiles.add(d); return d;
+  }
+  releaseTile(d) { WX.tiles.delete(d); }
+  paint(d) {
+    const f = WX.frames[WX.i]; if (!f) return;
+    const n = 1 << d._z, x = ((d._c.x % n) + n) % n, y = d._c.y, k = Math.max(0, Math.min(5, d._z - 7)), s = 1 << k, img = d.firstChild;
+    if (y < 0 || y >= n) { img.removeAttribute('src'); return; }
+    img.src = `${WX.host}${f.path}/256/${d._z - k}/${x >> k}/${y >> k}/2/1_1.png`;
+    Object.assign(img.style, {width: 256 * s + 'px', height: 256 * s + 'px', left: -(x % s) * 256 + 'px', top: -(y % s) * 256 + 'px'});
+  }
+}
+async function radarOn(on) {
+  const card = $('#wxCard');
+  if (!on) { clearInterval(WX.timer); WX.timer = null; if (WX.type && ready) { const o = M.map.overlayMapTypes; for (let i = o.getLength() - 1; i >= 0; i--) if (o.getAt(i) === WX.type) o.removeAt(i); } card.hidden = true; return; }
+  try {
+    const j = await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();
+    WX.host = j.host; WX.frames = j.radar.past; WX.i = WX.frames.length - 1;
+  } catch (e) { toast('Weather radar is unavailable right now.'); S.layers.wx = false; renderLayers(); return; }
+  if (!WX.type) WX.type = new RadarType();
+  if (ready) M.map.overlayMapTypes.push(WX.type);
+  card.hidden = false; wxLabel(); wxPlay(true);
+}
+function wxPaint() { for (const d of WX.tiles) WX.type.paint(d); wxLabel(); }
+function wxLabel() {
+  const f = WX.frames[WX.i]; if (!f) return;
+  const t = new Date(f.time * 1000), mins = Math.round((Date.now() - t) / 6e4);
+  $('#wxTime').textContent = t.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (mins < 15 ? ' · now' : ` · ${mins} min ago`);
+  $('#wxDots').innerHTML = WX.frames.map((_, i) => `<i class="${i === WX.i ? 'on' : ''}"></i>`).join('');
+}
+function wxPlay(on) {
+  clearInterval(WX.timer); WX.timer = null;
+  $('#wxPlay').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+  if (on) WX.timer = setInterval(() => { WX.i = (WX.i + 1) % WX.frames.length; wxPaint(); }, 700);
+}
+const WMO = {0: ['Clear', '☀'], 1: ['Mainly clear', '🌤'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁'], 45: ['Fog', '🌫'], 48: ['Freezing fog', '🌫'], 51: ['Light drizzle', '🌦'], 53: ['Drizzle', '🌦'], 55: ['Heavy drizzle', '🌧'],
+  56: ['Freezing drizzle', '🌧'], 57: ['Freezing drizzle', '🌧'], 61: ['Light rain', '🌦'], 63: ['Rain', '🌧'], 65: ['Heavy rain', '🌧'], 66: ['Freezing rain', '🌧'], 67: ['Freezing rain', '🌧'],
+  71: ['Light snow', '🌨'], 73: ['Snow', '🌨'], 75: ['Heavy snow', '❄'], 77: ['Snow grains', '🌨'], 80: ['Rain showers', '🌦'], 81: ['Rain showers', '🌧'], 82: ['Violent showers', '⛈'],
+  85: ['Snow showers', '🌨'], 86: ['Snow showers', '❄'], 95: ['Thunderstorm', '⛈'], 96: ['Thunderstorm, hail', '⛈'], 99: ['Thunderstorm, hail', '⛈']};
+async function showForecast(lat, lng) {
+  const id = -900000; S.selected = null;
+  const base = {id, kind: 'wx', lat, lng, n: 'Weather'};
+  byId.set(id, base); renderDetail({...base, loading: true});
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,visibility,precipitation&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=24&timezone=auto&wind_speed_unit=kmh`;
+    const w = await (await fetch(u)).json();
+    let place = '';
+    try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)).json(); place = [g.city || g.locality, g.countryName].filter(Boolean).join(', '); } catch (_) {}
+    renderDetail({...base, w, place});
+  } catch (e) { renderDetail({...base, err: true}); }
+}
+
+/* ---------- maritime: UKMTO security alerts ---------- */
+const SEA_T = {
+  attack: {lbl: 'Attack', c: [255, 72, 58, 255], hex: '#ff483a'}, board: {lbl: 'Attempted boarding', c: [255, 150, 40, 255], hex: '#ff9628'},
+  susp: {lbl: 'Suspicious activity', c: [247, 200, 60, 255], hex: '#f7c83c'}, adv: {lbl: 'Advisory', c: [90, 176, 255, 255], hex: '#5ab0ff'}, other: {lbl: 'Other', c: [170, 180, 195, 255], hex: '#aab4c3'},
+};
+const seaKind = t => /attack|incident|explos|strike/i.test(t) ? 'attack' : /board|hijack|seiz/i.test(t) ? 'board' : /suspic|approach/i.test(t) ? 'susp' : /advis|warning|notice/i.test(t) ? 'adv' : 'other';
+const SEA = {};
+let seaP = null;
+function loadSea() {
+  if (seaP) return seaP;
+  seaP = loadScript('data/ukmto.js?' + Math.floor(Date.now() / 6e5)).then(() => {
+    const U = window.GEO_UKMTO || {items: []}; let i = 0;
+    SEA.meta = U;
+    SEA.items = U.items.map(a => { const id = -700000 - (i++), iso = (a.at || '').slice(0, 10);
+      const x = {...a, id, kind: 'sea', k: seaKind(a.type), n: `${a.type}${a.place ? ' · ' + a.place : ''}`, date: iso || null, dn: iso ? dayNum(iso) : null,
+        hay: [a.type, a.place, a.vessel, a.name, a.d].join(' ').toLowerCase()};
+      byId.set(id, x); return x; });
+    renderLayers(); if (ready) M.draw(); refresh();
+  }).catch(() => { seaP = null; SEA.items = []; SEA.err = true; refresh(); });
+  return seaP;
+}
+function seaFiltered() {
+  const r = dayRange(), q = S.q;
+  return (SEA.items || []).filter(a => S.layers['m_' + a.k] && (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
+}
+function renderSea() {
+  $('#feedTitle').textContent = 'Alerts';
+  if (!SEA.items) { $('#feed').innerHTML = '<div class="empty">Loading UKMTO alerts…</div>'; setStats([['–', 'Alerts'], ['–', 'Attacks'], ['–', 'Last 30 days']]); return; }
+  if (ready) M.draw();
+  const L = seaFiltered(), t = dayNum(todayISO);
+  setStats([[L.length, 'Alerts'], [L.filter(a => a.k === 'attack').length, 'Attacks'], [(SEA.items || []).filter(a => a.dn !== null && a.dn > t - 30).length, 'Last 30 days']]);
+  $('#feedCount').textContent = 'UKMTO';
+  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${SEA.err || !SEA.items.length ? 'No alerts collected yet. The first batch arrives within 30 minutes.' : 'No alerts in this period.'}</div>`; return; }
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(a.place || a.type)}${a.vessel ? ` · ${esc(a.vessel)}` : ''}</span><span class="m"><span style="color:${SEA_T[a.k].hex}">${esc(a.type)}</span>${a.no ? `<span>·</span><span>${esc(a.issuer)} ${esc(String(a.no).padStart(3, '0'))}</span>` : ''}</span></span></button>`).join('')
+    + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
+}
+
+/* ---------- world news (Disclose.tv headlines, placed by country) ---------- */
+const NEWS = {};
+let newsP = null;
+function loadNews() {
+  if (newsP) return newsP;
+  newsP = loadScript('data/news.js?' + Math.floor(Date.now() / 6e5)).then(() => {
+    const N = window.GEO_NEWS || {items: []}; let i = 0;
+    NEWS.items = N.items.map(a => { const id = -500000 - (i++); const iso = (a.at || a.seen || '').slice(0, 10);
+      const x = {...a, src: a.src || 'disclose', id, kind: 'news', n: a.t, date: iso || null, dn: iso ? dayNum(iso) : null, lat: (a.places[0] || {}).lat ?? 20, lng: (a.places[0] || {}).lng ?? 0, hay: (a.t + ' ' + a.d + ' ' + a.places.map(p => p.name).join(' ')).toLowerCase()};
+      byId.set(id, x); return x; });
+    buildNewsPlaces(); renderLayers(); if (ready) M.draw(); refresh();
+  }).catch(() => { newsP = null; NEWS.items = []; NEWS.err = true; refresh(); });
+  return newsP;
+}
+function newsFiltered(ignorePlace) {
+  const r = dayRange(), q = S.q;
+  return (NEWS.items || []).filter(a => (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => (p.k || p.iso) === S.newsPlace)));
+}
+function buildNewsPlaces() {
+  const m = new Map();
+  for (const a of newsFiltered(true)) for (const p of a.places) { const k = p.k || p.iso; const e = m.get(k) || {...p, k, n: 0}; e.n++; m.set(k, e); }
+  NEWS.places = [...m.values()].sort((a, b) => a.n - b.n);
+}
+function setNewsPlace(iso) {
+  S.newsPlace = iso; S.feedLimit = 120; refresh();
+  if (iso) { const p = NEWS.places.find(x => x.k === iso); toast(`Showing news about ${p ? p.name : iso}. Click again to clear.`); }
+}
+const ago = s => { if (!s) return ''; const m = Math.round((Date.now() - new Date(s)) / 6e4); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
+function renderNews() {
+  $('#feedTitle').textContent = S.newsPlace ? 'News · ' + ((NEWS.places || []).find(p => p.k === S.newsPlace) || {}).name : 'Headlines';
+  if (!NEWS.items) { $('#feed').innerHTML = '<div class="empty">Loading headlines…</div>'; setStats([['–', 'Articles'], ['–', 'Countries'], ['–', 'Last 24h']]); return; }
+  buildNewsPlaces(); if (ready) M.draw();
+  const L = newsFiltered(), all = newsFiltered(true);
+  setStats([[all.length, 'Articles'], [new Set(NEWS.places.map(p => p.iso)).size, 'Countries'], [all.filter(a => Date.now() - new Date(a.at || a.seen) < 864e5).length, 'Last 24h']]);
+  $('#feedCount').innerHTML = S.newsPlace ? '<button class="linkbtn" id="clearPlace">Show all</button>' : '';
+  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${NEWS.err || !NEWS.items.length ? 'No headlines collected yet. The first batch arrives within 30 minutes.' : 'No headlines in this period.'}</div>`; return; }
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item news${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}">${a.img ? `<img class="thumb" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="thumb"></span>'}<span><span class="t">${esc(a.t)}</span><span class="m"><span>${ago(a.at || a.seen)}</span>${a.places.slice(0, 2).map(p => `<span>·</span><span class="c-news">${esc(p.name)}</span>`).join('')}</span></span></button>`).join('')
+    + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
+}
+$('#feed').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
+$('.feedhead').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
+
 /* ---------- feed ---------- */
 function domain(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return 'link'; } }
 const SRC_NAME = {'t.me': 'Telegram', 'x.com': 'X', 'twitter.com': 'X', 'youtube.com': 'YouTube', 'bsky.app': 'Bluesky', 'facebook.com': 'Facebook'};
