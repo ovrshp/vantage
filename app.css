@@ -430,3 +430,9 @@ body[data-theatre=sea] .stats b{color:var(--ink)}body[data-theatre=sea] #sStrike
 .thumb.src-afpost{background:linear-gradient(135deg,#9b1c2c,#4a0d16)}
 .thumb.src-disclose{background:linear-gradient(135deg,#2b3a55,#111827)}
 .thumb.mini{width:22px;height:18px;border-radius:5px;font-size:8px}
+
+/* ===== v15: gunmetal eagle ===== */
+.logo{width:52px;height:40px;border-radius:14px;background:radial-gradient(120% 120% at 30% 15%,#28313d,#090b0f 70%)}
+.logo svg{width:48px;height:auto}
+#boot .logo{width:190px;height:130px;border-radius:30px}
+#boot .logo svg{width:170px}
