@@ -164,7 +164,9 @@ def live_items():
         ts = st.get("news_at") or st.get("first_at")
         at = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if ts else ""
         srcs = st.get("sources") or []
-        url = st.get("article") or (srcs[0]["url"] if srcs else BASE + "/live/")
+        art = st.get("article")
+        if isinstance(art, dict): art = art.get("url") or art.get("link")
+        url = art if isinstance(art, str) and art else (srcs[0].get("url") if srcs and isinstance(srcs[0], dict) else BASE + "/live/")
         out.append({"id": st.get("id"), "t": (st.get("headline") or "").strip(), "d": re.sub(r"\s+", " ", st.get("body") or "").strip(), "at": at, "url": url,
                     "img": ((st.get("image") or {}).get("url") or ""), "via": ", ".join(x.get("name", "") for x in srcs[:3]), "topic": (st.get("topic") or {}).get("name", "")})
     log.append(f"live: {len(out)} stories")
