@@ -1,14 +1,14 @@
-2026-12-13T04:55:00Z
-World Bank SP.DYN.TFRT.IN: 0 values
-World Bank SM.POP.TOTL.ZS: 0 values
-World Bank SM.POP.NETM: 0 values
-World Bank SP.POP.TOTL: 0 values
-World Bank SP.DYN.CBRT.IN: 0 values
-World Bank SP.DYN.CDRT.IN: 0 values
-World Bank SP.POP.65UP.TO.ZS: 0 values
-World Bank SP.POP.0014.TO.ZS: 0 values
+2026-12-13T04:56:03Z
+World Bank SP.DYN.TFRT.IN: 3118 values
+World Bank SM.POP.TOTL.ZS: 376 values
+World Bank SM.POP.NETM: 3168 values
+World Bank SP.POP.TOTL: 3168 values
+World Bank SP.DYN.CBRT.IN: 3120 values
+World Bank SP.DYN.CDRT.IN: 3120 values
+World Bank SP.POP.65UP.TO.ZS: 3168 values
+World Bank SP.POP.0014.TO.ZS: 3168 values
 Eurostat demo_find: 1885 values
 Eurostat demo_gind: 12798 values
 Eurostat migr_imm1ctz: 1961 values
 Eurostat migr_pop3ctb: 2560 values
-countries with fertility data: 44/49
+countries with fertility data: 48/49
