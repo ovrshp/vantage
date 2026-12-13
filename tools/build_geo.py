@@ -1,0 +1,36 @@
+"""Build simplified shapes for Europe + US + Canada (countries) and US states + Canadian provinces.
+Run once locally; inputs: world-atlas countries-50m (converted to GeoJSON) and Natural Earth 50m admin-1."""
+import json, sys, pycountry
+from shapely.geometry import shape, mapping
+EUROPE = "AL AD AT BY BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH UA GB VA TR".split()
+EXTRA = ["US", "CA"]
+def rings(geom, tol):
+    g = shape(geom).simplify(tol, preserve_topology=True)
+    polys = [g] if g.geom_type == 'Polygon' else list(g.geoms) if g.geom_type == 'MultiPolygon' else []
+    out = []
+    for p in polys:
+        if p.area < tol * tol * 2 and tol > .005: continue
+        out.append([[[round(x, 3), round(y, 3)] for x, y in r.coords] for r in [p.exterior, *p.interiors]])
+    return out
+def iso2_of(f):
+    nm = f['properties'].get('name', '')
+    if nm == 'Kosovo': return 'XK'
+    try: return pycountry.countries.get(numeric=f['id'].zfill(3)).alpha_2
+    except Exception: return None
+c50 = json.load(open(sys.argv[1]))
+out = {}
+for f in c50['features']:
+    i2 = iso2_of(f)
+    if i2 in EUROPE + EXTRA:
+        out[i2] = {'n': f['properties']['name'], 'p': rings(f['geometry'], .04 if i2 in ('RU', 'US', 'CA') else .015)}
+missing = [c for c in EUROPE + EXTRA if c not in out]
+print('countries', len(out), 'missing', missing)
+json.dump(out, open('data/geo-countries.json', 'w'), separators=(',', ':'))
+a1 = json.load(open(sys.argv[2]))
+reg = {}
+for f in a1['features']:
+    p = f['properties']
+    if p.get('adm0_a3') in ('USA', 'CAN') and p.get('iso_3166_2'):
+        reg[p['iso_3166_2']] = {'n': p['name'], 'p': rings(f['geometry'], .03)}
+print('regions', len(reg))
+json.dump(reg, open('data/geo-regions.json', 'w'), separators=(',', ':'))
