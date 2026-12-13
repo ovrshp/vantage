@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=1797135060">
+<link rel="stylesheet" href="app.css?v=1797135873">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -43,6 +43,15 @@
   </div>
   <button class="pill3d" id="btn3d" hidden title="Photorealistic 3D view of this spot">
     <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>View in 3D</button>
+  <div class="dock" id="dock" role="toolbar" aria-label="Live overlays">
+    <button data-k="fires" title="Fires & heat: NASA satellite detections, last 48 hours"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-3.8 2.4-5 .2 1.6.9 2.6 2 3.1C11 8.6 11.3 5.6 12 3z"/></svg><span class="dl">Fires</span><b class="dc"></b></button>
+    <button data-k="air" title="Flights: live aircraft around the centre of the map"><svg viewBox="0 0 24 24"><path d="M12 2.5c.8 0 1.3.8 1.3 1.8v5.4l7.7 4.4v2l-7.7-2.3v4.4l2.2 1.7v1.6L12 20.6l-3.5.9v-1.6l2.2-1.7v-4.4L3 16.1v-2l7.7-4.4V4.3c0-1 .5-1.8 1.3-1.8z"/></svg><span class="dl">Flights</span><b class="dc"></b></button>
+    <button data-k="mil" title="Military aircraft broadcasting anywhere in the world"><svg viewBox="0 0 24 24"><path d="M12 2.5 13.6 9l7.4 5v2l-7.4-2 .6 5 2.3 1.6V22L12 21l-4.5 1v-1.4L9.8 19l.6-5-7.4 2v-2l7.4-5z"/></svg><span class="dl">Military</span><b class="dc"></b></button>
+    <button data-k="gps" title="GPS jamming: where aircraft report degraded GPS accuracy"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><path d="M4 4l16 16"/></svg><span class="dl">GPS jam</span><b class="dc"></b></button>
+    <button data-k="net" title="Internet outages: country connectivity drops in the last 24 hours (IODA)"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.6a9 9 0 0 1 12 0M9.4 16.1a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.5" r="1"/></svg><span class="dl">Outages</span><b class="dc"></b></button>
+    <i class="dsep"></i>
+    <button data-k="borders" title="Country borders drawn over the map"><svg viewBox="0 0 24 24"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg><span class="dl">Borders</span></button>
+  </div>
   <div class="spacer"></div>
   <div class="status"><span class="live"></span><span id="syncText">Loading…</span></div>
   <button class="iconbtn" id="panelBtn" aria-label="Toggle panel" title="Toggle panel">
@@ -70,21 +79,27 @@
     <div><b id="sGround" class="c-ground">–</b><span>Ground</span></div>
   </div>
 
-  <details class="layers" open>
-    <summary>Layers</summary>
-    <div id="layerList"></div>
-  </details>
+  <div class="ptabs" role="tablist">
+    <button data-p="feed" class="on" role="tab"><span id="feedTitle">Reports</span></button>
+    <button data-p="layers" role="tab">Layers</button>
+  </div>
 
-  <div class="feedhead">
-    <span id="feedTitle">Reports</span>
+  <div class="pane" id="paneLayers" hidden><div id="layerList"></div></div>
+
+  <div class="feedbar" id="feedbar">
     <span id="feedCount" class="muted"></span>
-  </div>
-  <div class="when" id="when" role="group" aria-label="Date range">
-    <button data-w="today">Today</button><button data-w="yesterday">Yesterday</button><button data-w="week">This week</button>
-    <button data-w="month">This month</button><button data-w="year" class="on">This year</button><button data-w="custom">Custom</button>
-  </div>
-  <div class="custom" id="custom" hidden>
-    <label>From<input type="date" id="dFrom"></label><label>To<input type="date" id="dTo"></label>
+    <div class="range">
+      <button id="whenBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="whenLbl">This year</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="menu" id="whenMenu" hidden>
+        <div class="when" id="when" role="group" aria-label="Date range">
+          <button data-w="today">Today</button><button data-w="yesterday">Yesterday</button><button data-w="week">This week</button>
+          <button data-w="month">This month</button><button data-w="year" class="on">This year</button><button data-w="custom">Custom range…</button>
+        </div>
+        <div class="custom" id="custom" hidden>
+          <label>From<input type="date" id="dFrom"></label><label>To<input type="date" id="dTo"></label>
+        </div>
+      </div>
+    </div>
   </div>
   <div id="feed" tabindex="0"></div>
 </aside>
@@ -135,9 +150,9 @@
 </div>
 
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1797135060"></script>
-<script src="data/data.js?v=1797135060"></script>
-<script src="data/icons.js?v=1797135060"></script>
-<script src="app.js?v=1797135060"></script>
+<script src="config.js?v=1797135873"></script>
+<script src="data/data.js?v=1797135873"></script>
+<script src="data/icons.js?v=1797135873"></script>
+<script src="app.js?v=1797135873"></script>
 </body>
 </html>
