@@ -4,7 +4,7 @@ Source: Wikidata (current head of government, their party, the party's official 
 documented alliances the party belongs to: European political parties and party internationals),
 plus each country's memberships of international organisations. Writes data/politics.js.
 """
-import json, time, urllib.request, urllib.parse, datetime
+import json, re, time, urllib.request, urllib.parse, datetime
 
 EUROPE = "AL AD AT BY BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH UA GB VA TR".split()
 COUNTRIES = EUROPE + ["US", "CA"]
@@ -62,6 +62,9 @@ EURO_PARTIES = {
 INTERNATIONALS = {"International Democracy Union": "IDU", "Centrist Democrat International": "CDI", "Liberal International": "LI",
                   "Socialist International": "SI", "Progressive Alliance": "PA", "Global Greens": "GG"}
 
+PARTY_FALLBACK = [(r"Parti Qu[ée]b[ée]cois", "#00a3e0"), (r"Coalition Avenir", "#1e90ff"), (r"New Democratic|NDP", "#f37021"),
+                  (r"Progressive Conservative|Conservative|Saskatchewan Party|Yukon Party", "#1a4b9c"), (r"Liberal", "#d71920"),
+                  (r"Republican", "#e9151e"), (r"Democratic Party", "#003cba"), (r"Green", "#3d9b35")]
 def build(rows):
     out = {}
     for b in rows:
@@ -91,6 +94,10 @@ def build(rows):
         euro = sorted({EURO_PARTIES[g] for g in groups if g in EURO_PARTIES})
         intl = sorted({INTERNATIONALS[g] for g in groups if g in INTERNATIONALS})
         color = next((o["parties"][n]["color"] for n in nat if o["parties"][n]["color"]), None)
+        if not color and party:
+            # party colours not on Wikidata: use the party's standard colour, matched by name
+            for pat, col in PARTY_FALLBACK:
+                if re.search(pat, party, re.I): color = col.lstrip("#"); break
         res[c] = {"place": o["place"], "hog": o["hog"], "since": o["start"], "party": party, "color": ("#" + color) if color else None,
                   "euro": euro, "intl": intl, "hos": o["hos"] if o["hos"] != o["hog"] else None, "hosParty": o["hosParty"] if o["hos"] != o["hog"] else None}
     return res
