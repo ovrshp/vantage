@@ -10,6 +10,9 @@ def rings(geom, tol):
     out = []
     for p in polys:
         if p.area < tol * tol * 2 and tol > .005: continue
+        xs = [x for x, _ in p.exterior.coords]
+        # drop pieces that wrap across the 180° line (Chukotka, the far Aleutians): they draw as bands across the map
+        if max(xs) - min(xs) > 180: continue
         out.append([[[round(x, 3), round(y, 3)] for x, y in r.coords] for r in [p.exterior, *p.interiors]])
     return out
 def iso2_of(f):
