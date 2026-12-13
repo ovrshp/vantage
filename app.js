@@ -390,11 +390,10 @@ async function liveToggle(k) {
 function gpsCells() {
   const cells = new Map();
   for (const a of [...LIVE.near.values(), ...LIVE.mil.values()]) {
-    if (a.nac_p == null && a.nic == null) continue;
-    const k = Math.floor(a.lat) + ':' + Math.floor(a.lon), c = cells.get(k) || {lat: Math.floor(a.lat), lng: Math.floor(a.lon), n: 0, bad: 0};
-    c.n++; if ((a.nac_p != null && a.nac_p <= 7) || (a.nic != null && a.nic <= 6)) c.bad++; cells.set(k, c);
+        const k = Math.floor(a.lat) + ':' + Math.floor(a.lon), c = cells.get(k) || {lat: Math.floor(a.lat), lng: Math.floor(a.lon), n: 0, bad: 0};
+    if (a.nic == null) continue; c.n++; if (a.nic < 7) c.bad++; cells.set(k, c);
   }
-  return [...cells.values()].filter(c => c.n >= 2).map(c => ({...c, pct: c.bad / c.n * 100}));
+  return [...cells.values()].filter(c => c.n >= 3).map(c => ({...c, pct: c.bad / c.n * 100}));
 }
 function liveLayers(sel, b) {
   const L = S.layers, out = [];
