@@ -349,7 +349,7 @@ async function showForecast(lat, lng) {
 const RELAY = 'https://vantage-relay.peppethefroggo.workers.dev';
 const LIVE = {fires: null, near: new Map(), mil: new Map(), net: null, countries: null, timers: {}};
 const PLANE = (c) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24"><path d="M12 1.5c.8 0 1.3.8 1.3 1.8v6.1l8.2 4.6v2.2l-8.2-2.4v4.6l2.4 1.8V22L12 20.9 8.3 22v-1.8l2.4-1.8v-4.6l-8.2 2.4V14l8.2-4.6V3.3c0-1 .5-1.8 1.3-1.8z" fill="${c}" stroke="#06080b" stroke-width=".9" stroke-linejoin="round"/></svg>`);
-const ICON_CIV = PLANE('#e8f1ff'), ICON_MIL = PLANE('#ffb02e');
+const ICON_CIV = PLANE('#bfe3ff'), ICON_MIL = PLANE('#ffb02e');
 const isMil = a => (a.dbFlags & 1) === 1;
 LIVE.pollNear = async function () {
   if (!ready) return;
@@ -410,7 +410,7 @@ function liveLayers(sel, b) {
   const ac = [...(L.air ? LIVE.near.values() : []), ...(L.mil ? LIVE.mil.values() : [])];
   if (ac.length) out.push(new deck.IconLayer({id: 'aircraft', data: ac, pickable: true, sizeUnits: 'pixels', getPosition: a => [a.lon, a.lat],
     getIcon: a => isMil(a) ? {id: 'mil', url: ICON_MIL, width: 64, height: 64} : {id: 'civ', url: ICON_CIV, width: 64, height: 64},
-    getSize: a => (isMil(a) ? 24 : 18) * (a.hex === LIVE.sel ? 1.4 : 1), getAngle: a => -(a.track ?? a.true_heading ?? 0), updateTriggers: {getSize: LIVE.sel}}));
+    getSize: a => (isMil(a) ? 30 : 24) * (a.hex === LIVE.sel ? 1.4 : 1), getAngle: a => -(a.track ?? a.true_heading ?? 0), updateTriggers: {getSize: LIVE.sel}}));
   return out;
 }
 function liveTip(id, o) {
