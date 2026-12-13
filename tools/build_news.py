@@ -140,6 +140,37 @@ def locate(text, names, pos, city, states, body=""):
     return out[:4]
 
 
+FALLBACK = [("US", r"\b(Trump|White House|Pentagon|Senate|Congress|House Speaker|Republicans?|Democrats?|Biden|Vance|Rubio|Hegseth|FBI|CIA|Federal Reserve|Labor Department|Justice Department|State Department|American)\b"),
+            ("GB", r"\b(British|Britain|UK|Starmer|Burnham|Downing Street|Westminster|Metropolitan Police)\b"),
+            ("RU", r"\b(Putin|Kremlin|Russian)\b"), ("UA", r"\b(Zelensky[iy]?|Ukrainian)\b"), ("IL", r"\b(Netanyahu|Eisenkot|Knesset|Israeli)\b"),
+            ("CN", r"\b(Xi Jinping|Beijing|Chinese)\b"), ("IR", r"\b(Tehran|Iranian|Khamenei)\b"), ("VA", r"\b(Pope|Vatican)\b"),
+            ("BE", r"\b(European Union|Brussels|EU Commission|European Commission)\b")]
+def fallback_place(text, pos):
+    for iso, rx in FALLBACK:
+        if iso in pos and re.search(rx, text):
+            lat, lng, nm = pos[iso]
+            return [{"iso": iso, "name": nm, "lat": lat, "lng": lng, "lvl": "country", "k": iso + ":" + nm}]
+    return []
+
+
+def live_items():
+    """Disclose.tv Live: the site's own breaking-news feed (the JSON its live page polls)."""
+    try:
+        j = json.loads(get(BASE + "/wp-content/uploads/dtv-live/live.json"))
+    except Exception as e:
+        log.append(f"live: {e!r}"); return []
+    out = []
+    for st in j.get("stories", []):
+        ts = st.get("news_at") or st.get("first_at")
+        at = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if ts else ""
+        srcs = st.get("sources") or []
+        url = st.get("article") or (srcs[0]["url"] if srcs else BASE + "/live/")
+        out.append({"id": st.get("id"), "t": (st.get("headline") or "").strip(), "d": re.sub(r"\s+", " ", st.get("body") or "").strip(), "at": at, "url": url,
+                    "img": ((st.get("image") or {}).get("url") or ""), "via": ", ".join(x.get("name", "") for x in srcs[:3]), "topic": (st.get("topic") or {}).get("name", "")})
+    log.append(f"live: {len(out)} stories")
+    return out
+
+
 def body_text(page):
     paras = re.findall(r"<p[^>]*>(.*?)</p>", page, re.S | re.I)
     txt = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", p)) for p in paras)
@@ -181,15 +212,20 @@ def article_links():
 
 # ---------- AF Post news feed: keep only important / urgent items ----------
 AFP = "https://www.afpost.news/news"
-HEAVY = r"war|strike[sd]?|missile|drone|airstrike|bomb|shell(ing|ed)|attack(s|ed)?|invasion|invade|troops|soldiers|military|army|navy|warship|fighter jet|nuclear|ceasefire|truce|hostage|terror|explosion|blast|shooting|gunman|killed|dead|casualt|coup|martial law|blockade|sanction|embargo|mobiliz|evacuat|state of emergency|cyberattack|assassinat|border clash|refinery|pipeline|tanker|strait"
-STATE = r"president|prime minister|chancellor|parliament|congress|senate|white house|pentagon|nato|united nations|\bun\b|security council|executive order|tariff|shutdown|central bank|federal reserve|treasury|government|minister|election|referendum|summit|treaty|embassy|intelligence|cia|fbi|kremlin"
+HEAVY = r"war\b|wars\b|strike[sd]?|missile|drone|airstrike|bomb|shell(ing|ed)|attack(s|ed)?|invasion|invade|troops|soldiers|military|army|navy|warship|fighter jet|nuclear|ceasefire|truce|hostage|terror|explosion|blast|shooting|gunman|killed|dead\b|casualt|coup|martial law|blockade|sanction|embargo|mobiliz|evacuat|state of emergency|cyberattack|assassinat|border clash|refinery|pipeline|tanker|strait|hack(s|ed|ers)?|cyber|icbm|warhead|sarmat|massacre|riot|mourning|martial|insurgen|militant|rebels?|houthi|hezbollah|hamas"
+STATE = r"g20|midterm|g7|visa|deport|migrant|asylum|immigra|border|national assembly|speaker|secretary of state|defen[cs]e minister|foreign minister|stopgap|funding bill|signs? (a |the )?(bill|law|order)|president|prime minister|chancellor|parliament|congress|senate|white house|pentagon|nato|united nations|\bun\b|security council|executive order|tariff|shutdown|central bank|federal reserve|treasury|government|minister|election|referendum|summit|treaty|embassy|intelligence|cia|fbi|kremlin"
 FLUFF = r"judge|court rules|rules that|lawsuit|campaign|strategist|poll(ing)?\b|podcast|celebrit|actor|singer|wife|husband|gift|donat|says the us faces|op-ed|interview|book|film|award|fired|resign(s|ed)? from the board|ceo|shares|stock|crypto|bitcoin|gold bought|sports|nfl|nba"
+
+
+def _terms(rx, tl):
+    # whole-word starts only ("war" must not match "warned"), counting each distinct term once
+    pat = re.compile(r"\b(?:" + rx.replace("(", "(?:").replace("(?:?:", "(?:") + r")")
+    return {m.group(0) for m in pat.finditer(tl)}
 
 
 def importance(t):
     tl = t.lower()
-    sc = 4 * len(set(re.findall(HEAVY, tl))) + 1.5 * len(set(re.findall(STATE, tl))) - 3 * len(set(re.findall(FLUFF, tl)))
-    return sc
+    return 4 * len(_terms(HEAVY, tl)) + 1.5 * len(_terms(STATE, tl)) - 3 * len(_terms(FLUFF, tl))
 
 
 def afpost_items(names, pos, city, states):
@@ -267,7 +303,7 @@ def main():
         new += 1
     # AF Post: important/urgent updates only
     for a in afpost_items(names, pos, city, states):
-        if a["score"] < 4:
+        if a["score"] < 3:
             continue
         key = "afpost:" + a["href"]
         if key in old:
@@ -276,7 +312,7 @@ def main():
                 if d and not old[key].get("d"): old[key]["d"] = d
                 new += 1
             continue
-        places = locate(a["t"], names, pos, city, states)
+        places = locate(a["t"], names, pos, city, states) or fallback_place(a["t"], pos)
         if not places:
             continue
         real = resolve(a["href"])
@@ -284,6 +320,24 @@ def main():
         old[key] = {"url": real, "key": key, "src": "afpost", "t": a["t"], "d": desc, "at": a["at"], "img": img, "places": places,
                     "score": a["score"], "seen": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
         new += 1
+
+    # Disclose.tv Live: breaking items, kept when they are about war, security or state affairs
+    known_urls = {a.get("url") for a in old.values()}
+    kept_live = 0
+    for a in live_items():
+        key = f"dlive:{a['id']}"
+        if not a["t"] or key in old or a["url"] in known_urls:
+            continue
+        if importance(a["t"] + " " + a["d"][:220]) < 1.5:   # Live is already curated breaking news
+            continue
+        places = locate(a["t"] + " " + a["d"][:220], names, pos, city, states) or fallback_place(a["t"] + " " + a["d"], pos)
+        if not places:
+            continue
+        d = a["d"] if len(a["d"]) <= 240 else a["d"][:237].rsplit(" ", 1)[0] + "…"
+        old[key] = {"url": a["url"], "key": key, "src": "disclose", "t": a["t"], "d": d, "at": a["at"], "img": a["img"], "places": places, "via": a["via"],
+                    "seen": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
+        new += 1; kept_live += 1
+    log.append(f"live: {kept_live} added")
 
     cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
     items = sorted((a for a in old.values() if (a.get("at") or a["seen"])[:10] >= cutoff), key=lambda a: a.get("at") or a["seen"], reverse=True)
