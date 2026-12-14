@@ -1,7 +1,50 @@
-2026-12-14T07:32:23Z
+2026-12-14T10:24:11Z
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo ^GSPC: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=^spx&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+retry 2 https://stooq.com/q/l/?s=^spx&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+stooq ^spx: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo ^IXIC: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=^ndq&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+retry 2 https://stooq.com/q/l/?s=^ndq&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+stooq ^ndq: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/%5EDJI?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/%5EDJI?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo ^DJI: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=^dji&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+retry 2 https://stooq.com/q/l/?s=^dji&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+stooq ^dji: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPTSE?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPTSE?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo ^GSPTSE: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=^tsx&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+retry 2 https://stooq.com/q/l/?s=^tsx&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+stooq ^tsx: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/CL%3DF?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/CL%3DF?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo CL=F: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=cl.f&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+retry 2 https://stooq.com/q/l/?s=cl.f&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+stooq cl.f: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo GC=F: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=gc.f&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+retry 2 https://stooq.com/q/l/?s=gc.f&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+stooq gc.f: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/CAD%3DX?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/CAD%3DX?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo CAD=X: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=usdcad&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+retry 2 https://stooq.com/q/l/?s=usdcad&f=sd2t2ohlc&h&e=csv: HTTP Error 404: Not Found
+stooq usdcad: 'NoneType' object has no attribute 'strip'
+markets: kept previous (7)
 us_docs: 40
 us_wh: 30
 ca_pm: 5
 border: 30
-quakes: 221
+quakes: 216
 markets: 7
