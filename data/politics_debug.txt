@@ -1,6 +1,5 @@
-2026-12-14T14:20:52Z
+2026-12-14T19:48:37Z
 P297: 136 rows
-retry 1: HTTP Error 502: Bad Gateway
 P297 office holders: 89 rows
 memberships: 1909 rows
 P300: 101 rows
@@ -11,7 +10,6 @@ correction applied: CA-NU -> John Main
 heads list: 48 countries
 ruling parties list: 46 countries
 people looked up: 87; with documented ties: 23
-retry 1: HTTP Error 502: Bad Gateway
 countries 49/49, regions 63/63
 AD: HoS Josep-Lluís Serrano Pentinat | HoG Xavier Espot Zamora | runs: hog Xavier Espot Zamora | Democrats for Andorra | [] | gov ['Democrats for Andorra', 'Committed Citizens'] | ties 0
 AL: HoS Bajram Begaj | HoG Edi Rama | runs: hog Edi Rama | Socialist Party of Albania | ['PES'] | gov ['Socialist Party of Albania'] | ties 2
