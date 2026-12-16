@@ -1,7 +1,7 @@
-2026-12-16T21:33:35Z
+2026-12-16T22:29:45Z
 us_docs: 40
 us_wh: 30
-ca_pm: 9
+ca_pm: 8
 border: 30
-quakes: 238
+quakes: 241
 markets: 7
