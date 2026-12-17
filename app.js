@@ -37,14 +37,15 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 
 /* ---------- state ---------- */
 const S = {
-  theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('vantage.basemap') || 'dark'; } catch (_) { return 'dark'; } })(), q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true},
+  theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('vantage.basemap') || 'dark'; } catch (_) { return 'dark'; } })(), q: '', when: 'week', custom: [null, null], selected: null, feedLimit: 120, list: [],
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_news: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
 if (['eu', 'na'].includes(S.theatre)) S.theatre = 'world';
 if (S.theatre === 'sea') S.theatre = 'iran';
-for (const k of ['w_inc', 'w_wire', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
+if (S.theatre === 'news') S.theatre = 'world';
+for (const k of ['w_inc', 'w_wire', 'w_news', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
 // countries are plain and clickable by default; colouring is a switch (one-time reset of the old default)
 try { if (!localStorage.getItem('vantage.ctryv2')) { S.layers.w_ctry = false; localStorage.setItem('vantage.ctryv2', '1'); } } catch (_) { S.layers.w_ctry = false; }
 if (innerWidth < 900) document.body.classList.add('nopanel');
@@ -245,15 +246,15 @@ const M = {
         getRadius: d => d.id === sel ? 9 : d.k ? Math.min(8, 4.5 + Math.sqrt(d.k)) : 4.5, getFillColor: d => hex(incT(d).hex, 240), stroked: true,
         getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 190], getLineWidth: d => d.id === sel ? 2.6 : 1.1, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel, getLineColor: sel, getLineWidth: sel}}));
     }
-    if (S.theatre === 'news' && NEWS.places) {
-      const P = NEWS.places, act = S.newsPlace;
-      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 14 + Math.sqrt(d.n) * 7, getFillColor: [255, 93, 79, 40], stroked: false}));
-      layers.push(new deck.ScatterplotLayer({id: 'news-dots', data: P, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 7 + Math.sqrt(d.n) * 3.2,
+    if (S.theatre === 'world' && S.layers.w_news && NEWS.places) {
+      buildNewsPlaces(); const P = NEWS.places, act = S.newsPlace;
+      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 10 + Math.sqrt(d.n) * 5, getFillColor: [255, 93, 79, 34], stroked: false}));
+      layers.push(new deck.ScatterplotLayer({id: 'news-dots', data: P, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 5 + Math.sqrt(d.n) * 2.4,
         getFillColor: d => d.k === act ? [255, 255, 255, 255] : d.lvl === 'country' ? [255, 93, 79, 150] : [255, 93, 79, 240], stroked: true, getLineColor: [255, 255, 255, 230], getLineWidth: 1.5, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: act}}));
       if (this.zoom >= 4.5) layers.push(new deck.TextLayer({id: 'news-label', data: P.filter(p => p.lvl !== 'country'), getPosition: d => [d.lng, d.lat], getText: d => d.name,
-        getSize: 12, getColor: [255, 225, 220, 255], fontWeight: 600, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', getPixelOffset: d => [0, -(14 + Math.sqrt(d.n) * 3.2)],
+        getSize: 12, getColor: [255, 225, 220, 255], fontWeight: 600, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', getPixelOffset: d => [0, -(12 + Math.sqrt(d.n) * 2.4)],
         outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}));
-      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: 11, getColor: d => d.k === act ? [10, 12, 16, 255] : [255, 255, 255, 255],
+      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: 10, getColor: d => d.k === act ? [10, 12, 16, 255] : [255, 255, 255, 255],
         fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', updateTriggers: {getColor: act}}));
     }
     layers.push(...geoLayers(sel));
@@ -708,7 +709,7 @@ function buildNewsPlaces() {
   NEWS.places = [...m.values()].sort((a, b) => a.n - b.n);
 }
 function setNewsPlace(iso) {
-  S.newsPlace = iso; S.feedLimit = 120; refresh();
+  S.newsPlace = iso; S.feedLimit = 120; if (iso && S.theatre === 'world') { S.naFilter = 'news'; if (S.pane !== 'feed') setPane('feed'); } refresh(); if (ready) M.draw();
   if (iso) { const p = NEWS.places.find(x => x.k === iso); toast(`Showing news about ${p ? p.name : iso}. Click again to clear.`); }
 }
 const ago = s => { if (!s) return ''; const m = Math.round((Date.now() - new Date(s)) / 6e4); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
@@ -1041,19 +1042,21 @@ function renderWorld() {
   $('#feedTitle').textContent = 'Briefing';
   if (DEM.d && (S.year == null || !yearsOf(S.met).includes(S.year))) S.year = defaultYear(S.met);
   euControls(); naControls(); demLegend();
-  if (!NA.d && !INC.items) { $('#feed').innerHTML = '<div class="empty">Loading the world briefing…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
+  if (!NA.d && !INC.items && !NEWS.items) { $('#feed').innerHTML = '<div class="empty">Loading the world briefing…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
   if (ready) M.draw();
   const r = dayRange(), q = S.q.toLowerCase(), f = S.naFilter, inR = dn => !r || dn == null || (dn >= r[0] && dn <= r[1]);
   const L = [];
   if (f === 'all' || ['wh', 'fr', 'pm'].includes(f)) for (const b of naBrief()) L.push({x: b, at: b.at, lbl: BRIEF_SRC[b.src_].lbl, col: BRIEF_SRC[b.src_].c, sub: b.eo ? 'Executive Order ' + b.eo : b.sub_ || ''});
+  if ((f === 'all' && S.layers.w_news) || f === 'news') for (const n of newsFiltered()) L.push({x: n, at: n.at || n.seen, lbl: 'News', col: '#ff8a7e', sub: n.places.slice(0, 2).map(p => p.name).join(', ')});
+  if (S.newsPlace) L.splice(0, L.length, ...L.filter(o => o.x.kind === 'news'));
   if (f === 'all' || f === 'wire') for (const x of wireFiltered()) L.push({x, at: x.at, lbl: 'S2 Wire', col: '#e9c46f', sub: x.sec || ''});
   if ((f === 'all' && S.layers.w_inc) || f === 'inc') for (const a of incFiltered('w')) L.push({x: a, at: a.at, lbl: a.t, col: incT(a).hex, sub: [REGION[a.r], casTxt(a)].filter(Boolean).join(' · ')});
   L.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   const t30 = Date.now() - 30 * 864e5;
   setStats([[L.length, 'Briefing items'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).length, 'Incidents, 30d'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).reduce((s, a) => s + a.k, 0), 'Killed, 30d']]);
-  $('#feedCount').textContent = 'Newest first';
+  $('#feedCount').innerHTML = S.newsPlace ? `<button class="linkbtn" id="clearPlace">${esc(((NEWS.places || []).find(p => p.k === S.newsPlace) || {}).name || 'Place')} · show all</button>` : 'Newest first';
   const pin = WIRE.reports && WIRE.reports[0] && !S.q && (f === 'all' || f === 'wire') ? wireCard(WIRE.reports[0], 'Latest Wire · BLUF') : '';
-  $('#feed').innerHTML = pin + (L.length ? '' : '') + (L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' && o.x.kind !== 'wire' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
+  $('#feed').innerHTML = pin + (L.length ? '' : '') + (L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return o.x.kind === 'news' && o.x.img ? `<button class="item brief news${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><img class="thumb" src="${esc(o.x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><span><span class="t">${esc(o.x.t)}</span><span class="m"><span style="color:${o.col}">News</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}<span>·</span><span>${ago(o.at)}</span></span></span></button>` : `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' && o.x.kind !== 'wire' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
     : '<div class="empty">Nothing in this period.</div>');
 }
 function naControls() {
@@ -1062,7 +1065,7 @@ function naControls() {
   const mk = (NA.d && NA.d.markets) || [];
   const spark = a => { if (!a || a.length < 2) return ''; const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1; return `<svg viewBox="0 0 60 18" preserveAspectRatio="none"><polyline points="${a.map((v, i) => `${(i / (a.length - 1) * 60).toFixed(1)},${(17 - (v - lo) / r * 16).toFixed(1)}`).join(' ')}"/></svg>`; };
   box.innerHTML = (false ? `<div class="mkts">${mk.map(m => `<div class="mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}" title="${esc(m.src)} · ${esc(new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}"><span>${esc(m.n)}</span><b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b><em>${m.chg != null ? (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '%' : ''}</em>${spark(m.spark)}</div>`).join('')}</div>` : '')
-    + `<div class="chips" id="naFilt">${[['all', 'All'], ['wire', 'S2 Wire'], ['inc', 'Incidents'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    + `<div class="chips" id="naFilt">${[['all', 'All'], ['news', 'News'], ['wire', 'S2 Wire'], ['inc', 'Incidents'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 const quakeCol = m => m >= 6 ? [255, 59, 48] : m >= 5 ? [255, 120, 40] : m >= 4 ? [255, 186, 60] : [255, 226, 140];
 const waitCol = w => w == null ? [140, 150, 160] : w >= 45 ? [255, 69, 58] : w >= 20 ? [255, 176, 46] : [52, 199, 89];
@@ -1203,7 +1206,7 @@ function geoDetail(x) {
 }
 
 /* ---------- Top of the day, Command view, While you were away ---------- */
-const THEATRE_OF = {event: 'ua', inc: 'world', wire: 'world', wirerep: 'world', news: 'news', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world'};
+const THEATRE_OF = {event: 'ua', inc: 'world', wire: 'world', wirerep: 'world', news: 'world', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world'};
 const KEYW = /captur|liberat|advanc|entered|encircl|killed|dead|casualt|ballistic|missile|kinzhal|iskander|kalibr|energy|power plant|substation|refinery|oil depot|kyiv|kharkiv|odesa|zaporizh|dnipro|pokrovsk|kostiantyniv|kramatorsk|sloviansk/i;
 function topItems(sinceMs, limit = 8) {
   const now = Date.now(), since = sinceMs || now - 1.5 * 864e5, out = [], t = dayNum(todayISO), sinceDay = dayNum(new Date(since).toISOString().slice(0, 10));
@@ -1239,7 +1242,7 @@ function refreshSources() {
 setInterval(refreshSources, 10 * 6e4);
 
 /* Command view */
-const CMD = {cycle: true, order: ['ua', 'iran', 'world', 'news'], i: 0, t: null, left: 0, lock: null, tick: null};
+const CMD = {cycle: true, order: ['ua', 'iran', 'world'], i: 0, t: null, left: 0, lock: null, tick: null};
 function clocksHTML() {
   const z = [['Toronto', 'America/Toronto'], ['Kyiv', 'Europe/Kyiv'], ['London', 'Europe/London'], ['UTC', 'UTC']], d = new Date();
   return `<div class="clk main"><b>${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: z[0][1]})}</b><span>${d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', timeZone: z[0][1]})} · Toronto</span></div>`
@@ -1388,7 +1391,7 @@ function kpiWorld() {
       mb ? card({l: `Immigrant background · ${yb}`, v: mb.toFixed(1), u: '%', d: delta(+mb.toFixed(1), mbp && +mbp.toFixed(1), ' pts', `vs ${yb - 3}`)}) : ''].filter(Boolean);
   }
   return group('Briefing', [card({l: 'Items, last 2 days', v: brief, s: 'White House, US orders, Canada PM'}), card({l: 'Incidents, 30 days', dot: '#ff483a', v: inc, d: delta(inc, incPrev, '', 'vs 30 days before'), tone: inc > incPrev ? 'hot' : ''}), card({l: 'US · Europe, 30 days', v: `${us30} · ${eu30}`, s: 'S2 Underground trackers'})])
-    + group('Markets', mk) + group('Europe', eu);
+    + kpiNewsGroup() + group('Markets', mk) + group('Europe', eu);
 }
 function kpiIran() {
   if (!INC.ir) return group('Iran & the Gulf', [card({l: 'Loading', v: '…'})]);
@@ -1415,6 +1418,14 @@ function kpiUK() {
     + group('Extremes', [
       card({l: 'Lowest share', v: asyRate(lo).toFixed(1), u: '%', s: lo.n, open: lo.id}),
       card({l: 'Highest share', v: asyRate(hi).toFixed(1), u: '%', s: hi.n, open: hi.id})]);
+}
+function kpiNewsGroup() {
+  const it = NEWS.items || [], now = Date.now(), at = n => new Date(n.at || n.seen).getTime();
+  const d1 = it.filter(n => now - at(n) < 864e5), d0 = it.filter(n => now - at(n) >= 864e5 && now - at(n) < 2 * 864e5);
+  const places = {}; for (const n of d1) for (const p of n.places || []) places[p.name] = (places[p.name] || 0) + 1;
+  const top = Object.entries(places).sort((a, b) => b[1] - a[1])[0];
+  return group('News · 24 hours', [card({l: 'Stories', dot: '#ff6b5e', v: d1.length, d: delta(d1.length, d0.length, '', 'vs day before')}),
+    top ? card({l: 'Most mentioned', v: esc(top[0]), s: `${top[1]} ${top[1] === 1 ? 'story' : 'stories'}`, tone: 'warm'}) : ''].filter(Boolean));
 }
 function kpiNews() {
   const it = NEWS.items || [], now = Date.now(), at = n => new Date(n.at || n.seen).getTime();
@@ -1461,13 +1472,14 @@ setTimeout(() => { if (!LIVE.fires) loadScript('data/fires.js?' + Math.floor(Dat
 /* ---------- theatre switch ---------- */
 const THEATRE = {world: {sub: 'World briefing', cam: [40, -28, 2.7]}, eu: {sub: 'Europe · population & government', cam: [53, 15, 4.1]}, na: {sub: 'North America', cam: [47, -96, 3.7]}, ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, iran: {sub: 'Iran & the Gulf', cam: [27.6, 52.5, 5.2]}};
 function setTheatre(t, fly = true) {
+  if (t === 'news') t = 'world';
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
   try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
   S.layers.asylum = t === 'uk';
   document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.body.dataset.theatre = t;
   $('.brand .sub').lastChild.textContent = THEATRE[t].sub;
-  $('#q').placeholder = t === 'world' ? 'Search alerts, orders, countries, leaders' : t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'iran' ? 'Search strikes, ships, places' : 'Search reports, places, units';
+  $('#q').placeholder = t === 'world' ? 'Search news, reports, incidents, countries' : t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'iran' ? 'Search strikes, ships, places' : 'Search reports, places, units';
   $('#asyLegend').hidden = t !== 'uk';
   closeDetail();
   if (t === 'uk') loadAsylum();
@@ -1475,7 +1487,7 @@ function setTheatre(t, fly = true) {
   if (t === 'iran') { loadInc(); loadRef('iran'); }
   if (t === 'eu' || t === 'world') loadDem();
   if (t === 'na' || t === 'world') loadNA();
-  if (t === 'world') { loadInc(); if (S.layers.w_cab || S.layers.w_pla || S.layers.w_sau) loadRef('world'); if (['us_pow', 'us_grid', 'us_pipe', 'us_mil'].some(k => S.layers[k])) loadRef('us'); }
+  if (t === 'world') { loadNews(); loadInc(); if (S.layers.w_cab || S.layers.w_pla || S.layers.w_sau) loadRef('world'); if (['us_pow', 'us_grid', 'us_pipe', 'us_mil'].some(k => S.layers[k])) loadRef('us'); }
   if ((t !== 'world' && S.pane === 'countries') || (t === 'news' && S.pane === 'layers')) setPane('feed');
   yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();
@@ -1548,6 +1560,7 @@ function renderLayers() {
     const c = k => (INC.w || []).filter(a => a.c === k).length;
     $('#layerList').innerHTML = section('wmap', 'On the map',
       row('w_ctry', 'Colour countries', multi(['#b3262e', '#f39a3a', '#e8ecef', '#1f9e8a']), (DEM.codes || []).length || '', 'Shade Europe, the US and Canada by the measure picked in the Countries tab. Off: countries stay clickable without colour')
+      + row('w_news', 'News by place', dot('#ff5d4f'), (NEWS.places || []).length || '', 'Headlines pinned to the place they name; click a dot to filter the briefing')
       + row('w_wire', 'S2 Wire reports', `<img class="pinsw" src="${WIRE_ICON}" alt="">`, wireOnMap().length || '', 'One pin per place S2 reported on in the last 7 days: the latest paragraph and analyst comment')
       + row('w_inc', 'Incidents', dot('#ff483a'), (INC.w || []).length || '', 'Attacks, violent crime and unrest in Europe, the US and elsewhere, logged by S2 Underground')
       + row('na_bwt', 'US–Canada border waits', dot('#34c759'), (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
@@ -1627,13 +1640,13 @@ function toggleLayer(k) {
   if (['fires', 'air', 'mil', 'gps', 'net', 'borders'].includes(k)) liveToggle(k);
   if (k.startsWith('n_')) { renderLayers(); }
   if (k.startsWith('na_') || k.startsWith('w_')) { renderLayers(); }
-  if (k === 'w_ctry') { demLegend(); renderDock(); toast(S.layers.w_ctry ? 'Countries coloured by ' + MET[S.met].lbl.toLowerCase() + '. Pick another measure in the Countries tab.' : 'Colours off. Countries stay clickable.'); }
+  if (k === 'w_ctry') { demLegend(); renderDock(); toast(S.layers.w_ctry ? 'Country colours on' : 'Country colours off', 1600); }
   if (S.layers[k] && ['w_cab', 'w_pla', 'w_sau'].includes(k)) loadRef('world');
   if (S.layers[k] && k.startsWith('us_')) loadRef('us');
   if (/^(i_|wc_|us_)/.test(k)) renderLayers();
   if (ready && (k.startsWith('w_') || k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   if (ready && /^(i_|wc_|us_)/.test(k)) M.draw();
-  if (ready && k === 'w_wire') M.draw();
+  if (ready && (k === 'w_wire' || k === 'w_news')) M.draw();
   refresh();
 }
 
@@ -1895,10 +1908,10 @@ function syncText() {
 }
 
 /* ---------- boot ---------- */
-document.body.dataset.theatre = S.theatre; renderLayers(); syncText(); refresh(true);
+document.body.dataset.theatre = S.theatre; document.querySelectorAll('#when button').forEach(b => b.classList.toggle('on', b.dataset.w === S.when)); $('#whenLbl').textContent = WHEN_LBL[S.when]; renderLayers(); syncText(); refresh(true);
 if (S.layers.archive) loadArchive();
 if (S.theatre === 'uk') loadAsylum();
-if (S.theatre === 'news') loadNews();
+// (news now lives in the World view)
 if (S.theatre === 'iran') loadInc();
 loadGoogle()
   .then(() => M.init())
