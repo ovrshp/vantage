@@ -80,6 +80,7 @@ def num(v):
 
 def words(s):
     """USAKineticStrike -> USA Kinetic Strike"""
+    s = str(s or "").replace("PLASIGINT", "PLA SIGINT")
     s = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", str(s or "").strip())
     return re.sub(r"\s+", " ", s).strip()
 

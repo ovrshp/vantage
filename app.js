@@ -38,12 +38,13 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('vantage.basemap') || 'dark'; } catch (_) { return 'dark'; } })(), q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, m_attack: true, m_susp: true, m_adv: true, m_board: true, m_other: true},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
-if (['eu', 'na', 'sea'].includes(S.theatre)) S.theatre = 'world';
-for (const k of ['w_ctry', 'w_sea']) if (S.layers[k] === undefined) S.layers[k] = true;
+if (['eu', 'na'].includes(S.theatre)) S.theatre = 'world';
+if (S.theatre === 'sea') S.theatre = 'iran';
+for (const k of ['w_ctry', 'w_inc', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
 if (innerWidth < 900) document.body.classList.add('nopanel');
 
 function dayRange() {
@@ -160,14 +161,14 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) select(x.id); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'sea-dots') { showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) select(x.id); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
     this.zoom = 7;
     this.map.addListener('idle', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
-    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (oz >= 8.5) !== (z >= 8.5) || (oz >= 4.5) !== (z >= 4.5)) this.draw(); $('#btn3d').hidden = z < 10.5; });
+    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || [3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t))) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
@@ -222,12 +223,14 @@ const M = {
         getSize: d => d.id === sel ? 46 : [20, 25, 30, 34, 36][b], updateTriggers: {getIcon: sel, getSize: [b, sel]}}),
     ] : [];
     if (S.theatre === 'uk' && ASY.fc && S.layers.asylum) layers.push(this.asyLayer(sel));
-    if ((S.theatre === 'sea' || (S.theatre === 'world' && S.layers.w_sea)) && SEA.items) {
-      const D_ = seaFiltered();
-      layers.push(new deck.ScatterplotLayer({id: 'sea-glow', data: D_.filter(a => a.k === 'attack'), getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 16, getFillColor: [255, 72, 58, 45], stroked: false}));
-      layers.push(new deck.ScatterplotLayer({id: 'sea-dots', data: D_, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels',
-        getRadius: d => d.id === sel ? 10 : d.k === 'attack' ? 7 : 5.5, getFillColor: d => SEA_T[d.k].c, stroked: true,
-        getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 210], getLineWidth: d => d.id === sel ? 3 : 1.4, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel, getLineColor: sel, getLineWidth: sel}}));
+    layers.push(...refLayers(sel));
+    if (INC.items && (S.theatre === 'iran' || (S.theatre === 'world' && S.layers.w_inc))) {
+      const D_ = incFiltered(S.theatre === 'iran' ? 'ir' : 'w'), T0 = dayNum(todayISO);
+      layers.push(new deck.IconLayer({id: 'inc-halo', data: D_.filter(a => a.dn != null && a.dn >= T0 - 2), getPosition: d => [d.lng, d.lat], sizeUnits: 'pixels',
+        getIcon: () => ({id: 'glow', url: GLOW, width: 128, height: 128, mask: true}), getSize: d => d.dn >= T0 - 1 ? 46 : 34, getColor: d => hex(incT(d).hex, d.dn >= T0 - 1 ? 200 : 130)}));
+      layers.push(new deck.ScatterplotLayer({id: 'inc-dots', data: D_, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels',
+        getRadius: d => d.id === sel ? 9 : d.k ? Math.min(8, 4.5 + Math.sqrt(d.k)) : 4.5, getFillColor: d => hex(incT(d).hex, 240), stroked: true,
+        getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 190], getLineWidth: d => d.id === sel ? 2.6 : 1.1, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel, getLineColor: sel, getLineWidth: sel}}));
     }
     if (S.theatre === 'news' && NEWS.places) {
       const P = NEWS.places, act = S.newsPlace;
@@ -261,7 +264,7 @@ const M = {
   renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
   restyle() { this.draw(); },
   render(f) { this.setPoints(f); },
-  flyTo(x) { if (x.kind === 'brief') return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'sea') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
+  flyTo(x) { if (x.kind === 'brief') return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'inc') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   setBasemap(b) {
     try { if (!this.map.mapTypes.get('vdark')) this.map.mapTypes.set('vdark', new google.maps.StyledMapType(DARK_STYLE, {name: 'Dark'})); } catch (_) {}
     this.map.setMapTypeId(b === 'sat' ? 'hybrid' : b === 'map' ? 'roadmap' : 'vdark');
@@ -301,7 +304,7 @@ function refresh(now) {
   if (S.theatre === 'uk') { renderUK(); return; }
   if (S.theatre === 'news') { renderNews(); return; }
   if (S.theatre === 'world') { renderWorld(); return; }
-  if (S.theatre === 'sea') { renderSea(); return; }
+  if (S.theatre === 'iran') { renderIran(); return; }
   if (S.theatre === 'eu') { renderEU(); return; }
   if (S.theatre === 'na') { renderNA(); return; }
   setStats([[f.ev.length, 'Reports'], [f.ev.filter(e => e.cat === 'strike').length, 'Strikes'], [f.ev.filter(e => e.cat === 'ground').length, 'Ground']]);
@@ -492,41 +495,125 @@ function openLive(id, o) {
   byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) M.draw();
 }
 
-/* ---------- maritime: UKMTO security alerts ---------- */
-const SEA_T = {
-  attack: {lbl: 'Attack', c: [255, 72, 58, 255], hex: '#ff483a'}, board: {lbl: 'Attempted boarding', c: [255, 150, 40, 255], hex: '#ff9628'},
-  susp: {lbl: 'Suspicious activity', c: [247, 200, 60, 255], hex: '#f7c83c'}, adv: {lbl: 'Advisory', c: [90, 176, 255, 255], hex: '#5ab0ff'}, other: {lbl: 'Other', c: [170, 180, 195, 255], hex: '#aab4c3'},
-};
-const seaKind = t => /attack|incident|explos|strike/i.test(t) ? 'attack' : /board|hijack|seiz/i.test(t) ? 'board' : /suspic|approach/i.test(t) ? 'susp' : /advis|warning|notice/i.test(t) ? 'adv' : 'other';
-const SEA = {};
-let seaP = null;
-function loadSea() {
-  if (seaP) return seaP;
-  seaP = loadScript('data/ukmto.js?' + Math.floor(Date.now() / 6e5)).then(() => {
-    const U = window.GEO_UKMTO || {items: []}; let i = 0;
-    SEA.meta = U;
-    SEA.items = U.items.map(a => { const id = -700000 - (i++), iso = (a.at || '').slice(0, 10);
-      const x = {...a, id, kind: 'sea', k: seaKind(a.type), n: `${a.type}${a.place ? ' · ' + a.place : ''}`, date: iso || null, dn: iso ? dayNum(iso) : null,
-        hay: [a.type, a.place, a.vessel, a.name, a.d].join(' ').toLowerCase()};
-      byId.set(id, x); return x; });
+/* ---------- incidents: S2 Underground Common Intelligence Picture ---------- */
+const IR_T = {us: {lbl: 'US strikes', hex: '#5aa9ff'}, missile: {lbl: 'Iranian missile strikes', hex: '#ff483a'}, ship: {lbl: 'Ships sunk or struck', hex: '#ffb02e'},
+  drone: {lbl: 'Drone & anti-tank strikes', hex: '#ff7ad9'}, loss: {lbl: 'Aircraft & warships lost', hex: '#c084fc'}, naval: {lbl: 'Mines & interdictions', hex: '#2dd4bf'}, other: {lbl: 'Other', hex: '#aab4c3'}};
+const W_T = {shooting: {lbl: 'Shootings', hex: '#ff483a'}, stabbing: {lbl: 'Stabbings', hex: '#ff7a59'}, bomb: {lbl: 'Bombs, IEDs & chemical', hex: '#ffb02e'}, arson: {lbl: 'Arson', hex: '#ff9a3c'},
+  ramming: {lbl: 'Vehicle rammings', hex: '#f7c83c'}, riot: {lbl: 'Riots & unrest', hex: '#c084fc'}, strike: {lbl: 'Military strikes', hex: '#5aa9ff'},
+  sabotage: {lbl: 'Sabotage & vandalism', hex: '#2dd4bf'}, violence: {lbl: 'Killings & assaults', hex: '#ff5d8f'}, other: {lbl: 'Other', hex: '#aab4c3'}};
+const REGION = {ir: 'Iran & Gulf', eu: 'Europe', oc: 'Rest of world', us: 'United States'};
+const incT = x => (x.r === 'ir' ? IR_T : W_T)[x.c] || W_T.other;
+const INC = {};
+let incP = null;
+function loadInc() {
+  if (incP) return incP;
+  incP = loadScript('data/s2.js?' + Math.floor(Date.now() / 6e5)).then(() => {
+    const G = window.GEO_S2 || {items: []}; let i = 0;
+    INC.meta = G;
+    INC.items = G.items.map(a => { const id = -710000 - (i++);
+      if (a.d && a.d > todayISO) a = {...a, dx: a.d, d: null};
+      const x = {...a, id, kind: 'inc', date: a.d, dn: a.d ? dayNum(a.d) : null, at: a.d ? a.d + 'T12:00:00' : null,
+        k: Object.values(a.cas || {}).reduce((s, v) => s + v[0], 0), w: Object.values(a.cas || {}).reduce((s, v) => s + v[1], 0),
+        hay: [a.t, a.n, a.o, a.m, REGION[a.r]].join(' ').toLowerCase()};
+      x.nm = a.n; x.n = incTitle(x); byId.set(id, x); return x; });
+    INC.ir = INC.items.filter(a => a.r === 'ir'); INC.w = INC.items.filter(a => a.r !== 'ir');
     renderLayers(); if (ready) M.draw(); refresh();
-  }).catch(() => { seaP = null; SEA.items = []; SEA.err = true; refresh(); });
-  return seaP;
+  }).catch(() => { incP = null; INC.items = INC.ir = INC.w = []; INC.err = true; refresh(); });
+  return incP;
 }
-function seaFiltered() {
+function incTitle(x) {
+  const o = (x.o || '').split(/(?<=[.!?])\s|\s·\s/)[0].replace(/\.$/, '');
+  if (o && o.length > 8 && o.length < 110 && o.toLowerCase() !== x.t.toLowerCase()) return o;
+  return x.r === 'ir' && x.n && !/^warning\b/i.test(x.n) && x.n.toLowerCase() !== x.t.toLowerCase() ? x.t + ' · ' + x.n : x.t;
+}
+function incFiltered(region) {
   const r = dayRange(), q = S.q;
-  return (SEA.items || []).filter(a => S.layers['m_' + a.k] && (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
+  const L = region === 'ir' ? INC.ir : INC.w;
+  return (L || []).filter(a => (region === 'ir' ? S.layers['i_' + a.c] !== false : S.layers['wc_' + a.c] !== false) && (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
 }
-function renderSea() {
-  $('#feedTitle').textContent = 'Alerts';
-  if (!SEA.items) { $('#feed').innerHTML = '<div class="empty">Loading UKMTO alerts…</div>'; setStats([['–', 'Alerts'], ['–', 'Attacks'], ['–', 'Last 30 days']]); return; }
+const casTxt = x => x.k || x.w ? [x.k ? `${x.k} killed` : '', x.w ? `${x.w} wounded` : ''].filter(Boolean).join(', ') : '';
+const incRow = a => { const T = incT(a); return `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : '?'}</span><span><span class="t">${esc(a.n)}</span><span class="m"><span style="color:${T.hex}">${esc(a.t)}</span>${a.r !== 'ir' ? `<span>·</span><span>${REGION[a.r]}</span>` : a.nm && /^warning\b/i.test(a.nm) ? `<span>·</span><span>UKMTO ${esc(a.nm.toLowerCase())}</span>` : ''}${casTxt(a) ? `<span>·</span><span>${casTxt(a)}</span>` : ''}</span></span></button>`; };
+function renderIran() {
+  $('#feedTitle').textContent = 'Events';
+  if (!INC.items) { $('#feed').innerHTML = '<div class="empty">Loading the Iran tracker…</div>'; setStats([['–', 'Events'], ['–', 'US strikes'], ['–', 'Iranian missiles']]); return; }
   if (ready) M.draw();
-  const L = seaFiltered(), t = dayNum(todayISO);
-  setStats([[L.length, 'Alerts'], [L.filter(a => a.k === 'attack').length, 'Attacks'], [(SEA.items || []).filter(a => a.dn !== null && a.dn > t - 30).length, 'Last 30 days']]);
-  $('#feedCount').textContent = 'UKMTO';
-  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${SEA.err || !SEA.items.length ? 'No alerts collected yet. The first batch arrives within 30 minutes.' : 'No alerts in this period.'}</div>`; return; }
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(a.place || a.type)}${a.vessel ? ` · ${esc(a.vessel)}` : ''}</span><span class="m"><span style="color:${SEA_T[a.k].hex}">${esc(a.type)}</span>${a.no ? `<span>·</span><span>${esc(a.issuer)} ${esc(String(a.no).padStart(3, '0'))}</span>` : ''}</span></span></button>`).join('')
-    + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
+  const L = incFiltered('ir'); S.incList = L;
+  setStats([[L.length, 'Events'], [L.filter(a => a.c === 'us').length, 'US strikes'], [L.filter(a => a.c === 'missile').length, 'Iranian missiles']]);
+  $('#feedCount').textContent = 'S2 Underground';
+  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${INC.err || !INC.ir.length ? 'No events collected yet. The first batch arrives within 30 minutes.' : 'No events in this period.'}</div>`; return; }
+  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(incRow).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
+}
+
+/* reference layers: sites, infrastructure, cables (refreshed weekly, loaded when switched on) */
+const REF = {}, refP = {};
+function loadRef(k) {
+  if (refP[k]) return refP[k];
+  refP[k] = fetch(`data/ref-${k}.json?` + Math.floor(Date.now() / 864e5)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => { REF[k] = d; renderLayers(); if (ready) M.draw(); })
+    .catch(() => { refP[k] = null; REF[k] = {err: true}; toast('That layer is still being collected. Try again in a few minutes.'); });
+  return refP[k];
+}
+const SITE_T = {nuclear: {lbl: 'Nuclear', hex: '#f7e463'}, missile: {lbl: 'Missile', hex: '#ff483a'}, air: {lbl: 'Air', hex: '#5aa9ff'}, ad: {lbl: 'Air defence & radar', hex: '#2dd4bf'},
+  naval: {lbl: 'Naval & ports', hex: '#60a5fa'}, bunker: {lbl: 'Bunkers & tunnels', hex: '#a78bfa'}, ammo: {lbl: 'Ammunition', hex: '#ff9a3c'}, energy: {lbl: 'Energy', hex: '#facc15'}, ground: {lbl: 'Ground forces', hex: '#94a3b8'}, other: {lbl: 'Other', hex: '#aab4c3'}};
+const FUEL = {coal: '#9a8478', 'natural gas': '#f59e0b', nuclear: '#f7e463', hydroelectric: '#38bdf8', wind: '#a7f3d0', solar: '#fde047', petroleum: '#fb7185', batteries: '#c084fc', biomass: '#86efac', geothermal: '#f97316', other: '#94a3b8'};
+const fuelHex = f => FUEL[(f || '').toLowerCase()] || FUEL.other;
+const voltHex = v => v >= 700 ? '#ff7ad9' : v >= 500 ? '#ffb02e' : '#ffe08a';
+function refLayers(sel) {
+  const out = [], L = S.layers, z = M.zoom, I = S.theatre === 'iran', W = S.theatre === 'world';
+  const dots = (id, data, col, r, extra = {}) => new deck.ScatterplotLayer({id, data, pickable: true, getPosition: d => [d[0], d[1]], radiusUnits: 'pixels', getRadius: r,
+    getFillColor: col, stroked: true, getLineColor: [8, 10, 14, 200], getLineWidth: .6, lineWidthUnits: 'pixels', ...extra});
+  if (I && REF.iran && !REF.iran.err) {
+    const R = REF.iran;
+    if (L.i_mines) out.push(new deck.PolygonLayer({id: 'ref-mines', data: R.mines.filter(m => m.p.length > 3), getPolygon: d => d.p, pickable: true, getFillColor: [255, 72, 58, 40], getLineColor: [255, 72, 58, 220], getLineWidth: 1.4, lineWidthUnits: 'pixels'}));
+    if (L.i_pipes) out.push(new deck.PathLayer({id: 'ref-gpipes', data: R.pipes, getPath: d => d.p, pickable: true, getColor: d => /propos|plan/i.test(d.s) ? [250, 204, 21, 110] : [250, 204, 21, 210], getWidth: 1.6, widthUnits: 'pixels'}));
+    if (L.i_sites) out.push(dots('ref-sites', R.sites, d => hex(SITE_T[d[2]].hex, 200), z < 6 ? 2.2 : z < 8 ? 3.4 : 5));
+    if (L.i_infra) out.push(dots('ref-infra', R.infra, d => hex(SITE_T[d[2]].hex, 220), z < 6 ? 2.4 : 4));
+  }
+  if (W && REF.world && !REF.world.err) {
+    const R = REF.world;
+    if (L.w_cab) {
+      out.push(new deck.PathLayer({id: 'ref-cables', data: R.cables, getPath: d => d.p, pickable: true, wrapLongitude: true, getColor: [56, 189, 248, 120], getWidth: 1.1, widthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, 200]}));
+      if (z >= 3.5) out.push(dots('ref-landing', R.landing, [125, 211, 252, 230], 2.6));
+    }
+    if (L.w_pla) out.push(dots('ref-pla', R.pla, d => hex(SITE_T[d[2]].hex, 235), 4.5, {getLineColor: [255, 255, 255, 220], getLineWidth: 1}));
+    if (L.w_sau) out.push(dots('ref-sau', R.sau, d => hex(SITE_T[d[2]].hex, 235), 4, {getLineColor: [255, 255, 255, 220], getLineWidth: 1}));
+  }
+  if (W && REF.us && !REF.us.err) {
+    const R = REF.us;
+    if (L.us_pipe) out.push(new deck.PathLayer({id: 'ref-pipes', data: R.pipes, getPath: d => d.p, pickable: true, getColor: d => d.t === 'petro' ? [251, 113, 133, 190] : [245, 158, 11, 120], getWidth: d => d.t === 'petro' ? 1.6 : 1, widthUnits: 'pixels'}));
+    if (L.us_grid) {
+      out.push(new deck.PathLayer({id: 'ref-tx', data: R.tx, getPath: d => d.p, pickable: true, getColor: d => hex(voltHex(d.v), 170), getWidth: d => d.v >= 500 ? 1.6 : 1, widthUnits: 'pixels'}));
+      if (z >= 5) out.push(dots('ref-subs', R.subs, d => hex(voltHex(d[3]), 230), z < 7 ? 2.4 : 3.6));
+    }
+    if (L.us_pow) out.push(dots('ref-plants', R.plants, d => hex(fuelHex(d[3]), 225), d => Math.max(2.2, Math.min(9, Math.sqrt(d[4]) / 6)) * (z < 5 ? 1 : 1.4), {updateTriggers: {getRadius: z < 5}}));
+    if (L.us_mil) out.push(dots('ref-mil', R.mil, [134, 239, 172, 230], z < 5 ? 3 : 4.5, {getLineColor: [255, 255, 255, 220], getLineWidth: 1}));
+  }
+  return out;
+}
+function refObj(id, o) {
+  const P = (lng, lat) => ({lat, lng});
+  switch (id) {
+    case 'ref-sites': return {...P(o[0], o[1]), rk: 'site', tag: 'Military site · Iran', n: o[4] || o[3], sub: [o[3], o[5]].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
+    case 'ref-infra': return {...P(o[0], o[1]), rk: 'site', tag: 'Gulf infrastructure', n: o[4] || o[3], sub: [o[3], o[6], o[5]].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
+    case 'ref-pla': return {...P(o[0], o[1]), rk: 'site', tag: 'China · PLA site', n: o[4] || o[3], sub: [o[3], o[5], o[6] ? o[6] + ' personnel' : ''].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
+    case 'ref-sau': return {...P(o[0], o[1]), rk: 'site', tag: 'Saudi Arabia · site', n: o[4] || o[3], sub: [o[3], o[5], o[6] ? o[6] + ' personnel' : ''].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
+    case 'ref-landing': return {...P(o[0], o[1]), rk: 'landing', tag: 'Cable landing station', n: o[2], sub: o[3], col: '#7dd3fc', src: 'cable'};
+    case 'ref-plants': return {...P(o[0], o[1]), rk: 'plant', tag: 'Power plant', n: o[2], sub: `${o[3]} · ${o[4].toLocaleString()} MW${o[5] ? ' · ' + o[5] : ''}`, col: fuelHex(o[3]), src: 'eia'};
+    case 'ref-subs': return {...P(o[0], o[1]), rk: 'sub', tag: 'Substation', n: o[2] && !/^unknown/i.test(o[2]) ? o[2] : 'Substation', sub: `${o[3]} kV${o[4] ? ' · ' + o[4] : ''}`, col: voltHex(o[3]), src: 'hifld'};
+    case 'ref-mil': return {...P(o[0], o[1]), rk: 'mil', tag: 'US military installation', n: o[2], sub: [o[3], o[4], o[5]].filter(Boolean).join(' · '), col: '#86efac', src: 'mirta'};
+    case 'ref-cables': { const m = o.p[0][Math.floor(o.p[0].length / 2)]; return {...P(m[0], m[1]), rk: 'cable', tag: 'Submarine cable', n: o.n, sub: [o.y ? 'in service ' + o.y : '', o.km ? Math.round(o.km).toLocaleString() + ' km' : '', o.cap ? (/^\d+$/.test(o.cap) ? (+o.cap).toLocaleString() + ' Gbps' : o.cap) : ''].filter(Boolean).join(' · '), col: '#38bdf8', u: o.u, src: 'cable'}; }
+    case 'ref-tx': { const m = o.p[Math.floor(o.p.length / 2)]; return {...P(m[0], m[1]), rk: 'tx', tag: 'Transmission line', n: `${o.v} kV line`, sub: o.o && !/^not available/i.test(o.o) ? o.o : '', col: voltHex(o.v), src: 'hifld'}; }
+    case 'ref-pipes': case 'ref-gpipes': { const m = o.p[Math.floor(o.p.length / 2)]; return {...P(m[0], m[1]), rk: 'pipe', tag: id === 'ref-gpipes' ? 'Gulf / Caspian pipeline' : o.t === 'petro' ? 'Petroleum products pipeline' : 'Natural gas liquids pipeline', n: o.n || 'Pipeline', sub: o.s || '', col: '#fb7185', src: id === 'ref-gpipes' ? 's2' : 'hifld'}; }
+    case 'ref-mines': { const m = o.p[0]; return {...P(m[0], m[1]), rk: 'mine', tag: 'Reported minefield', n: o.n || 'IRGC Navy minefield', sub: 'S2 Underground estimate', col: '#ff483a', src: 's2'}; }
+  }
+  return null;
+}
+const REF_SRC = {s2: ['S2 Underground CIP', 'https://www.arcgis.com/apps/mapviewer/index.html?webmap=204a59b01f4443cd96718796fd102c00'], cable: ['Global submarine cable map', 'https://www.submarinecablemap.com/'],
+  eia: ['US Energy Information Administration', 'https://www.eia.gov/electricity/data/eia860m/'], hifld: ['HIFLD open data (DHS)', 'https://hifld-geoplatform.hub.arcgis.com/'], mirta: ['DoD MIRTA dataset', 'https://www.acq.osd.mil/eie/imr/rpid/']};
+function openRef(id, o) {
+  const r = refObj(id, o); if (!r) return;
+  const x = {...r, id: -800010, kind: 'ref'};
+  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) M.draw();
 }
 
 /* ---------- world news (Disclose.tv headlines, placed by country) ---------- */
@@ -886,18 +973,17 @@ function renderWorld() {
   $('#feedTitle').textContent = 'Briefing';
   if (DEM.d && (S.year == null || !yearsOf(S.met).includes(S.year))) S.year = defaultYear(S.met);
   euControls(); naControls(); demLegend();
-  if (!NA.d && !SEA.items) { $('#feed').innerHTML = '<div class="empty">Loading the world briefing…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
+  if (!NA.d && !INC.items) { $('#feed').innerHTML = '<div class="empty">Loading the world briefing…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
   if (ready) M.draw();
   const r = dayRange(), q = S.q.toLowerCase(), f = S.naFilter, inR = dn => !r || dn == null || (dn >= r[0] && dn <= r[1]);
   const L = [];
   if (f === 'all' || ['wh', 'fr', 'pm'].includes(f)) for (const b of naBrief()) L.push({x: b, at: b.at, lbl: BRIEF_SRC[b.src_].lbl, col: BRIEF_SRC[b.src_].c, sub: b.eo ? 'Executive Order ' + b.eo : b.sub_ || ''});
-  if (f === 'all' || f === 'sea') for (const a of seaFiltered()) if (!q || a.hay.includes(q)) L.push({x: a, at: a.at, lbl: 'Shipping · ' + a.type, col: SEA_T[a.k].hex, sub: a.vessel || ''});
-  if (f === 'all' || f === 'quake') for (const e of NA.quakes || []) if ((f === 'quake' ? e.m >= 2.5 : e.m >= 4.5) && inR(dayNum(e.at.slice(0, 10))) && (!q || (e.p || '').toLowerCase().includes(q))) L.push({x: e, at: e.at, lbl: 'Earthquake', col: '#ffba3c', sub: `M${e.m.toFixed(1)}`});
+  if ((f === 'all' && S.layers.w_inc) || f === 'inc') for (const a of incFiltered('w')) L.push({x: a, at: a.at, lbl: a.t, col: incT(a).hex, sub: [REGION[a.r], casTxt(a)].filter(Boolean).join(' · ')});
   L.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   const t30 = Date.now() - 30 * 864e5;
-  setStats([[L.length, 'Briefing items'], [(SEA.items || []).filter(a => a.k === 'attack' && a.at && new Date(a.at) > t30).length, 'Ship attacks, 30d'], [(NA.quakes || []).filter(e => e.m >= 5).length, 'M5+ quakes, 7d']]);
+  setStats([[L.length, 'Briefing items'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).length, 'Incidents, 30d'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).reduce((s, a) => s + a.k, 0), 'Killed, 30d']]);
   $('#feedCount').textContent = 'Newest first';
-  $('#feed').innerHTML = L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
+  $('#feed').innerHTML = L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
     : '<div class="empty">Nothing in this period.</div>';
 }
 function naControls() {
@@ -906,7 +992,7 @@ function naControls() {
   const mk = (NA.d && NA.d.markets) || [];
   const spark = a => { if (!a || a.length < 2) return ''; const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1; return `<svg viewBox="0 0 60 18" preserveAspectRatio="none"><polyline points="${a.map((v, i) => `${(i / (a.length - 1) * 60).toFixed(1)},${(17 - (v - lo) / r * 16).toFixed(1)}`).join(' ')}"/></svg>`; };
   box.innerHTML = (false ? `<div class="mkts">${mk.map(m => `<div class="mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}" title="${esc(m.src)} · ${esc(new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}"><span>${esc(m.n)}</span><b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b><em>${m.chg != null ? (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '%' : ''}</em>${spark(m.spark)}</div>`).join('')}</div>` : '')
-    + `<div class="chips" id="naFilt">${[['all', 'All'], ['sea', 'Shipping'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM'], ['quake', 'Earthquakes']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    + `<div class="chips" id="naFilt">${[['all', 'All'], ['inc', 'Incidents'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 const quakeCol = m => m >= 6 ? [255, 59, 48] : m >= 5 ? [255, 120, 40] : m >= 4 ? [255, 186, 60] : [255, 226, 140];
 const waitCol = w => w == null ? [140, 150, 160] : w >= 45 ? [255, 69, 58] : w >= 20 ? [255, 176, 46] : [52, 199, 89];
@@ -935,7 +1021,7 @@ function geoLayers(sel) {
       getFillColor: d => { const x = NA.regions[d.code]; return x && x.color ? [...hexRGB(x.color), x.id === sel ? 200 : 115] : [90, 96, 104, 70]; },
       getLineColor: d => NA.regions[d.code] && NA.regions[d.code].id === sel ? [255, 255, 255, 255] : [235, 240, 245, 140], getLineWidth: d => NA.regions[d.code] && NA.regions[d.code].id === sel ? 2.5 : .8, lineWidthUnits: 'pixels',
       updateTriggers: {getFillColor: sel, getLineColor: sel, getLineWidth: sel}}));
-    if (S.layers.na_quake) out.push(new deck.ScatterplotLayer({id: 'quakes', data: NA.quakes || [], pickable: true, getPosition: q => [q.lng, q.lat], radiusUnits: 'pixels',
+    if (false) out.push(new deck.ScatterplotLayer({id: 'quakes', data: NA.quakes || [], pickable: true, getPosition: q => [q.lng, q.lat], radiusUnits: 'pixels',
       getRadius: q => (q.id === sel ? 4 : 2) + Math.pow(Math.max(q.m, 2.5) - 2, 1.6) * 2.4, getFillColor: q => [...quakeCol(q.m), Date.now() - new Date(q.at) < 864e5 ? 220 : 120], stroked: true,
       getLineColor: q => q.id === sel ? [255, 255, 255, 255] : [20, 10, 0, 180], getLineWidth: q => q.id === sel ? 2 : .8, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel, getLineColor: sel, getLineWidth: sel}}));
     if (S.layers.na_bwt) out.push(new deck.ScatterplotLayer({id: 'bwt', data: NA.border || [], pickable: true, getPosition: p => [p.lng, p.lat], radiusUnits: 'pixels',
@@ -1047,7 +1133,7 @@ function geoDetail(x) {
 }
 
 /* ---------- Top of the day, Command view, While you were away ---------- */
-const THEATRE_OF = {event: 'ua', sea: 'world', news: 'news', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world'};
+const THEATRE_OF = {event: 'ua', inc: 'world', news: 'news', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world'};
 const KEYW = /captur|liberat|advanc|entered|encircl|killed|dead|casualt|ballistic|missile|kinzhal|iskander|kalibr|energy|power plant|substation|refinery|oil depot|kyiv|kharkiv|odesa|zaporizh|dnipro|pokrovsk|kostiantyniv|kramatorsk|sloviansk/i;
 function topItems(sinceMs, limit = 8) {
   const now = Date.now(), since = sinceMs || now - 1.5 * 864e5, out = [], t = dayNum(todayISO), sinceDay = dayNum(new Date(since).toISOString().slice(0, 10));
@@ -1055,34 +1141,33 @@ function topItems(sinceMs, limit = 8) {
   // Ukraine: reports dated on or after the start day (the source map gives dates, not times)
   const ua = events.filter(e => e.dn != null && e.dn >= Math.min(sinceDay, t - (sinceMs ? 0 : 1)));
   for (const e of ua) push(e, (e.cat === 'ground' ? 5 : e.cat === 'strike' ? 3 : 1.5) - (e.src === 'uacm' ? 1 : 0) + (KEYW.test(e.n) ? 2.5 : 0) + (e.dn === t ? 1 : 0), new Date(e.date + 'T12:00:00').getTime(), e.cat === 'strike' ? 'Strike' : e.cat === 'ground' ? 'Ground' : 'Ukraine', REP[e.cat].c);
-  for (const a of SEA.items || []) { const at = a.at ? new Date(a.at).getTime() : 0; if (at >= since) push(a, {attack: 7, board: 6, susp: 3.5, adv: 2.5, other: 2}[a.k] || 2, at, 'Shipping', SEA_T[a.k].hex); }
+  for (const a of INC.items || []) { const at = a.at ? new Date(a.at).getTime() : 0; if (at >= since) push(a, (a.r === 'ir' ? {loss: 7, ship: 6.5, missile: 6, us: 4, drone: 3.5, naval: 4.5}[a.c] || 2.5 : 3.5) + Math.min(4, Math.sqrt(a.k || 0)), at, a.r === 'ir' ? 'Iran & Gulf' : REGION[a.r], incT(a).hex); }
   for (const n of NEWS.items || []) { const at = new Date(n.at || n.seen).getTime(); if (at >= since) push(n, 4.5 + (n.img ? .3 : 0), at, 'News', '#ff6b5e'); }
   for (const b of NA.brief || []) { const at = b.at ? new Date(b.at).getTime() : 0; if (at >= since) push(b, b.eo ? 5.5 : 3, at, BRIEF_SRC[b.src_].lbl, BRIEF_SRC[b.src_].c); }
-  for (const q of NA.quakes || []) { const at = new Date(q.at).getTime(); if (at >= since && q.m >= 5) push(q, 3 + (q.m - 5) * 2.5, at, 'Earthquake', '#ffba3c'); }
   const seen = new Set();
   return out.filter(o => o.k && !seen.has(o.k) && seen.add(o.k)).sort((a, b) => b.score - a.score || b.at - a.at).slice(0, limit);
 }
 function openItem(id) {
   const x = byId.get(id); if (!x) return;
-  const th = THEATRE_OF[x.kind]; if (th && th !== S.theatre) setTheatre(th, false);
+  const th = x.kind === 'inc' && x.r === 'ir' ? 'iran' : THEATRE_OF[x.kind]; if (th && th !== S.theatre) setTheatre(th, false);
   if (th === 'world') setPane(x.kind === 'ctry' ? 'countries' : 'feed');
   if (x.kind === 'ctry' && !DEM[x.code]) return;
   setTimeout(() => select(id, true), 60);
 }
-const itemTitle = x => x.kind === 'quake' ? `M${x.m.toFixed(1)} earthquake · ${x.p}` : x.kind === 'sea' ? `${x.type}${x.place ? ' · ' + x.place : ''}${x.vessel ? ' · ' + x.vessel : ''}` : (x.t || x.n);
-const itemRow = o => `<button class="ti" data-open="${o.x.id}"><i style="background:${o.col}"></i><span><b>${esc(itemTitle(o.x))}</b><small>${esc(o.label)} · ${o.x.kind === 'event' ? (o.x.dn === dayNum(todayISO) ? 'today' : fmtDate(o.x.date)) : ago(new Date(o.at).toISOString())}</small></span></button>`;
+const itemTitle = x => x.kind === 'quake' ? `M${x.m.toFixed(1)} earthquake · ${x.p}` : x.kind === 'inc' ? x.n : (x.t || x.n);
+const itemRow = o => `<button class="ti" data-open="${o.x.id}"><i style="background:${o.col}"></i><span><b>${esc(itemTitle(o.x))}</b><small>${esc(o.label)} · ${o.x.kind === 'event' || o.x.kind === 'inc' ? (o.x.dn === dayNum(todayISO) ? 'today' : o.x.dn === dayNum(todayISO) - 1 ? 'yesterday' : fmtDate(o.x.date)) : ago(new Date(o.at).toISOString())}</small></span></button>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { if (b.closest('#away')) awayClose(); openItem(+b.dataset.open); } });
 
 /* background loading + periodic refresh of every source (the always-on screen never goes stale) */
-function loadAllSources() { loadSea(); loadNews(); loadNA(); loadDem(); }
+function loadAllSources() { loadInc(); loadNews(); loadNA(); loadDem(); }
 function refreshSources() {
-  seaP = null; newsP = null; naP = null; delete window.GEO_UKMTO; delete window.GEO_NEWS; delete window.GEO_NA;
+  incP = null; newsP = null; naP = null; delete window.GEO_S2; delete window.GEO_NEWS; delete window.GEO_NA;
   loadAllSources(); setTimeout(() => { cmdRender(); }, 4000);
 }
 setInterval(refreshSources, 10 * 6e4);
 
 /* Command view */
-const CMD = {cycle: true, order: ['ua', 'world', 'news'], i: 0, t: null, left: 0, lock: null, tick: null};
+const CMD = {cycle: true, order: ['ua', 'iran', 'world', 'news'], i: 0, t: null, left: 0, lock: null, tick: null};
 function clocksHTML() {
   const z = [['Toronto', 'America/Toronto'], ['Kyiv', 'Europe/Kyiv'], ['London', 'Europe/London'], ['UTC', 'UTC']], d = new Date();
   return `<div class="clk main"><b>${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: z[0][1]})}</b><span>${d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', timeZone: z[0][1]})} · Toronto</span></div>`
@@ -1095,7 +1180,7 @@ function cmdRender() {
   const ua = events.filter(e => e.dn === dayNum(todayISO));
   $('#cmdTop').innerHTML = `<div class="ch">Top of the day<span>${ua.length ? `Ukraine today: ${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground` : ''}</span></div>`
     + (T.length ? T.map(itemRow).join('') : '<div class="empty">Quiet so far today.</div>');
-  $('#cmdCycle').innerHTML = `<button id="cmdCyc" class="${CMD.cycle ? 'on' : ''}">${CMD.cycle ? '❚❚ Cycling' : '▶ Cycle views'}</button><span>${CMD.cycle ? `${{ua: 'Ukraine', world: 'World', news: 'News'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s` : 'Holding on ' + ({ua: 'Ukraine', world: 'World', uk: 'UK', news: 'News'}[S.theatre])}</span>`;
+  $('#cmdCycle').innerHTML = `<button id="cmdCyc" class="${CMD.cycle ? 'on' : ''}">${CMD.cycle ? '❚❚ Cycling' : '▶ Cycle views'}</button><span>${CMD.cycle ? `${{ua: 'Ukraine', iran: 'Iran', world: 'World', news: 'News'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s` : 'Holding on ' + ({ua: 'Ukraine', iran: 'Iran', world: 'World', uk: 'UK', news: 'News'}[S.theatre])}</span>`;
   // ticker: headlines + markets
   const mk = ((NA.d && NA.d.markets) || []).map(m => `<span class="tk mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}">${esc(m.n)} <b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b> ${m.chg != null ? (m.chg > 0 ? '▲' : '▼') + Math.abs(m.chg).toFixed(2) + '%' : ''}</span>`).join('');
   const heads = topItems(Date.now() - 2 * 864e5, 24).map(o => `<span class="tk" data-open="${o.x.id}"><i style="background:${o.col}"></i>${esc(itemTitle(o.x))}</span>`).join('');
@@ -1105,7 +1190,7 @@ function cmdRender() {
 function cmdTick() {
   if (CMD.cycle) { CMD.left--; if (CMD.left <= 0) { CMD.i = (CMD.i + 1) % CMD.order.length; CMD.left = 45; closeDetail(); setTheatre(CMD.order[CMD.i]); } }
   $('#cmdClocks').innerHTML = clocksHTML();
-  const c = $('#cmdCycle span'); if (c && CMD.cycle) c.textContent = `${{ua: 'Ukraine', world: 'World', news: 'News'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s`;
+  const c = $('#cmdCycle span'); if (c && CMD.cycle) c.textContent = `${{ua: 'Ukraine', iran: 'Iran', world: 'World', news: 'News'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s`;
 }
 async function cmdOn(on) {
   document.body.classList.toggle('cmd', on);
@@ -1148,7 +1233,7 @@ function awayOpen(force) {
   const last = LS.get('vantage.seen', 0), since = last || Date.now() - 12 * 36e5;
   if (!force && (!last || Date.now() - last < 3 * 36e5)) { if (!last) markSeen(); return; }
   const hrs = Math.round((Date.now() - since) / 36e5), snap = LS.get('vantage.snap', {});
-  const T = topItems(since, 40), KB = {ua: ['event'], sea: ['sea'], news: ['news'], na: ['brief', 'quake']}, by = k => T.filter(o => KB[k].includes(o.x.kind));
+  const T = topItems(since, 40), KB = {ua: ['event'], news: ['news'], na: ['brief']}, by = k => k === 'ir' ? T.filter(o => o.x.kind === 'inc' && o.x.r === 'ir') : k === 'inc' ? T.filter(o => o.x.kind === 'inc' && o.x.r !== 'ir') : T.filter(o => KB[k].includes(o.x.kind));
   const sinceDay = new Date(since).toISOString().slice(0, 10), ua = events.filter(e => e.dn != null && e.dn >= dayNum(sinceDay));
   const sec = (title, sub, rows, empty) => `<section><h3>${title}${sub ? `<span>${sub}</span>` : ''}</h3>${rows.length ? rows.map(itemRow).join('') : `<p class="quiet">${empty}</p>`}</section>`;
   const changes = [];
@@ -1157,7 +1242,8 @@ function awayOpen(force) {
   $('#awayBody').innerHTML = `<header><div><h2>While you were away</h2><p>Last here ${hrs < 1 ? 'under an hour' : hrs + ' hours'} ago · ${new Date(since).toLocaleString('en-GB', {weekday: 'short', hour: '2-digit', minute: '2-digit'})}</p></div><button class="iconbtn" id="awayX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="aw-top">${T.slice(0, 5).map(itemRow).join('') || '<p class="quiet">Nothing major since your last visit.</p>'}</div>
     ${sec('Ukraine', `${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground actions · since ${fmtDate(sinceDay)}`, by('ua').slice(0, 4), 'No new reports on the map.')}
-    ${sec('Shipping', `${(SEA.items || []).filter(a => a.at && new Date(a.at) >= since).length} UKMTO alerts`, by('sea').slice(0, 3), 'No new UKMTO alerts.')}
+    ${sec('Iran & the Gulf', `${(INC.ir || []).filter(a => a.at && new Date(a.at) >= since).length} events logged`, by('ir').slice(0, 3), 'No new events logged.')}
+    ${sec('Incidents', `${(INC.w || []).filter(a => a.at && new Date(a.at) >= since).length} in Europe, the US and elsewhere`, by('inc').slice(0, 3), 'No new incidents logged.')}
     ${sec('News', '', by('news').slice(0, 4), 'No new urgent headlines.')}
     ${sec('North America', mk ? '' : '', by('na').slice(0, 4), 'No new orders or statements.')}${mk ? `<div class="mkrow">Markets since your last visit: ${mk}</div>` : ''}
     ${changes.length ? `<section><h3>Who governs · changes</h3>${changes.join('')}</section>` : ''}
@@ -1165,7 +1251,7 @@ function awayOpen(force) {
   $('#away').hidden = false;
   $('#awayX').onclick = $('#awayDone').onclick = awayClose;
 }
-$('#awayBtn').onclick = () => { loadAllSources(); Promise.allSettled([seaP, newsP, naP]).then(() => awayOpen(true)); };
+$('#awayBtn').onclick = () => { loadAllSources(); Promise.allSettled([incP, newsP, naP]).then(() => awayOpen(true)); };
 $('#away').addEventListener('click', e => { if (e.target.id === 'away') awayClose(); });
 
 /* ---------- KPI strip: grouped key figures for each theatre ---------- */
@@ -1216,9 +1302,9 @@ function kpiUA() {
 }
 function kpiWorld() {
   const T = dayNum(todayISO), t30 = Date.now() - 30 * 864e5, t60 = Date.now() - 60 * 864e5;
-  const sea = SEA.items || [], att = sea.filter(a => a.k === 'attack' && a.at && new Date(a.at) > t30).length, attPrev = sea.filter(a => a.k === 'attack' && a.at && new Date(a.at) > t60 && new Date(a.at) <= t30).length;
+  const W_ = INC.w || [], in30 = a => a.at && new Date(a.at) > t30, in60 = a => a.at && new Date(a.at) > t60 && new Date(a.at) <= t30;
+  const inc = W_.filter(in30).length, incPrev = W_.filter(in60).length, us30 = W_.filter(a => a.r === 'us' && in30(a)).length, eu30 = W_.filter(a => a.r === 'eu' && in30(a)).length;
   const brief = (NA.brief || []).filter(b => b.dn === T || b.dn === T - 1).length;
-  const q5 = (NA.quakes || []).filter(e => e.m >= 5).length;
   const mk = ((NA.d && NA.d.markets) || []).filter(m => ['^GSPC', '^GSPTSE', 'CL=F', 'GC=F', 'CAD=X'].includes(m.s)).map(m => card({l: m.n, v: m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2), tone: m.chg > 0 ? 'good' : m.chg < 0 ? 'hot' : '', title: `${m.src} · ${new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}`,
     d: m.chg != null ? `<span class="kd ${m.chg > 0 ? 'good' : m.chg < 0 ? 'bad' : 'flat'}">${m.chg > 0 ? '▲' : m.chg < 0 ? '▼' : '•'} ${Math.abs(m.chg).toFixed(2)}% <em>day</em></span>` : '', viz: line(m.spark, m.chg >= 0 ? '#5fd38d' : '#ff7b6e')}));
   let eu = [];
@@ -1228,8 +1314,22 @@ function kpiWorld() {
     eu = [card({l: `Fertility · ${y}`, v: avg ? avg.toFixed(2) : '–', d: delta(avg && +avg.toFixed(2), prev && +prev.toFixed(2), '', `vs ${y - 10}`), tone: 'hot', open: ''}),
       mb ? card({l: `Immigrant background · ${yb}`, v: mb.toFixed(1), u: '%', d: delta(+mb.toFixed(1), mbp && +mbp.toFixed(1), ' pts', `vs ${yb - 3}`)}) : ''].filter(Boolean);
   }
-  return group('Briefing', [card({l: 'Items, last 2 days', v: brief, s: 'White House, US orders, Canada PM'}), card({l: 'Ship attacks, 30 days', dot: '#ff483a', v: att, d: delta(att, attPrev, '', 'vs 30 days before'), tone: att > attPrev ? 'hot' : ''}), card({l: 'Quakes M5+, 7 days', dot: '#ffba3c', v: q5})])
+  return group('Briefing', [card({l: 'Items, last 2 days', v: brief, s: 'White House, US orders, Canada PM'}), card({l: 'Incidents, 30 days', dot: '#ff483a', v: inc, d: delta(inc, incPrev, '', 'vs 30 days before'), tone: inc > incPrev ? 'hot' : ''}), card({l: 'US · Europe, 30 days', v: `${us30} · ${eu30}`, s: 'S2 Underground trackers'})])
     + group('Markets', mk) + group('Europe', eu);
+}
+function kpiIran() {
+  if (!INC.ir) return group('Iran & the Gulf', [card({l: 'Loading', v: '…'})]);
+  const T = dayNum(todayISO), I = INC.ir.filter(a => a.dn != null && a.dn <= T), n = (f, a, b) => I.filter(e => f(e) && e.dn > T - a && e.dn <= T - b).length;
+  const daily = Array.from({length: 14}, (_, i) => I.filter(e => e.dn === T - 13 + i).length), last = I.length ? I[0] : null;
+  const isUS = e => e.c === 'us', isM = e => e.c === 'missile', isSh = e => e.c === 'ship', isL = e => e.c === 'loss';
+  return group('Last 7 days', [
+      card({l: 'US strikes', dot: IR_T.us.hex, v: n(isUS, 7, 0), d: delta(n(isUS, 7, 0), n(isUS, 14, 7), '', 'vs week before')}),
+      card({l: 'Iranian missile strikes', dot: IR_T.missile.hex, v: n(isM, 7, 0), d: delta(n(isM, 7, 0), n(isM, 14, 7), '', 'vs week before'), tone: n(isM, 7, 0) > n(isM, 14, 7) ? 'hot' : ''}),
+      card({l: 'Ships sunk or struck', dot: IR_T.ship.hex, v: n(isSh, 7, 0), d: delta(n(isSh, 7, 0), n(isSh, 14, 7), '', 'vs week before'), tone: n(isSh, 7, 0) ? 'warm' : ''})])
+    + group('Two-week trend', [card({l: 'Events, last 14 days', v: daily.reduce((a, b) => a + b, 0), viz: spark(daily, '#ff7a59'), s: last ? 'latest ' + fmtDate(last.date) : ''}),
+      card({l: 'Aircraft & warships lost', dot: IR_T.loss.hex, v: n(isL, 30, 0), s: 'last 30 days'})])
+    + group('Since tracking began', [card({l: 'Events logged', v: INC.ir.length.toLocaleString(), s: `${INC.ir.filter(isUS).length.toLocaleString()} US strikes · ${INC.ir.filter(isM).length} missile strikes`}),
+      card({l: 'Vessels sunk', v: INC.ir.filter(e => /sunk/i.test(e.t) && isSh(e)).length, s: 'merchant ships'})]);
 }
 function kpiUK() {
   if (!ASY.all) return group('Census 2021', [card({l: 'Loading', v: '…'})]);
@@ -1257,7 +1357,7 @@ function kpiNews() {
 function renderKPI() {
   const box = $('#kpi'); if (!box) return;
   let html = '';
-  try { html = S.theatre === 'ua' ? kpiUA() : S.theatre === 'world' ? kpiWorld() : S.theatre === 'uk' ? kpiUK() : S.theatre === 'news' ? kpiNews() : ''; } catch (e) { console.warn('kpi', e); }
+  try { html = S.theatre === 'ua' ? kpiUA() : S.theatre === 'world' ? kpiWorld() : S.theatre === 'iran' ? kpiIran() : S.theatre === 'uk' ? kpiUK() : S.theatre === 'news' ? kpiNews() : ''; } catch (e) { console.warn('kpi', e); }
   if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
   box.hidden = !html;
 }
@@ -1267,7 +1367,7 @@ setInterval(kpiSoon, 60000);
 setTimeout(() => { if (!LIVE.fires) loadScript('data/fires.js?' + Math.floor(Date.now() / 6e5)).then(() => { if (!LIVE.fires) LIVE.fires = (window.GEO_FIRES || {}).pts || []; kpiSoon(); }).catch(() => {}); }, 2500);
 
 /* ---------- theatre switch ---------- */
-const THEATRE = {world: {sub: 'World briefing', cam: [40, -28, 2.7]}, eu: {sub: 'Europe · population & government', cam: [53, 15, 4.1]}, na: {sub: 'North America', cam: [47, -96, 3.7]}, ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, sea: {sub: 'Maritime · UKMTO alerts', cam: [19, 50, 4.4]}};
+const THEATRE = {world: {sub: 'World briefing', cam: [40, -28, 2.7]}, eu: {sub: 'Europe · population & government', cam: [53, 15, 4.1]}, na: {sub: 'North America', cam: [47, -96, 3.7]}, ua: {sub: 'Live · Russia–Ukraine', cam: [48.5, 36.6, 7]}, uk: {sub: 'United Kingdom · Census 2021', cam: [54.6, -3.2, 5.6]}, news: {sub: 'World news', cam: [32, 25, 2.7]}, iran: {sub: 'Iran & the Gulf', cam: [27.6, 52.5, 5.2]}};
 function setTheatre(t, fly = true) {
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
   try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
@@ -1275,15 +1375,15 @@ function setTheatre(t, fly = true) {
   document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.body.dataset.theatre = t;
   $('.brand .sub').lastChild.textContent = THEATRE[t].sub;
-  $('#q').placeholder = t === 'world' ? 'Search alerts, orders, countries, leaders' : t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'sea' ? 'Search alerts, places, vessel types' : 'Search reports, places, units';
+  $('#q').placeholder = t === 'world' ? 'Search alerts, orders, countries, leaders' : t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'iran' ? 'Search strikes, ships, places' : 'Search reports, places, units';
   $('#asyLegend').hidden = t !== 'uk';
   closeDetail();
   if (t === 'uk') loadAsylum();
   if (t === 'news') { S.newsPlace = null; loadNews(); }
-  if (t === 'sea') loadSea();
+  if (t === 'iran') { loadInc(); loadRef('iran'); }
   if (t === 'eu' || t === 'world') loadDem();
   if (t === 'na' || t === 'world') loadNA();
-  if (t === 'world') loadSea();
+  if (t === 'world') { loadInc(); if (S.layers.w_cab || S.layers.w_pla || S.layers.w_sau) loadRef('world'); if (['us_pow', 'us_grid', 'us_pipe', 'us_mil'].some(k => S.layers[k])) loadRef('us'); }
   if ((t !== 'world' && S.pane === 'countries') || (t === 'news' && S.pane === 'layers')) setPane('feed');
   yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();
@@ -1326,10 +1426,20 @@ function overlays() {
   + section('live', 'Map', row('borders', 'Country borders', '<span class="pinsw"><i class="lsw" style="background:#fff;box-shadow:0 0 0 1.5px #06080b"></i></span>', '', 'Crisp borders drawn over the map so they stay visible under zones and markers') + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
 }
 function renderLayers() {
-  if (S.theatre === 'sea') {
-    const c = k => (SEA.items || []).filter(a => a.k === k).length;
-    $('#layerList').innerHTML = section('sea', 'Alert types', Object.entries(SEA_T).map(([k, t]) => row('m_' + k, t.lbl, `<span class="pinsw"><i class="sdot" style="background:${t.hex}"></i></span>`, c(k))).join('')
-      + `<div class="lnote">UK Maritime Trade Operations alerts for the Red Sea, Gulf of Aden, Arabian Sea, Gulf of Oman, Strait of Hormuz and Persian Gulf. Checked every 30 minutes.</div>`) + liveNote();
+  const dot = h => `<span class="pinsw"><i class="sdot" style="background:${h}"></i></span>`, lsw = h => `<span class="pinsw"><i class="lsw" style="background:${h}"></i></span>`;
+  const multi = hs => `<span class="pinsw"><span class="zsw">${hs.map(h => `<i style="background:${h}"></i>`).join('')}</span></span>`;
+  const refCt = (k, f) => REF[k] && !REF[k].err ? f(REF[k]).toLocaleString() : '';
+  if (S.theatre === 'iran') {
+    const c = k => (INC.ir || []).filter(a => a.c === k).length;
+    $('#layerList').innerHTML = section('iev', 'Events', Object.entries(IR_T).filter(([k]) => c(k) || k !== 'other').map(([k, t]) => row('i_' + k, t.lbl, dot(t.hex), c(k))).join('')
+        + `<div class="lnote">Strikes, missile launches, ship losses and naval incidents logged by S2 Underground from open sources, refreshed every 30 minutes. A halo marks the last 3 days. Use the date menu to look back.</div>`)
+      + section('isite', 'Sites & infrastructure',
+        row('i_sites', 'Iranian military sites', multi([SITE_T.bunker.hex, SITE_T.ammo.hex, SITE_T.air.hex, SITE_T.ad.hex]), refCt('iran', R => R.sites.length), 'Bunker entrances, ammunition dumps, airbases, air defence, ports. Colour shows the type; click one for details')
+        + row('i_infra', 'Gulf oil, gas & water', dot(SITE_T.energy.hex), refCt('iran', R => R.infra.length), 'Offshore rigs, petroleum facilities and desalination plants')
+        + row('i_pipes', 'Pipelines', lsw('#facc15'), refCt('iran', R => R.pipes.length), 'Existing (solid) and proposed (faint) gas and oil pipelines, Persian Gulf and Caspian')
+        + row('i_mines', 'Reported minefields', dot('#ff483a'), refCt('iran', R => R.mines.length), 'Areas S2 marks as mined by the IRGC Navy')
+        + `<div class="pinkey">${['nuclear', 'missile', 'air', 'ad', 'naval', 'bunker', 'ammo', 'energy', 'ground'].map(k => `<span><i class="sdot" style="background:${SITE_T[k].hex}"></i>${SITE_T[k].lbl}</span>`).join('')}</div>`)
+      + section('iabout', 'Source', `<div class="lnote">S2 Underground Common Intelligence Picture, a volunteer OSINT map maintained by hand. Entries often rest on a single social-media post and are not independently verified. Licensed CC BY-NC-SA 4.0.</div>`, false);
     return;
   }
   if (S.theatre === 'news') {
@@ -1338,14 +1448,23 @@ function renderLayers() {
     return;
   }
   if (S.theatre === 'world') {
-    const c = k => (SEA.items || []).filter(a => a.k === k).length;
+    const c = k => (INC.w || []).filter(a => a.c === k).length;
     $('#layerList').innerHTML = section('wmap', 'On the map',
-      row('w_ctry', 'Countries coloured', '<span class="pinsw"><span class="zsw"><i style="background:#b3262e"></i><i style="background:#f39a3a"></i><i style="background:#e8ecef"></i><i style="background:#1f9e8a"></i></span></span>', (DEM.codes || []).length || '', 'Colour Europe, the US and Canada by the measure picked in the Countries tab')
-      + row('w_sea', 'Shipping alerts', '<span class="pinsw"><i class="sdot" style="background:#ff483a"></i></span>', (SEA.items || []).length || '', 'UK Maritime Trade Operations: Red Sea, Gulf of Aden, Hormuz and the Gulf')
-      + row('na_quake', 'Earthquakes · 7 days', '<span class="pinsw"><i class="sdot" style="background:#ffba3c"></i></span>', (NA.quakes || []).length || '', 'USGS, magnitude 2.5 and up in North America')
-      + row('na_bwt', 'US–Canada border waits', '<span class="pinsw"><i class="sdot" style="background:#34c759"></i></span>', (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
-      + section('wsea', 'Shipping alert types', Object.entries(SEA_T).map(([k, t]) => row('m_' + k, t.lbl, `<span class="pinsw"><i class="sdot" style="background:${t.hex}"></i></span>`, c(k))).join(''), false)
-      + section('wabout', 'Sources', `<div class="lnote">Briefing: White House presidential actions, documents signed by the President (Federal Register), the Prime Minister of Canada, UKMTO shipping alerts and USGS earthquakes. Countries: Eurostat, the UN Population Division and Wikipedia's lists of current leaders and ruling parties.</div>`, false);
+      row('w_ctry', 'Countries coloured', multi(['#b3262e', '#f39a3a', '#e8ecef', '#1f9e8a']), (DEM.codes || []).length || '', 'Colour Europe, the US and Canada by the measure picked in the Countries tab')
+      + row('w_inc', 'Incidents', dot('#ff483a'), (INC.w || []).length || '', 'Attacks, violent crime and unrest in Europe, the US and elsewhere, logged by S2 Underground')
+      + row('na_bwt', 'US–Canada border waits', dot('#34c759'), (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
+      + section('winc', 'Incident types', Object.entries(W_T).filter(([k]) => c(k)).map(([k, t]) => row('wc_' + k, t.lbl, dot(t.hex), c(k))).join('')
+        + '<div class="lnote">Ukraine war strikes are left out here; they are in the Ukraine view. US locations are rounded to about 100 m and no names or addresses are shown.</div>', false)
+      + section('wus', 'US infrastructure',
+        row('us_pow', 'Power plants, 100 MW+', multi([FUEL['natural gas'], FUEL.coal, FUEL.nuclear, FUEL.hydroelectric]), refCt('us', R => R.plants.length), 'US Energy Information Administration. Sized by capacity, coloured by fuel')
+        + row('us_grid', 'High-voltage grid', multi(['#ffe08a', '#ffb02e', '#ff7ad9']), refCt('us', R => R.tx.length), 'Transmission lines of 345 kV and above; substations appear as you zoom in (HIFLD)')
+        + row('us_pipe', 'Pipelines', multi(['#fb7185', '#f59e0b']), refCt('us', R => R.pipes.length), 'Petroleum products (rose) and natural gas liquids (amber), HIFLD')
+        + row('us_mil', 'Military installations', dot('#86efac'), refCt('us', R => R.mil.length), 'Bases, ranges and training areas, Department of Defense (MIRTA)'), false)
+      + section('wglob', 'Global',
+        row('w_cab', 'Submarine internet cables', lsw('#38bdf8'), refCt('world', R => R.cables.length), 'Cable routes; landing stations appear as you zoom in')
+        + row('w_pla', 'China · PLA sites', multi([SITE_T.missile.hex, SITE_T.air.hex, SITE_T.ground.hex]), refCt('world', R => R.pla.length), 'Airbases, missile silos, mobile ICBM storage, naval bases (S2 Underground)')
+        + row('w_sau', 'Saudi Arabia · sites', multi([SITE_T.air.hex, SITE_T.energy.hex, SITE_T.ground.hex]), refCt('world', R => R.sau.length), 'Military and strategic sites (S2 Underground)'), false)
+      + section('wabout', 'Sources', `<div class="lnote">Briefing: White House presidential actions, documents signed by the President (Federal Register) and the Prime Minister of Canada. Incidents and the China and Saudi sites: S2 Underground's Common Intelligence Picture, hand-logged OSINT, not independently verified (CC BY-NC-SA 4.0). Infrastructure: EIA, HIFLD and DoD public data. Countries: Eurostat, the UN Population Division and Wikipedia's lists of current leaders and ruling parties.</div>`, false);
     return;
   }
   if (S.theatre === 'eu') {
@@ -1410,7 +1529,11 @@ function toggleLayer(k) {
   if (k.startsWith('n_')) { renderLayers(); }
   if (k.startsWith('na_') || k.startsWith('w_')) { renderLayers(); }
   if (k === 'w_ctry') demLegend();
+  if (S.layers[k] && ['w_cab', 'w_pla', 'w_sau'].includes(k)) loadRef('world');
+  if (S.layers[k] && k.startsWith('us_')) loadRef('us');
+  if (/^(i_|wc_|us_)/.test(k)) renderLayers();
   if (ready && (k.startsWith('w_') || k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
+  if (ready && /^(i_|wc_|us_)/.test(k)) M.draw();
   refresh();
 }
 
@@ -1518,13 +1641,22 @@ function renderDetail(x) {
     const o = x.o; tag = 'GPS interference';
     hero = `<div class="dhero"><div class="dday" style="font-size:38px">${Math.round(o.pct)}%</div><div><div class="dmon">of aircraft degraded</div><div class="dwk">${o.bad} of ${o.n} aircraft in this 1° square</div></div></div>`;
     body = 'Aircraft broadcast how accurate their GPS position is. When many in one area report poor accuracy at once, it usually means jamming or spoofing. Based only on aircraft currently loaded on the map.';
-  } else if (x.kind === 'sea') {
-    tag = x.type;
-    const d = x.at ? new Date(x.at) : null, ago_ = x.dn !== null ? dayNum(todayISO) - x.dn : null;
-    hero = d ? `<div class="dhero"><div class="dday">${d.getUTCDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'})}</div><div class="dwk">${d.toISOString().slice(11, 16)} UTC · ${ago_ === 0 ? 'today' : ago_ === 1 ? 'yesterday' : ago_ + ' days ago'}</div></div></div>` : '';
-    title = `${x.place || 'At sea'}${x.vessel ? ' · ' + x.vessel : ''}${x.name ? ' (' + x.name + ')' : ''}`;
-    body = x.d;
-    x = {...x, l: [], _bars: x.pdf ? `<a class="cta" href="${esc(x.pdf)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Official ${esc(x.issuer)} notice</b><small>${esc(x.partner || 'PDF on ukmto.org')}</small></span>${ARROW}</a>` : ''};
+  } else if (x.kind === 'inc') {
+    tag = x.t;
+    const ago_ = x.dn !== null ? dayNum(todayISO) - x.dn : null;
+    hero = x.date ? `<div class="dhero"><div class="dday">${new Date(x.date + 'T12:00:00').getDate()}</div><div><div class="dmon">${new Date(x.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${REGION[x.r]} · ${ago_ === 0 ? 'today' : ago_ === 1 ? 'yesterday' : ago_ + ' days ago'}</div></div></div>`
+      : `<div class="dhero und"><div class="dday">Date unclear</div><div><div class="dwk">Entered as ${esc(fmtLong(x.dx))}, which hasn't happened yet: likely a typo at the source</div></div></div>`;
+    title = x.n !== x.t ? x.n : ''; body = x.o && x.o.replace(/\.$/, '') !== x.n ? x.o : ''; if (x.nm && /^warning\b/i.test(x.nm)) body = (body ? body + '\n\n' : '') + 'UKMTO ' + x.nm.toLowerCase() + '.';
+    const CL = {civilian: 'Civilians', friendly: 'Friendly', enemy: 'Enemy', neutral: 'Neutral', unknown: 'Unknown'};
+    const cas = Object.entries(x.cas || {});
+    x = {...x, l: x.u || [], img: [], _bars: (cas.length ? `<div class="dsec">Reported casualties</div><div class="wxgrid">${cas.map(([g, [k, w]]) => `<div><span>${CL[g] || g}</span><b>${k} killed</b><small>${w} wounded</small></div>`).join('')}</div>` : '')
+      + `<div class="kv">${x.m ? `<div><span>Motive (S2's label)</span><b>${esc(x.m)}</b></div>` : ''}<div><span>Tracker</span><b>${{irk: 'Iran kinetic events', euk: 'Kinetic activity · Europe', ock: 'Kinetic activity · outside the US', usk: 'Kinetic activity · United States', cct: 'Cultural crime tracker'}[x.s]}</b></div>${x.by ? `<div><span>Reported by</span><b>${esc(x.by)}</b></div>` : ''}</div>`
+      + `<p class="ddesc"><small>Logged by hand by S2 Underground from open sources, often a single post; not independently verified. Casualty groups use S2's own labels.${x.r === 'us' ? ' Location rounded to about 100 m; addresses and names are not shown.' : ''} CC BY-NC-SA 4.0.</small></p>`};
+  } else if (x.kind === 'ref') {
+    tag = x.tag;
+    hero = `<div class="dhero"><span class="zbig" style="background:${x.col}"></span><div><div class="dmon">${esc(x.n || x.tag)}</div><div class="dwk">${esc(x.sub || '')}</div></div></div>`;
+    body = {site: x.src === 's2' ? 'Location and type as mapped by S2 Underground from open sources. Not independently verified.' : '', plant: 'Generating capacity from the US Energy Information Administration (EIA-860). Plants of 100 MW and more.', sub: 'Substations of 345 kV and above, from HIFLD public data.', tx: 'High-voltage lines of 345 kV and above, from HIFLD public data.', pipe: x.src === 's2' ? 'Existing and proposed pipelines around the Persian Gulf and Caspian Sea.' : 'From HIFLD public data. Routes are approximate at this zoom.', mil: 'Military installations, ranges and training areas reported by the Department of Defense (MIRTA). Pinned at the centre of the site.', cable: 'Route of a submarine telecommunications cable. Routes are schematic.', landing: 'Where a submarine cable comes ashore.', mine: 'Area S2 Underground marks as mined by the IRGC Navy. An estimate, not an official chart.'}[x.rk] || '';
+    x = {...x, l: x.u ? [x.u] : [], img: []};
   } else if (x.kind === 'wx') {
     tag = 'Weather';
     if (x.loading) { hero = '<div class="dhero"><div class="dwk">Fetching the forecast…</div></div>'; }
@@ -1569,7 +1701,7 @@ function renderDetail(x) {
     body = x.d || '';
   }
   const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [];
-  $('#dTag').className = 'tag ' + (x.kind === 'sea' ? 'sea-' + x.k : (x.cat || x.kind)); $('#dTag').textContent = tag;
+  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : ''; $('#dTag').textContent = tag;
   $('#dBody').innerHTML = `${hero}
     ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
     ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
@@ -1578,19 +1710,19 @@ function renderDetail(x) {
     ${imgs.length ? `<div class="dimgs">${imgs.map(s => `<img src="${esc(s)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>` : ''}
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
-      ${['event', 'sea', 'fire', 'unit', 'infra', 'belt'].includes(x.kind) ? `<a class="chip sat" href="https://browser.dataspace.copernicus.eu/?zoom=14&lat=${x.lat}&lng=${x.lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&fromTime=${isoOf(dayNum(todayISO) - 30)}T00%3A00%3A00.000Z&toTime=${todayISO}T23%3A59%3A59.999Z&layerId=1_TRUE_COLOR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg>Latest satellite image</a>` : ''}
+      ${['event', 'inc', 'ref', 'fire', 'unit', 'infra', 'belt'].includes(x.kind) ? `<a class="chip sat" href="https://browser.dataspace.copernicus.eu/?zoom=14&lat=${x.lat}&lng=${x.lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&fromTime=${isoOf(dayNum(todayISO) - 30)}T00%3A00%3A00.000Z&toTime=${todayISO}T23%3A59%3A59.999Z&layerId=1_TRUE_COLOR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg>Latest satellite image</a>` : ''}
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
-      ${x._chips != null ? x._chips : x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'sea' ? `<a class="chip" href="https://www.ukmto.org/maritime-security-alerts" target="_blank" rel="noopener">UKMTO alerts</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
+      ${x._chips != null ? x._chips : x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'inc' ? `<a class="chip" href="${REF_SRC.s2[1]}" target="_blank" rel="noopener">S2 Underground CIP</a>` : x.kind === 'ref' ? `<a class="chip" href="${REF_SRC[x.src][1]}" target="_blank" rel="noopener">${esc(REF_SRC[x.src][0])}</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
-  $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || (x.kind === 'sea' && S.theatre === 'sea') ? 'visible' : 'hidden';
+  $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || (x.kind === 'inc' && S.theatre === 'iran') ? 'visible' : 'hidden';
   if (x.kind === 'news') $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
 }
 function closeDetail() { LIVE.sel = null; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
-  if (S.theatre === 'sea') { const L = seaFiltered(), i = L.findIndex(a => a.id === S.selected), n = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i) + d))]; if (n) select(n.id, true); return; }
+  if (S.theatre === 'iran') { const L = S.incList || [], i = L.findIndex(a => a.id === S.selected), n = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i) + d))]; if (n) select(n.id, true); return; }
   const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
   if (n) { const k = S.list.indexOf(n); if (k >= S.feedLimit) { S.feedLimit = k + 20; renderFeed(); } select(n.id, true); }
 }
@@ -1599,7 +1731,7 @@ $('#dClose').onclick = closeDetail; $('#dPrev').onclick = () => step(-1); $('#dN
 /* ---------- tooltip / toast ---------- */
 function showTip(x, ev) {
   if (!x || !ev) return;
-  const sub = x.kind === 'live' ? x.sub : x.kind === 'sea' ? `${fmtDate(x.date)} · ${x.type}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${x.wb.toFixed(1)}% White British · ${Math.round(x.pop).toLocaleString()} residents` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
+  const sub = x.kind === 'live' ? x.sub : x.kind === 'inc' ? `${x.date ? fmtDate(x.date) : 'date unclear'} · ${x.t}${casTxt(x) ? ' · ' + casTxt(x) : ''}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${x.wb.toFixed(1)}% White British · ${Math.round(x.pop).toLocaleString()} residents` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
   const t = $('#tip');
   t.innerHTML = `${x.ic && x.kind !== 'event' ? `<img src="${iconUri(x.ic)}" alt="" style="height:28px;float:left;margin:0 9px 0 0">` : ''}${esc(x.n || ZONE_G[x.g]?.lbl || '')}<small>${esc(sub)}</small>`;
   t.style.left = Math.min(innerWidth - 300, ev.clientX + 14) + 'px';
@@ -1649,9 +1781,9 @@ document.body.dataset.theatre = S.theatre; renderLayers(); syncText(); refresh(t
 if (S.layers.archive) loadArchive();
 if (S.theatre === 'uk') loadAsylum();
 if (S.theatre === 'news') loadNews();
-if (S.theatre === 'sea') loadSea();
+if (S.theatre === 'iran') loadInc();
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([seaP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([incP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();

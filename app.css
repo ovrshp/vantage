@@ -885,8 +885,9 @@ body[data-theatre=news] .ptabs [data-p=layers]{display:none}
 @media (max-width:900px){
   .tbmid{display:flex!important;position:fixed;top:74px;left:14px;right:14px;margin:0;z-index:5}
   .tbmid .search{display:none}
-  .tbmid .seg.theatre{width:100%;display:grid;grid-template-columns:repeat(4,1fr);height:44px}
-  .tbmid .seg.theatre button{padding:0 6px;font-size:12.5px}
+  .tbmid .seg.theatre{width:100%;display:grid;grid-template-columns:repeat(5,1fr);height:44px}
+  .tbmid .seg.theatre button{padding:0 4px;font-size:12px;gap:4px}
+  .tbmid .seg.theatre button svg,.tbmid .seg.theatre button .flag{display:none}
   #panel{top:128px}
   .rail{max-width:calc(100vw - 28px);overflow-x:auto;scrollbar-width:none}
   .rail::-webkit-scrollbar{display:none}
@@ -894,3 +895,8 @@ body[data-theatre=news] .ptabs [data-p=layers]{display:none}
   body.nopanel .legendcard{bottom:80px!important}
   .dhero .dday{font-size:30px!important}
 }
+
+/* v25: Iran theatre, incident tags */
+.tbmid .seg.theatre button{white-space:nowrap}
+@media (max-width:1400px){.tbmid .seg.theatre button{padding:0 12px}}
+@media (max-width:1180px){.tbmid .seg.theatre button svg,.tbmid .seg.theatre button .flag{display:none}}
