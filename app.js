@@ -44,7 +44,9 @@ try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null');
 S.layers.asylum = S.theatre === 'uk';
 if (['eu', 'na'].includes(S.theatre)) S.theatre = 'world';
 if (S.theatre === 'sea') S.theatre = 'iran';
-for (const k of ['w_ctry', 'w_inc', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
+for (const k of ['w_inc', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
+// countries are plain and clickable by default; colouring is a switch (one-time reset of the old default)
+try { if (!localStorage.getItem('vantage.ctryv2')) { S.layers.w_ctry = false; localStorage.setItem('vantage.ctryv2', '1'); } } catch (_) { S.layers.w_ctry = false; }
 if (innerWidth < 900) document.body.classList.add('nopanel');
 
 function dayRange() {
@@ -161,8 +163,8 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) select(x.id); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: 'Click for population and government'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
@@ -228,7 +230,13 @@ const M = {
       const D_ = incFiltered(S.theatre === 'iran' ? 'ir' : 'w'), T0 = dayNum(todayISO);
       layers.push(new deck.IconLayer({id: 'inc-halo', data: D_.filter(a => a.dn != null && a.dn >= T0 - 2), getPosition: d => [d.lng, d.lat], sizeUnits: 'pixels',
         getIcon: () => ({id: 'glow', url: GLOW, width: 128, height: 128, mask: true}), getSize: d => d.dn >= T0 - 1 ? 46 : 34, getColor: d => hex(incT(d).hex, d.dn >= T0 - 1 ? 200 : 130)}));
-      layers.push(new deck.ScatterplotLayer({id: 'inc-dots', data: D_, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels',
+      const withIc = INC.ic ? D_.filter(d => (d._ic = d._ic !== undefined ? d._ic : s2Icon(d.s === 'dto' ? 'usk' : d.s, d.s === 'dto' ? 'ChemicalWeaponsAttack' : d.tr))) : [], noIc = INC.ic ? D_.filter(d => !d._ic) : D_, zf = this.zoom < 5 ? .62 : this.zoom < 7 ? .8 : 1;
+      // a soft colour disc under each symbol tells apart types that share one (S2 uses the same symbol for US and Iranian strikes)
+      if (withIc.length) layers.push(new deck.ScatterplotLayer({id: 'inc-under', data: withIc, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => Math.max(7, Math.min(17, d._ic[1] * zf * .5)), getFillColor: d => hex(incT(d).hex, 120), stroked: false, updateTriggers: {getRadius: zf}}));
+      if (withIc.length) layers.push(new deck.IconLayer({id: 'inc-icons', data: withIc, pickable: true, sizeUnits: 'pixels', alphaCutoff: .05, getPosition: d => [d.lng, d.lat],
+        getIcon: d => s2Def(d._ic[0]), getSize: d => Math.max(13, Math.min(34, d._ic[1] * zf)) * (d.id === sel ? 1.45 : 1), updateTriggers: {getSize: [sel, zf]}}));
+      if (withIc.some(d => d.id === sel)) layers.push(new deck.ScatterplotLayer({id: 'inc-selring', data: withIc.filter(d => d.id === sel), getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 22, filled: false, stroked: true, getLineColor: [255, 255, 255, 235], getLineWidth: 2, lineWidthUnits: 'pixels'}));
+      layers.push(new deck.ScatterplotLayer({id: 'inc-dots', data: noIc, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels',
         getRadius: d => d.id === sel ? 9 : d.k ? Math.min(8, 4.5 + Math.sqrt(d.k)) : 4.5, getFillColor: d => hex(incT(d).hex, 240), stroked: true,
         getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 190], getLineWidth: d => d.id === sel ? 2.6 : 1.1, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel, getLineColor: sel, getLineWidth: sel}}));
     }
@@ -504,8 +512,20 @@ const W_T = {shooting: {lbl: 'Shootings', hex: '#ff483a'}, stabbing: {lbl: 'Stab
 const REGION = {ir: 'Iran & Gulf', eu: 'Europe', oc: 'Rest of world', us: 'United States'};
 const incT = x => (x.r === 'ir' ? IR_T : W_T)[x.c] || W_T.other;
 const INC = {};
-let incP = null;
+let incP = null, s2iP = null;
+// S2 Underground's own map symbols (picture markers from their layers)
+function loadS2Icons() {
+  if (!s2iP) s2iP = fetch('data/s2icons.json?' + Math.floor(Date.now() / 864e5)).then(r => r.ok ? r.json() : null).then(j => { INC.ic = j; if (ready) M.draw(); }).catch(() => { s2iP = null; });
+  return s2iP;
+}
+// [icon id, size] for a layer key and raw type, or null
+function s2Icon(layer, raw) {
+  const L = INC.ic && INC.ic.layers[layer]; if (!L) return null;
+  const k = L.m[raw] || L.m[String(raw).replace(/\s+/g, '')] || L.d; return k && INC.ic.icons[k[0]] ? k : null;
+}
+const s2Def = (k) => { const I = INC.ic.icons[k]; return {id: 's2' + k, url: I.u, width: I.w, height: I.h}; };
 function loadInc() {
+  loadS2Icons();
   if (incP) return incP;
   incP = loadScript('data/s2.js?' + Math.floor(Date.now() / 6e5)).then(() => {
     const G = window.GEO_S2 || {items: []}; let i = 0;
@@ -555,19 +575,27 @@ function loadRef(k) {
 }
 const SITE_T = {nuclear: {lbl: 'Nuclear', hex: '#f7e463'}, missile: {lbl: 'Missile', hex: '#ff483a'}, air: {lbl: 'Air', hex: '#5aa9ff'}, ad: {lbl: 'Air defence & radar', hex: '#2dd4bf'},
   naval: {lbl: 'Naval & ports', hex: '#60a5fa'}, bunker: {lbl: 'Bunkers & tunnels', hex: '#a78bfa'}, ammo: {lbl: 'Ammunition', hex: '#ff9a3c'}, energy: {lbl: 'Energy', hex: '#facc15'}, ground: {lbl: 'Ground forces', hex: '#94a3b8'}, other: {lbl: 'Other', hex: '#aab4c3'}};
+const DOT = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="13" fill="#fff" stroke="#000" stroke-opacity=".5" stroke-width="2"/></svg>');
 const FUEL = {coal: '#9a8478', 'natural gas': '#f59e0b', nuclear: '#f7e463', hydroelectric: '#38bdf8', wind: '#a7f3d0', solar: '#fde047', petroleum: '#fb7185', batteries: '#c084fc', biomass: '#86efac', geothermal: '#f97316', other: '#94a3b8'};
 const fuelHex = f => FUEL[(f || '').toLowerCase()] || FUEL.other;
 const voltHex = v => v >= 700 ? '#ff7ad9' : v >= 500 ? '#ffb02e' : '#ffe08a';
 function refLayers(sel) {
   const out = [], L = S.layers, z = M.zoom, I = S.theatre === 'iran', W = S.theatre === 'world';
+  const s2sites = (id, layer, data, col, r, extra = {}) => {
+    if (!INC.ic) return dots(id, data, col, r, extra);
+    const f = typeof r === 'function' ? 1 : Math.max(.5, Math.min(1, r / 5));
+    return new deck.IconLayer({id, data, pickable: true, sizeUnits: 'pixels', alphaCutoff: .05, getPosition: d => [d[0], d[1]],
+      getIcon: d => { const k = s2Icon(layer, d[7]); return k ? s2Def(k[0]) : {id: 's2dot', url: DOT, width: 32, height: 32, mask: true}; },
+      getColor: d => s2Icon(layer, d[7]) ? [255, 255, 255, 255] : hex(SITE_T[d[2]].hex), getSize: d => { const k = s2Icon(layer, d[7]); return Math.max(11, Math.min(28, (k ? k[1] : 14) * f)); }, updateTriggers: {getSize: f}});
+  };
   const dots = (id, data, col, r, extra = {}) => new deck.ScatterplotLayer({id, data, pickable: true, getPosition: d => [d[0], d[1]], radiusUnits: 'pixels', getRadius: r,
     getFillColor: col, stroked: true, getLineColor: [8, 10, 14, 200], getLineWidth: .6, lineWidthUnits: 'pixels', ...extra});
   if (I && REF.iran && !REF.iran.err) {
     const R = REF.iran;
     if (L.i_mines) out.push(new deck.PolygonLayer({id: 'ref-mines', data: R.mines.filter(m => m.p.length > 3), getPolygon: d => d.p, pickable: true, getFillColor: [255, 72, 58, 40], getLineColor: [255, 72, 58, 220], getLineWidth: 1.4, lineWidthUnits: 'pixels'}));
     if (L.i_pipes) out.push(new deck.PathLayer({id: 'ref-gpipes', data: R.pipes, getPath: d => d.p, pickable: true, getColor: d => /propos|plan/i.test(d.s) ? [250, 204, 21, 110] : [250, 204, 21, 210], getWidth: 1.6, widthUnits: 'pixels'}));
-    if (L.i_sites) out.push(dots('ref-sites', R.sites, d => hex(SITE_T[d[2]].hex, 200), z < 6 ? 2.2 : z < 8 ? 3.4 : 5));
-    if (L.i_infra) out.push(dots('ref-infra', R.infra, d => hex(SITE_T[d[2]].hex, 220), z < 6 ? 2.4 : 4));
+    if (L.i_sites) out.push(s2sites('ref-sites', 'sites', R.sites, d => hex(SITE_T[d[2]].hex, 200), z < 6 ? 2.6 : z < 8 ? 3.6 : 5));
+    if (L.i_infra) out.push(s2sites('ref-infra', 'infra', R.infra, d => hex(SITE_T[d[2]].hex, 220), z < 6 ? 2.6 : 4));
   }
   if (W && REF.world && !REF.world.err) {
     const R = REF.world;
@@ -575,8 +603,8 @@ function refLayers(sel) {
       out.push(new deck.PathLayer({id: 'ref-cables', data: R.cableSegs || (R.cableSegs = R.cables.flatMap(c => c.p.map(p => ({c, p})))), getPath: d => d.p, pickable: true, wrapLongitude: true, getColor: [56, 189, 248, 120], getWidth: 1.1, widthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, 200]}));
       if (z >= 3.5) out.push(dots('ref-landing', R.landing, [125, 211, 252, 230], 2.6));
     }
-    if (L.w_pla) out.push(dots('ref-pla', R.pla, d => hex(SITE_T[d[2]].hex, 235), 4.5, {getLineColor: [255, 255, 255, 220], getLineWidth: 1}));
-    if (L.w_sau) out.push(dots('ref-sau', R.sau, d => hex(SITE_T[d[2]].hex, 235), 4, {getLineColor: [255, 255, 255, 220], getLineWidth: 1}));
+    if (L.w_pla) out.push(s2sites('ref-pla', 'pla', R.pla, d => hex(SITE_T[d[2]].hex, 235), 4.5, {getLineColor: [255, 255, 255, 220], getLineWidth: 1}));
+    if (L.w_sau) out.push(s2sites('ref-sau', 'sau', R.sau, d => hex(SITE_T[d[2]].hex, 235), 4, {getLineColor: [255, 255, 255, 220], getLineWidth: 1}));
   }
   if (W && REF.us && !REF.us.err) {
     const R = REF.us;
@@ -998,21 +1026,21 @@ const quakeCol = m => m >= 6 ? [255, 59, 48] : m >= 5 ? [255, 120, 40] : m >= 4 
 const waitCol = w => w == null ? [140, 150, 160] : w >= 45 ? [255, 69, 58] : w >= 20 ? [255, 176, 46] : [52, 199, 89];
 function geoLayers(sel) {
   const out = [];
-  if ((S.theatre === 'eu' || (S.theatre === 'world' && S.layers.w_ctry)) && GEO.cp && DEM.d) {
-    const pol = S.euMode === 'pol', k = S.met, m = MET[k], y = S.year;
-    const fill = d => { if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), 205] : [40, 46, 56, 120]; }
+  if ((S.theatre === 'eu' || S.theatre === 'world') && GEO.cp && DEM.d) {
+    const pol = S.euMode === 'pol', k = S.met, m = MET[k], y = S.year, tint = S.theatre === 'eu' || S.layers.w_ctry;
+    const fill = d => { if (!tint) return [255, 255, 255, 2]; if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), 205] : [40, 46, 56, 120]; }
       const v = valAt(d.code, k, y); return v ? [...ramp(m.stops, v.v), 215] : [40, 46, 56, 110]; };
     const isSel = d => DEM[d.code] && DEM[d.code].id === sel;
-    out.push(new deck.PolygonLayer({id: 'geo-veil', data: [{p: [[-180, -85], [180, -85], [180, 85], [-180, 85]]}], getPolygon: d => d.p, getFillColor: [6, 9, 14, S.basemap === 'sat' ? 95 : 35], stroked: false, pickable: false}));
+    if (tint) out.push(new deck.PolygonLayer({id: 'geo-veil', data: [{p: [[-180, -85], [180, -85], [180, 85], [-180, 85]]}], getPolygon: d => d.p, getFillColor: [6, 9, 14, S.basemap === 'sat' ? 95 : 35], stroked: false, pickable: false}));
     out.push(new deck.PolygonLayer({id: 'geo-fill', data: GEO.cp, pickable: true, getPolygon: d => d.rings, getFillColor: fill,
-      getLineColor: [255, 255, 255, 95], getLineWidth: .7, lineWidthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, 40],
-      transitions: {getFillColor: {duration: 450}}, updateTriggers: {getFillColor: [pol, k, y]}}));
+      getLineColor: [255, 255, 255, tint ? 95 : 0], getLineWidth: tint ? .7 : 0, lineWidthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, tint ? 40 : 28],
+      transitions: {getFillColor: {duration: 450}}, updateTriggers: {getFillColor: [pol, k, y, tint], getLineColor: tint, getLineWidth: tint}}));
     const selP = GEO.cp.filter(isSel);
     if (selP.length) {
       out.push(new deck.PolygonLayer({id: 'geo-sel-glow', data: selP, getPolygon: d => d.rings, filled: false, stroked: true, getLineColor: [255, 255, 255, 55], getLineWidth: 7, lineWidthUnits: 'pixels', lineJointRounded: true}));
       out.push(new deck.PolygonLayer({id: 'geo-sel', data: selP, getPolygon: d => d.rings, filled: true, getFillColor: [255, 255, 255, 22], stroked: true, getLineColor: [255, 255, 255, 240], getLineWidth: 1.8, lineWidthUnits: 'pixels', lineJointRounded: true}));
     }
-    if (M.zoom >= 3.5) out.push(new deck.TextLayer({id: 'geo-val', data: DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
+    if (tint && M.zoom >= 3.5) out.push(new deck.TextLayer({id: 'geo-val', data: DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
       getText: c => pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
       fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [pol, k, y]}}));
   }
@@ -1358,8 +1386,27 @@ function renderKPI() {
   const box = $('#kpi'); if (!box) return;
   let html = '';
   try { html = S.theatre === 'ua' ? kpiUA() : S.theatre === 'world' ? kpiWorld() : S.theatre === 'iran' ? kpiIran() : S.theatre === 'uk' ? kpiUK() : S.theatre === 'news' ? kpiNews() : ''; } catch (e) { console.warn('kpi', e); }
-  if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
-  box.hidden = !html;
+  if (box.dataset.h !== html) { box.dataset.h = html; const tr = box.querySelector('.ktrack'), x = tr ? tr.scrollLeft : 0;
+    box.innerHTML = `<button class="karr l" aria-label="Scroll left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ktrack">${html}</div><button class="karr r" aria-label="Scroll right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    box.querySelector('.ktrack').scrollLeft = x; }
+  box.hidden = !html; kpiEdges();
+}
+function kpiEdges() {
+  const box = $('#kpi'), tr = box && box.querySelector('.ktrack'); if (!tr) return;
+  const l = tr.scrollLeft > 4, r = tr.scrollLeft + tr.clientWidth < tr.scrollWidth - 4;
+  box.classList.toggle('can-l', l); box.classList.toggle('can-r', r);
+}
+{ const box = document.getElementById('kpi'); let drag = null;
+  box.addEventListener('scroll', kpiEdges, true);
+  addEventListener('resize', kpiEdges);
+  new ResizeObserver(kpiEdges).observe(box);
+  box.addEventListener('click', e => { const a = e.target.closest('.karr'); if (!a) return; const tr = box.querySelector('.ktrack'); tr.scrollBy({left: (a.classList.contains('l') ? -1 : 1) * tr.clientWidth * .8, behavior: 'smooth'}); }, true);
+  // a mouse wheel scrolls the strip sideways
+  box.addEventListener('wheel', e => { const tr = box.querySelector('.ktrack'); if (!tr || tr.scrollWidth <= tr.clientWidth) return; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tr.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive: false});
+  // click-and-drag
+  box.addEventListener('pointerdown', e => { const tr = box.querySelector('.ktrack'); if (!tr || e.pointerType !== 'mouse' || e.target.closest('.karr')) return; drag = {x: e.clientX, s: tr.scrollLeft, moved: false}; });
+  addEventListener('pointermove', e => { if (!drag) return; const tr = box.querySelector('.ktrack'), d = e.clientX - drag.x; if (Math.abs(d) > 4) { drag.moved = true; box.classList.add('dragging'); } tr.scrollLeft = drag.s - d; });
+  addEventListener('pointerup', () => { if (drag && drag.moved) { box.addEventListener('click', ev => ev.stopPropagation(), {capture: true, once: true}); } drag = null; box.classList.remove('dragging'); });
 }
 document.getElementById('kpi').addEventListener('click', e => { const c = e.target.closest('[data-open]'); if (c && c.dataset.open) { const id = +c.dataset.open; if (byId.has(id)) select(id, true); } });
 setInterval(kpiSoon, 60000);
@@ -1450,7 +1497,7 @@ function renderLayers() {
   if (S.theatre === 'world') {
     const c = k => (INC.w || []).filter(a => a.c === k).length;
     $('#layerList').innerHTML = section('wmap', 'On the map',
-      row('w_ctry', 'Countries coloured', multi(['#b3262e', '#f39a3a', '#e8ecef', '#1f9e8a']), (DEM.codes || []).length || '', 'Colour Europe, the US and Canada by the measure picked in the Countries tab')
+      row('w_ctry', 'Colour countries', multi(['#b3262e', '#f39a3a', '#e8ecef', '#1f9e8a']), (DEM.codes || []).length || '', 'Shade Europe, the US and Canada by the measure picked in the Countries tab. Off: countries stay clickable without colour')
       + row('w_inc', 'Incidents', dot('#ff483a'), (INC.w || []).length || '', 'Attacks, violent crime and unrest in Europe, the US and elsewhere, logged by S2 Underground')
       + row('na_bwt', 'US–Canada border waits', dot('#34c759'), (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
       + section('winc', 'Incident types', Object.entries(W_T).filter(([k]) => c(k)).map(([k, t]) => row('wc_' + k, t.lbl, dot(t.hex), c(k))).join('')
@@ -1528,7 +1575,7 @@ function toggleLayer(k) {
   if (['fires', 'air', 'mil', 'gps', 'net', 'borders'].includes(k)) liveToggle(k);
   if (k.startsWith('n_')) { renderLayers(); }
   if (k.startsWith('na_') || k.startsWith('w_')) { renderLayers(); }
-  if (k === 'w_ctry') demLegend();
+  if (k === 'w_ctry') { demLegend(); renderDock(); toast(S.layers.w_ctry ? 'Countries coloured by ' + MET[S.met].lbl.toLowerCase() + '. Pick another measure in the Countries tab.' : 'Colours off. Countries stay clickable.'); }
   if (S.layers[k] && ['w_cab', 'w_pla', 'w_sau'].includes(k)) loadRef('world');
   if (S.layers[k] && k.startsWith('us_')) loadRef('us');
   if (/^(i_|wc_|us_)/.test(k)) renderLayers();

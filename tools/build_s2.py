@@ -251,7 +251,7 @@ def build_incidents():
     n0 = len(items)
     SOCIAL = re.compile(r"(^|\.)(x\.com|twitter\.com|facebook\.com|instagram\.com|tiktok\.com|t\.me|youtube\.com|youtu\.be|reddit\.com|linktr\.ee)$", re.I)
     THREAT = re.compile(r"qaeda|isis|isil|islamic state|hezbollah|hamas|cartel|tren de aragua|ms-?13|chemical weapon|nerve agent|biolab|bioweapon|explosive|bomb", re.I)
-    POLITICAL = re.compile(r"dsa|democratic socialist|blm|black lives|antifa|ice\b|anti-?ice|sunrise|women voters|panther|protest|union|church|mosque|masjid|synagogue|jewish|library|school", re.I)
+    POLITICAL = re.compile(r"dsa|democratic socialist|blm|black lives|antifa|\bice\b|anti-?ice|sunrise|women voters|panther|protest|union|church|mosque|masjid|synagogue|jewish|library|school", re.I)
     for f in query(S2 + "Domestic_Terrorist_Organization_Tracker/FeatureServer/26"):
         a = f["attributes"]
         blob = " ".join(str(a.get(k) or "") for k in ("InstallationType", "Affiliation", "Description", "Notes", "InstallationName"))

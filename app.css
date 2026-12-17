@@ -900,3 +900,22 @@ body[data-theatre=news] .ptabs [data-p=layers]{display:none}
 .tbmid .seg.theatre button{white-space:nowrap}
 @media (max-width:1400px){.tbmid .seg.theatre button{padding:0 12px}}
 @media (max-width:1180px){.tbmid .seg.theatre button svg,.tbmid .seg.theatre button .flag{display:none}}
+
+/* v26: KPI strip scrolls (wheel, drag, arrows); countries colour switch in the rail */
+.kpi{display:block;overflow:visible}
+.kpi .ktrack{display:flex;gap:10px;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;cursor:grab;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 0,#000 100%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 0,#000 100%,transparent 100%)}
+.kpi .ktrack::-webkit-scrollbar{display:none}
+.kpi .kg{scroll-snap-align:start}
+.kpi.can-r .ktrack{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 70px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 70px),transparent 100%)}
+.kpi.can-l .ktrack{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 70px,#000 100%);mask-image:linear-gradient(90deg,transparent 0,#000 70px,#000 100%)}
+.kpi.can-l.can-r .ktrack{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 70px,#000 calc(100% - 70px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 70px,#000 calc(100% - 70px),transparent 100%)}
+.kpi.dragging .ktrack{cursor:grabbing;scroll-snap-type:none;user-select:none}
+.karr{position:absolute;top:50%;z-index:2;width:34px;height:34px;margin-top:-17px;border-radius:50%;display:none;align-items:center;justify-content:center;padding:0;color:#fff;
+  background:rgba(30,33,41,.82);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:var(--gl-edge),0 6px 18px rgba(0,0,0,.45);transition:transform .15s,background .15s}
+.karr:hover{background:rgba(60,64,76,.92);transform:scale(1.06)}
+.karr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.karr.l{left:-6px}.karr.r{right:-6px}
+.kpi.can-l .karr.l,.kpi.can-r .karr.r{display:flex}
+.kc{min-width:124px}
+body:not([data-theatre=world]) #dock .wonly-btn{display:none}
