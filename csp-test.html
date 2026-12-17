@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' blob: https://maps.googleapis.com https://*.googleapis.com https://*.gstatic.com https://*.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://vantage-relay.peppethefroggo.workers.dev https://api.open-meteo.com https://api.ioda.inetintel.cc.gatech.edu https://api.bigdatacloud.net https://api.rainviewer.com; worker-src 'self' blob:; frame-src https://*.google.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>North Star · Live intelligence map</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%230b0f14%22/%3E%3Cdefs%3E%0A%3CradialGradient%20id%3D%22nhf%22%20cx%3D%2250%22%20cy%3D%2246%22%20r%3D%2248%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff4d2%22%20stop-opacity%3D%22.7%22/%3E%3Cstop%20offset%3D%22.28%22%20stop-color%3D%22%23f1cf7e%22%20stop-opacity%3D%22.22%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f1cf7e%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%0A%3ClinearGradient%20id%3D%22ngf%22%20x1%3D%2220%22%20y1%3D%224%22%20x2%3D%2280%22%20y2%3D%2296%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffffff%22/%3E%3Cstop%20offset%3D%22.42%22%20stop-color%3D%22%23fbf0cf%22/%3E%3Cstop%20offset%3D%22.75%22%20stop-color%3D%22%23e3c27a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b98a35%22/%3E%3C/linearGradient%3E%0A%3ClinearGradient%20id%3D%22nef%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fffbe9%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c9973e%22/%3E%3C/linearGradient%3E%0A%3CradialGradient%20id%3D%22ncf%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23fffbea%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffe7a3%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%0A%3Cfilter%20id%3D%22nff%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%222.2%22/%3E%3C/filter%3E%3C/defs%3E%0A%3Ccircle%20cx%3D%2250%22%20cy%3D%2246%22%20r%3D%2248%22%20fill%3D%22url%28%23nhf%29%22/%3E%0A%3Ccircle%20cx%3D%2250%22%20cy%3D%2246%22%20r%3D%2233%22%20fill%3D%22none%22%20stroke%3D%22%23f1d38c%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%22.7%22/%3E%0A%3Cg%20stroke%3D%22%23f7e2a4%22%20stroke-opacity%3D%22.42%22%20stroke-width%3D%22.7%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M64.9%2048.0L74.8%2049.3%22/%3E%3Cpath%20d%3D%22M63.9%2051.7L78.6%2057.9%22/%3E%3Cpath%20d%3D%22M61.9%2055.1L69.8%2061.2%22/%3E%3Cpath%20d%3D%22M59.1%2057.9L68.9%2070.6%22/%3E%3Cpath%20d%3D%22M55.7%2059.9L59.6%2069.1%22/%3E%3Cpath%20d%3D%22M52.0%2060.9L54.0%2076.7%22/%3E%3Cpath%20d%3D%22M48.0%2060.9L46.7%2070.8%22/%3E%3Cpath%20d%3D%22M44.3%2059.9L38.1%2074.6%22/%3E%3Cpath%20d%3D%22M40.9%2057.9L34.8%2065.8%22/%3E%3Cpath%20d%3D%22M38.1%2055.1L25.4%2064.9%22/%3E%3Cpath%20d%3D%22M36.1%2051.7L26.9%2055.6%22/%3E%3Cpath%20d%3D%22M35.1%2048.0L19.3%2050.0%22/%3E%3Cpath%20d%3D%22M35.1%2044.0L25.2%2042.7%22/%3E%3Cpath%20d%3D%22M36.1%2040.3L21.4%2034.1%22/%3E%3Cpath%20d%3D%22M38.1%2036.9L30.2%2030.8%22/%3E%3Cpath%20d%3D%22M40.9%2034.1L31.1%2021.4%22/%3E%3Cpath%20d%3D%22M44.3%2032.1L40.4%2022.9%22/%3E%3Cpath%20d%3D%22M48.0%2031.1L46.0%2015.3%22/%3E%3Cpath%20d%3D%22M52.0%2031.1L53.3%2021.2%22/%3E%3Cpath%20d%3D%22M55.7%2032.1L61.9%2017.4%22/%3E%3Cpath%20d%3D%22M59.1%2034.1L65.2%2026.2%22/%3E%3Cpath%20d%3D%22M61.9%2036.9L74.6%2027.1%22/%3E%3Cpath%20d%3D%22M63.9%2040.3L73.1%2036.4%22/%3E%3Cpath%20d%3D%22M64.9%2044.0L80.7%2042.0%22/%3E%3C/g%3E%0A%3Cg%20opacity%3D%22.9%22%3E%3Cpath%20d%3D%22M64.6%2031.4%2055.2%2046%2064.6%2060.6%2050%2051.2%2035.4%2060.6%2044.8%2046%2035.4%2031.4%2050%2040.8Z%22%20fill%3D%22url%28%23ngf%29%22%20fill-opacity%3D%22.72%22%20stroke%3D%22url%28%23nef%29%22%20stroke-width%3D%22.7%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%0A%3Cpath%20d%3D%22M50%203%2055%2041%2086%2046%2055%2051%2050%2097%2045%2051%2014%2046%2045%2041Z%22%20fill%3D%22url%28%23ngf%29%22%20fill-opacity%3D%22.9%22%20stroke%3D%22url%28%23nef%29%22%20stroke-width%3D%22.9%22%20stroke-linejoin%3D%22round%22/%3E%0A%3Cg%20fill%3D%22%237a5418%22%20fill-opacity%3D%22.22%22%3E%3Cpath%20d%3D%22M50%203%2055%2041%2050%2046Z%22/%3E%3Cpath%20d%3D%22M86%2046%2055%2051%2050%2046Z%22/%3E%3Cpath%20d%3D%22M50%2097%2045%2051%2050%2046Z%22/%3E%3Cpath%20d%3D%22M14%2046%2045%2041%2050%2046Z%22/%3E%3C/g%3E%0A%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.55%22%3E%3Cpath%20d%3D%22M50%203%2045%2041%2050%2046Z%22/%3E%3Cpath%20d%3D%22M14%2046%2045%2051%2050%2046Z%22%20fill-opacity%3D%22.25%22/%3E%3C/g%3E%0A%3Cpath%20d%3D%22M50%206%2048.6%2036%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.1%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.85%22/%3E%0A%3Ccircle%20cx%3D%2250%22%20cy%3D%2246%22%20r%3D%2210%22%20fill%3D%22url%28%23ncf%29%22%20filter%3D%22url%28%23nff%29%22/%3E%0A%3Ccircle%20cx%3D%2250%22%20cy%3D%2246%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%0A%3C/svg%3E">
+<meta name="theme-color" content="#07090c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="North Star">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=1797489576">
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+<div id="vignette"></div>
+
+<!-- Top bar -->
+<header id="topbar">
+  <div class="brand">
+    <span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+<radialGradient id="nha" cx="50" cy="46" r="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4d2" stop-opacity=".7"/><stop offset=".28" stop-color="#f1cf7e" stop-opacity=".22"/><stop offset="1" stop-color="#f1cf7e" stop-opacity="0"/></radialGradient>
+<linearGradient id="nga" x1="20" y1="4" x2="80" y2="96" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#fbf0cf"/><stop offset=".75" stop-color="#e3c27a"/><stop offset="1" stop-color="#b98a35"/></linearGradient>
+<linearGradient id="nea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe9"/><stop offset="1" stop-color="#c9973e"/></linearGradient>
+<radialGradient id="nca"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fffbea" stop-opacity=".95"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
+<filter id="nfa" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<circle cx="50" cy="46" r="48" fill="url(#nha)"/>
+<circle cx="50" cy="46" r="33" fill="none" stroke="#f1d38c" stroke-opacity=".28" stroke-width=".7"/>
+<g stroke="#f7e2a4" stroke-opacity=".42" stroke-width=".7" stroke-linecap="round"><path d="M64.9 48.0L74.8 49.3"/><path d="M63.9 51.7L78.6 57.9"/><path d="M61.9 55.1L69.8 61.2"/><path d="M59.1 57.9L68.9 70.6"/><path d="M55.7 59.9L59.6 69.1"/><path d="M52.0 60.9L54.0 76.7"/><path d="M48.0 60.9L46.7 70.8"/><path d="M44.3 59.9L38.1 74.6"/><path d="M40.9 57.9L34.8 65.8"/><path d="M38.1 55.1L25.4 64.9"/><path d="M36.1 51.7L26.9 55.6"/><path d="M35.1 48.0L19.3 50.0"/><path d="M35.1 44.0L25.2 42.7"/><path d="M36.1 40.3L21.4 34.1"/><path d="M38.1 36.9L30.2 30.8"/><path d="M40.9 34.1L31.1 21.4"/><path d="M44.3 32.1L40.4 22.9"/><path d="M48.0 31.1L46.0 15.3"/><path d="M52.0 31.1L53.3 21.2"/><path d="M55.7 32.1L61.9 17.4"/><path d="M59.1 34.1L65.2 26.2"/><path d="M61.9 36.9L74.6 27.1"/><path d="M63.9 40.3L73.1 36.4"/><path d="M64.9 44.0L80.7 42.0"/></g>
+<g opacity=".9"><path d="M64.6 31.4 55.2 46 64.6 60.6 50 51.2 35.4 60.6 44.8 46 35.4 31.4 50 40.8Z" fill="url(#nga)" fill-opacity=".72" stroke="url(#nea)" stroke-width=".7" stroke-linejoin="round"/></g>
+<path d="M50 3 55 41 86 46 55 51 50 97 45 51 14 46 45 41Z" fill="url(#nga)" fill-opacity=".9" stroke="url(#nea)" stroke-width=".9" stroke-linejoin="round"/>
+<g fill="#7a5418" fill-opacity=".22"><path d="M50 3 55 41 50 46Z"/><path d="M86 46 55 51 50 46Z"/><path d="M50 97 45 51 50 46Z"/><path d="M14 46 45 41 50 46Z"/></g>
+<g fill="#fff" fill-opacity=".55"><path d="M50 3 45 41 50 46Z"/><path d="M14 46 45 51 50 46Z" fill-opacity=".25"/></g>
+<path d="M50 6 48.6 36" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".85"/>
+<circle cx="50" cy="46" r="10" fill="url(#nca)" filter="url(#nfa)"/>
+<circle cx="50" cy="46" r="3.2" fill="#fff"/>
+</svg></span>
+    <div>
+      <div class="name">North Star</div>
+      <div class="sub"><span class="dotlive"></span>Live · Russia–Ukraine</div>
+    </div>
+  </div>
+
+  <button class="pill3d" id="btn3d" hidden title="Photorealistic 3D view of this spot">
+    <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>View in 3D</button>
+
+  <div class="tbmid">
+  <div class="seg theatre" id="theatre" role="tablist" aria-label="Theatre">
+    <button data-t="ua" class="on"><span class="flag ua"></span>Ukraine</button>
+    <button data-t="iran"><span class="flag ir"></span>Iran</button>
+    <button data-t="world"><svg class="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>World</button>
+    <button data-t="uk"><span class="flag uk"></span>UK</button>
+  </div>
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="q" type="search" placeholder="Search reports, places, units" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="status"><span class="live"></span><span id="syncText">Loading…</span></div>
+  <button class="iconbtn" id="awayBtn" aria-label="While you were away" title="While you were away: what changed since your last visit">
+    <svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2M2 13.5h2M20 13.5h2"/></svg>
+  </button>
+  <button class="iconbtn" id="cmdBtn" aria-label="Command view" title="Command view: full screen for a wall display, cycles through the theatres">
+    <svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+  </button>
+  <button class="iconbtn" id="panelBtn" aria-label="Toggle panel" title="Toggle panel">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+  </button>
+</header>
+
+<!-- Left panel -->
+<aside id="panel">
+
+  
+
+  <div class="stats">
+    <div><b id="sTotal">–</b><span>Reports</span></div>
+    <div><b id="sStrike" class="c-strike">–</b><span>Strikes</span></div>
+    <div><b id="sGround" class="c-ground">–</b><span>Ground</span></div>
+  </div>
+
+  <div class="ptabs" role="tablist">
+    <button data-p="feed" class="on" role="tab"><span id="feedTitle">Reports</span></button>
+    <button data-p="countries" role="tab" class="wonly">Countries</button>
+    <button data-p="layers" role="tab">Layers</button>
+  </div>
+
+  <div class="pane" id="paneLayers" hidden><div id="layerList"></div></div>
+
+  <div class="feedbar" id="feedbar">
+    <span id="feedCount" class="muted"></span>
+    <div class="range">
+      <button id="whenBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="whenLbl">This week</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="menu" id="whenMenu" hidden>
+        <div class="when" id="when" role="group" aria-label="Date range">
+          <button data-w="today">Today</button><button data-w="yesterday">Yesterday</button><button data-w="week" class="on">This week</button>
+          <button data-w="month">This month</button><button data-w="year">This year</button><button data-w="custom">Custom range…</button>
+        </div>
+        <div class="custom" id="custom" hidden>
+          <label>From<input type="date" id="dFrom"></label><label>To<input type="date" id="dTo"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tctl" id="euCtl" hidden></div>
+  <div class="tctl" id="naCtl" hidden></div>
+  <div id="feed" tabindex="0"></div>
+</aside>
+
+<!-- Detail drawer -->
+<aside id="detail" aria-hidden="true">
+  <div class="dtop">
+    <span id="dTag" class="tag"></span>
+    <div class="dnav">
+      <button class="iconbtn" id="dPrev" aria-label="Previous report" title="Previous (←)"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="iconbtn" id="dNext" aria-label="Next report" title="Next (→)"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button class="iconbtn" id="dClose" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div id="dBody"></div>
+</aside>
+
+<div id="view3d" hidden>
+  <div class="v3dmap"></div>
+  <button class="pill3d close" id="close3d"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Back to map</button>
+</div>
+<div id="asyLegend" class="legendcard" hidden>
+  <div class="lt">Supported asylum seekers per 10,000 residents</div>
+  <div class="rampwrap"><div class="ramp"></div><div class="mark" id="asyMark" hidden><b></b><i></i></div></div><div class="ticks"><span>0</span><span>5</span><span>10</span><span>20</span><span>35</span><span>60+</span></div>
+  <div class="la" id="asyAsAt"></div>
+</div>
+<nav id="rail" class="rail" aria-label="Map tools">
+  <div class="rgrp" id="bmRail" aria-label="Map style">
+    <button id="bmDark" data-bm="dark" title="Dark map"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <button id="bmSat" data-bm="sat" title="Satellite"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg></button>
+    <button id="bmMap" data-bm="map" title="Street map"><svg viewBox="0 0 24 24"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg></button>
+  </div>
+  <div class="dock rgrp" id="dock" role="toolbar" aria-label="Live overlays">
+    <button data-k="fires" title="Fires & heat: NASA satellite detections, last 48 hours"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-3.8 2.4-5 .2 1.6.9 2.6 2 3.1C11 8.6 11.3 5.6 12 3z"/></svg><span class="dl">Fires</span><b class="dc"></b></button>
+    <button data-k="air" title="Flights: live aircraft around the centre of the map"><svg viewBox="0 0 24 24"><path d="M12 2.5c.8 0 1.3.8 1.3 1.8v5.4l7.7 4.4v2l-7.7-2.3v4.4l2.2 1.7v1.6L12 20.6l-3.5.9v-1.6l2.2-1.7v-4.4L3 16.1v-2l7.7-4.4V4.3c0-1 .5-1.8 1.3-1.8z"/></svg><span class="dl">Flights</span><b class="dc"></b></button>
+    <button data-k="mil" title="Military aircraft broadcasting anywhere in the world"><svg viewBox="0 0 24 24"><path d="M12 2.5 13.6 9l7.4 5v2l-7.4-2 .6 5 2.3 1.6V22L12 21l-4.5 1v-1.4L9.8 19l.6-5-7.4 2v-2l7.4-5z"/></svg><span class="dl">Military</span><b class="dc"></b></button>
+    <button data-k="gps" title="GPS jamming: where aircraft report degraded GPS accuracy"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><path d="M4 4l16 16"/></svg><span class="dl">GPS jam</span><b class="dc"></b></button>
+    <button data-k="net" title="Internet outages: country connectivity drops in the last 24 hours (IODA)"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.6a9 9 0 0 1 12 0M9.4 16.1a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.5" r="1"/></svg><span class="dl">Outages</span><b class="dc"></b></button>
+    <i class="dsep"></i>
+    <button data-k="w_ctry" class="wonly-btn" title="Colour countries by population measures (they stay clickable either way)"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1.1 1.6-2.2-.6-1.2.2-2.6 1.6-2.6H17a4 4 0 0 0 4-4c0-5-4-9.2-9-9.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15.2" cy="7.6" r="1.2"/></svg><span class="dl">Colours</span></button>
+    <button data-k="borders" title="Country borders drawn over the map"><svg viewBox="0 0 24 24"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg><span class="dl">Borders</span></button>
+  </div></nav>
+<section id="kpi" class="kpi" aria-label="Key figures"></section>
+<div id="demLegend" class="legendcard" hidden></div>
+<aside id="cmdSide" aria-label="Command view">
+  <div id="cmdClocks"></div>
+  <div id="cmdTop"></div>
+  <div id="cmdCycle"></div>
+  <button id="cmdExit">Exit command view</button>
+</aside>
+<div id="cmdTicker"><div id="cmdTrack"></div></div>
+<div id="away" hidden><div class="sheet" id="awayBody"></div></div>
+<div id="tip" role="tooltip"></div>
+<div id="toast"></div>
+<div id="boot">
+  <div class="bootin">
+    <span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+<radialGradient id="nhb" cx="50" cy="46" r="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4d2" stop-opacity=".7"/><stop offset=".28" stop-color="#f1cf7e" stop-opacity=".22"/><stop offset="1" stop-color="#f1cf7e" stop-opacity="0"/></radialGradient>
+<linearGradient id="ngb" x1="20" y1="4" x2="80" y2="96" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#fbf0cf"/><stop offset=".75" stop-color="#e3c27a"/><stop offset="1" stop-color="#b98a35"/></linearGradient>
+<linearGradient id="neb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe9"/><stop offset="1" stop-color="#c9973e"/></linearGradient>
+<radialGradient id="ncb"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fffbea" stop-opacity=".95"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
+<filter id="nfb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<circle cx="50" cy="46" r="48" fill="url(#nhb)"/>
+<circle cx="50" cy="46" r="33" fill="none" stroke="#f1d38c" stroke-opacity=".28" stroke-width=".7"/>
+<g stroke="#f7e2a4" stroke-opacity=".42" stroke-width=".7" stroke-linecap="round"><path d="M64.9 48.0L74.8 49.3"/><path d="M63.9 51.7L78.6 57.9"/><path d="M61.9 55.1L69.8 61.2"/><path d="M59.1 57.9L68.9 70.6"/><path d="M55.7 59.9L59.6 69.1"/><path d="M52.0 60.9L54.0 76.7"/><path d="M48.0 60.9L46.7 70.8"/><path d="M44.3 59.9L38.1 74.6"/><path d="M40.9 57.9L34.8 65.8"/><path d="M38.1 55.1L25.4 64.9"/><path d="M36.1 51.7L26.9 55.6"/><path d="M35.1 48.0L19.3 50.0"/><path d="M35.1 44.0L25.2 42.7"/><path d="M36.1 40.3L21.4 34.1"/><path d="M38.1 36.9L30.2 30.8"/><path d="M40.9 34.1L31.1 21.4"/><path d="M44.3 32.1L40.4 22.9"/><path d="M48.0 31.1L46.0 15.3"/><path d="M52.0 31.1L53.3 21.2"/><path d="M55.7 32.1L61.9 17.4"/><path d="M59.1 34.1L65.2 26.2"/><path d="M61.9 36.9L74.6 27.1"/><path d="M63.9 40.3L73.1 36.4"/><path d="M64.9 44.0L80.7 42.0"/></g>
+<g opacity=".9"><path d="M64.6 31.4 55.2 46 64.6 60.6 50 51.2 35.4 60.6 44.8 46 35.4 31.4 50 40.8Z" fill="url(#ngb)" fill-opacity=".72" stroke="url(#neb)" stroke-width=".7" stroke-linejoin="round"/></g>
+<path d="M50 3 55 41 86 46 55 51 50 97 45 51 14 46 45 41Z" fill="url(#ngb)" fill-opacity=".9" stroke="url(#neb)" stroke-width=".9" stroke-linejoin="round"/>
+<g fill="#7a5418" fill-opacity=".22"><path d="M50 3 55 41 50 46Z"/><path d="M86 46 55 51 50 46Z"/><path d="M50 97 45 51 50 46Z"/><path d="M14 46 45 41 50 46Z"/></g>
+<g fill="#fff" fill-opacity=".55"><path d="M50 3 45 41 50 46Z"/><path d="M14 46 45 51 50 46Z" fill-opacity=".25"/></g>
+<path d="M50 6 48.6 36" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".85"/>
+<circle cx="50" cy="46" r="10" fill="url(#ncb)" filter="url(#nfb)"/>
+<circle cx="50" cy="46" r="3.2" fill="#fff"/>
+</svg></span>
+    <div class="bootword">North Star</div>
+    <div id="bootMsg">Loading the front</div>
+  </div>
+</div>
+
+<script src="vendor/deck-9.4.1.min.js"></script>
+<script src="config.js?v=1797489576"></script>
+<script src="data/data.js?v=1797489576"></script>
+<script src="data/icons.js?v=1797489576"></script>
+<script src="app.js?v=1797489576"></script>
+</body>
+</html>

@@ -6,6 +6,13 @@ plus each country's memberships of international organisations. Writes data/poli
 """
 import json, re, time, urllib.request, urllib.parse, datetime
 
+
+def hexcol(c):
+    """Wikidata sRGB colour -> #rrggbb, or None for anything that is not a plain hex value."""
+    c = (c or "").strip().lstrip("#")
+    return "#" + c if re.fullmatch(r"[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}", c) else None
+
+
 EUROPE = "AL AD AT BY BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH UA GB VA TR".split()
 COUNTRIES = EUROPE + ["US", "CA"]
 LOG = []
@@ -98,7 +105,7 @@ def build(rows):
             # party colours not on Wikidata: use the party's standard colour, matched by name
             for pat, col in PARTY_FALLBACK:
                 if re.search(pat, party, re.I): color = col.lstrip("#"); break
-        res[c] = {"place": o["place"], "hog": o["hog"], "since": o["start"], "party": party, "color": ("#" + color) if color else None,
+        res[c] = {"place": o["place"], "hog": o["hog"], "since": o["start"], "party": party, "color": hexcol(color),
                   "euro": euro, "intl": intl, "hos": o["hos"] if o["hos"] != o["hog"] else None, "hosParty": o["hosParty"] if o["hos"] != o["hog"] else None}
     return res
 
@@ -310,7 +317,7 @@ def pinfo(p):
         k = (t["k"], t["org"], t["y"])
         if k not in seen:
             seen.add(k); ties.append(t)
-    return {"name": p["name"], "title": p["title"], "acting": p["acting"], "power": p["power"], "party": party, "color": ("#" + col) if col else None,
+    return {"name": p["name"], "title": p["title"], "acting": p["acting"], "power": p["power"], "party": party, "color": hexcol(col),
             "q": o["q"], "ties": ties, "wiki": "https://en.wikipedia.org/wiki/" + p["wiki"].replace(" ", "_")}
 
 # Verified transitions the lists cannot show yet. Each expires, so a stale note never lingers.
