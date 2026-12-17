@@ -1,0 +1,17 @@
+IMF indicators: edition 'October 2026'
+IMF NGDP_RPCH: 229 areas, 9316 values
+IMF GGXCNL_NGDP: 229 areas, 7704 values
+IMF GGXWDG_NGDP: 226 areas, 7049 values
+IMF PCPIPCH: 228 areas, 9254 values
+IMF LUR: 122 areas, 4964 values
+IMF NGDPD: 229 areas, 9361 values
+IMF NGDPDPC: 229 areas, 9222 values
+World Bank NY.GDP.MKTP.KD.ZG: 6916 rows, 377 values used as fallback
+World Bank GC.NLD.TOTL.GD.ZS: 6916 rows, 0 values used as fallback
+World Bank GC.DOD.TOTL.GD.ZS: 6916 rows, 3 values used as fallback
+World Bank FP.CPI.TOTL.ZG: 6916 rows, 64 values used as fallback
+World Bank SL.UEM.TOTL.ZS: 6916 rows, 2177 values used as fallback
+Treasury MTS 2026-11-30: 14 months, fiscal years [2026, 2027]
+Treasury fiscal years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+Debt to the Penny 2026-12-15: 40.889 trillion
+countries written: 214
