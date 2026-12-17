@@ -44,7 +44,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 
 /* ---------- state ---------- */
 const S = {
-  theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('vantage.basemap') || 'dark'; } catch (_) { return 'dark'; } })(), q: '', when: 'week', custom: [null, null], selected: null, feedLimit: 120, list: [],
+  theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('northstar.basemap') || 'sat'; } catch (_) { return 'sat'; } })(), q: '', when: 'week', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_news: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
@@ -164,7 +164,7 @@ const M = {
     const host = $('#map'); host.innerHTML = '<div id="gmap" style="width:100%;height:100%"></div>';
     this.map = new Map($('#gmap'), {
       center: {lat: 48.5, lng: 36.6}, zoom: 7, mapTypeId: 'hybrid', backgroundColor: '#2b2f38',
-      disableDefaultUI: true, zoomControl: true, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
+      disableDefaultUI: true, zoomControl: matchMedia('(min-width: 901px)').matches, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
       zoomControlOptions: {position: google.maps.ControlPosition.RIGHT_BOTTOM},
       // one copy of the world, always filling the screen
       restriction: {latLngBounds: {north: 85, south: -85, west: -180, east: 180}, strictBounds: true},
@@ -172,13 +172,13 @@ const M = {
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
       onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: 'Click for population and government'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: 'Click for population and government'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
     this.zoom = 7;
     this.map.addListener('idle', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
-    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || [3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t))) this.draw(); $('#btn3d').hidden = z < 10.5; });
+    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || [3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t)) || (S.theatre === 'world' && S.layers.w_news && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
@@ -254,15 +254,15 @@ const M = {
         getLineColor: d => d.id === sel ? [255, 255, 255, 255] : [255, 255, 255, 190], getLineWidth: d => d.id === sel ? 2.6 : 1.1, lineWidthUnits: 'pixels', updateTriggers: {getRadius: sel, getLineColor: sel, getLineWidth: sel}}));
     }
     if (S.theatre === 'world' && S.layers.w_news && NEWS.places) {
-      buildNewsPlaces(); const P = NEWS.places, act = S.newsPlace;
-      const rad = d => 8 + Math.sqrt(d.n) * 2.6;
-      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 8, getFillColor: [233, 196, 111, 34], stroked: false}));
-      layers.push(new deck.ScatterplotLayer({id: 'news-halo', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 3, filled: false, stroked: true, getLineColor: [233, 196, 111, 80], getLineWidth: 1, lineWidthUnits: 'pixels'}));
+      buildNewsPlaces(); const P = newsPins(), act = S.newsPlace;
+      const rad = d => 10 + Math.sqrt(d.n) * 2.4;
+      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 7, getFillColor: [233, 196, 111, 30], stroked: false}));
       layers.push(new deck.ScatterplotLayer({id: 'news-dots', data: P, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: rad,
-        getFillColor: d => d.k === act ? [233, 196, 111, 255] : [17, 34, 66, 235], stroked: true, getLineColor: [233, 196, 111, 255], getLineWidth: 2, lineWidthUnits: 'pixels',
+        getFillColor: d => d.k === act ? [233, 196, 111, 255] : [10, 20, 40, 245], stroked: true, getLineColor: [233, 196, 111, 255], getLineWidth: 2, lineWidthUnits: 'pixels',
         autoHighlight: true, highlightColor: [233, 196, 111, 90], updateTriggers: {getFillColor: act}}));
-      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: d => d.n >= 10 ? 11.5 : 11,
-        getColor: d => d.k === act ? [17, 34, 66, 255] : [248, 226, 170, 255], fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', updateTriggers: {getColor: act}}));
+      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: d => d.n >= 100 ? 11.5 : 13,
+        getColor: d => d.k === act ? [10, 20, 40, 255] : [255, 255, 255, 255], fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: '0123456789',
+        fontSettings: {sdf: true, fontSize: 64, buffer: 6}, outlineWidth: 1.5, outlineColor: [10, 20, 40, 255], getTextAnchor: 'middle', getAlignmentBaseline: 'center', updateTriggers: {getColor: act}}));
     }
     layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
@@ -714,16 +714,31 @@ function loadNews() {
 }
 function newsFiltered(ignorePlace) {
   const r = dayRange(), q = S.q;
-  return (NEWS.items || []).filter(a => (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => (p.k || p.iso) === S.newsPlace)));
+  return (NEWS.items || []).filter(a => (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)) && (ignorePlace || !S.newsPlace || a.places.some(p => placeKeys(S.newsPlace).includes(p.k || p.iso))));
 }
 function buildNewsPlaces() {
   const m = new Map();
-  for (const a of newsFiltered(true)) for (const p of a.places) { const k = p.k || p.iso; const e = m.get(k) || {...p, k, n: 0}; e.n++; m.set(k, e); }
+  for (const a of newsFiltered(true)) for (const p of a.places) { const k = p.k || p.iso; const e = m.get(k) || {...p, k, n: 0, ids: []}; if (!e.ids.includes(a.id)) { e.n++; e.ids.push(a.id); } m.set(k, e); }
   NEWS.places = [...m.values()].sort((a, b) => a.n - b.n);
 }
+/* Places that would overlap on screen at this zoom share one pin, so a country and its capital
+   (often the same point) never print two numbers on top of each other. The number is the count of
+   distinct stories, not the sum of place mentions. */
+function newsPins() {
+  const P = NEWS.places || [], z = Math.round(M.zoom || 3), scale = 256 * 2 ** z / (2 * Math.PI), out = [];
+  const xy = p => [scale * (p.lng * Math.PI / 180 + Math.PI), scale * (Math.PI - Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, p.lat)) * Math.PI / 360)))];
+  for (const p of [...P].sort((a, b) => b.n - a.n)) {
+    const [x, y] = xy(p), c = out.find(c => Math.hypot(c.x - x, c.y - y) < 30);
+    if (c) { c.keys.push(p.k); c.names.push(p.name); for (const id of p.ids) c.ids.add(id); }
+    else out.push({x, y, lat: p.lat, lng: p.lng, keys: [p.k], names: [p.name], ids: new Set(p.ids)});
+  }
+  return out.map(c => ({lat: c.lat, lng: c.lng, k: c.keys.join('|'), name: c.names.length > 1 ? `${c.names[0]} and nearby` : c.names[0], names: c.names, n: c.ids.size})).sort((a, b) => a.n - b.n);
+}
+const placeKeys = k => (k || '').split('|');
+const placeName = k => { const ks = placeKeys(k), P = NEWS.places || [], names = ks.map(x => (P.find(p => p.k === x) || {}).name).filter(Boolean); return names.length ? names.slice(0, 3).join(', ') : 'Place'; };
 function setNewsPlace(iso) {
   S.newsPlace = iso; S.feedLimit = 120; if (iso && S.theatre === 'world') { S.naFilter = 'news'; if (S.pane !== 'feed') setPane('feed'); } refresh(); if (ready) M.draw();
-  if (iso) { const p = NEWS.places.find(x => x.k === iso); toast(`Showing news about ${p ? p.name : iso}. Click again to clear.`); }
+  if (iso) { const p = newsPins().find(x => x.k === iso) || (NEWS.places || []).find(x => x.k === iso); toast(`Showing news about ${p ? (p.names && p.names.length > 1 ? p.names.slice(0, 3).join(', ') : p.name) : iso}. Click again to clear.`); }
 }
 const ago = s => { if (!s) return ''; const t = new Date(s).getTime(); if (!Number.isFinite(t)) return ''; const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
 function renderNews() {
@@ -825,7 +840,7 @@ function ringCentre(p) { let sx = 0, sy = 0; const r = p[0]; for (const [x, y] o
 function ringArea(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a / 2); }
 const CENTRE_FIX = {RU: [38.5, 56], NO: [9.5, 61.5], FR: [2.4, 46.6], US: [-98.5, 39.5], CA: [-101, 56.5], GB: [-1.8, 52.8], HR: [16.2, 45.3]};
 function loadGeo() {
-  if (!geoP) geoP = Promise.all([fetch('data/geo-countries.json?v=2').then(r => r.json()), fetch('data/geo-regions.json?v=2').then(r => r.json())]).then(([c, r]) => {
+  if (!geoP) geoP = Promise.all([fetch('data/geo-countries.json?v=3').then(r => r.json()), fetch('data/geo-regions.json?v=2').then(r => r.json())]).then(([c, r]) => {
     const flat = (src, kind) => Object.entries(src).flatMap(([code, o]) => o.p.map(rings => ({code, kind, rings})));
     GEO.c = c; GEO.r = r; GEO.cp = flat(c, 'ctry'); GEO.rp = flat(r, 'region');
     GEO.centre = {};
@@ -869,6 +884,12 @@ try { const e = JSON.parse(localStorage.getItem('vantage.eu') || '{}'); Object.a
 for (const k of ['na_gov', 'na_bwt', 'na_quake']) if (S.layers[k] === undefined) S.layers[k] = true;
 const saveEU = () => { try { localStorage.setItem('vantage.eu', JSON.stringify({mode: S.euMode, met: S.met})); } catch (_) {} };
 
+// fetch and decode every country flag while the browser is idle, so a country card opens with its flag already in place
+const FLAGS = new Map();
+function preloadFlags(codes) {
+  const run = () => { for (const c of codes) { if (!/^[A-Z]{2}$/.test(c) || FLAGS.has(c)) continue; const im = new Image(); im.src = `flags/${c.toLowerCase()}.svg`; im.decode().catch(() => {}); FLAGS.set(c, im); } };
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(run, {timeout: 1500});
+}
 function loadDem() {
   if (!demP) demP = Promise.all([loadScript('data/demog.js?' + BUST()), loadScript('data/politics.js?' + BUST()), loadGeo()]).then(() => {
     DEM.d = window.GEO_DEMOG; POL.d = cleanColours(window.GEO_POL);
@@ -879,6 +900,7 @@ function loadDem() {
       const x = {id: 900000 + (i++), kind: 'ctry', code: c, n: ctryName(c), lat, lng};
       byId.set(x.id, x); DEM[c] = x;
     }
+    preloadFlags(DEM.codes);
     refresh(); if (ready) M.draw();
   }).catch(() => { demP = null; toast('Could not load the Europe data.'); });
   return demP;
@@ -943,8 +965,8 @@ function renderEU() {
 function govLine(o) {
   const h = o.hosP, g = o.hogP;
   if (!h) return `<span>${esc(o.hog || '—')}</span>${o.party ? `<span>·</span><span>${esc(o.party)}</span>` : ''}`;
-  const one = p => `<span class="${p.power ? 'pw' : ''}">${esc(SHORT(p.title))} ${esc(p.name)}${p.acting ? ' (acting)' : ''}</span>`;
-  return one(h) + (g && g.name !== h.name ? `<span>·</span>${one(g)}` : '');
+  const one = (p, pre = '') => `<span class="${p.power ? 'pw' : ''}">${pre}${esc(SHORT(p.title))} ${esc(p.name)}${p.acting ? ' (acting)' : ''}</span>`;
+  return one(h) + (g && g.name !== h.name ? one(g, '· ') : '');
 }
 function renderPol() {
   const P = POL.d, q = S.q.toLowerCase(), C = DEM.codes.map(c => ({c, o: P.countries[c]})).filter(r => r.o && (!q || (DEM[r.c].n + ' ' + r.o.hog + ' ' + r.o.party).toLowerCase().includes(q)));
@@ -1067,9 +1089,9 @@ function renderWorld() {
   L.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   const t30 = Date.now() - 30 * 864e5;
   setStats([[L.length, 'Briefing items'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).length, 'Incidents, 30d'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).reduce((s, a) => s + a.k, 0), 'Killed, 30d']]);
-  $('#feedCount').innerHTML = S.newsPlace ? `<button class="linkbtn" id="clearPlace">${esc(((NEWS.places || []).find(p => p.k === S.newsPlace) || {}).name || 'Place')} · show all</button>` : 'Newest first';
+  $('#feedCount').innerHTML = S.newsPlace ? `<button class="linkbtn" id="clearPlace">${esc(placeName(S.newsPlace))} · show all</button>` : 'Newest first';
   const pin = WIRE.reports && WIRE.reports[0] && !S.q && (f === 'all' || f === 'wire') ? wireCard(WIRE.reports[0], 'Latest Wire · BLUF') : '';
-  $('#feed').innerHTML = pin + (L.length ? '' : '') + (L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return o.x.kind === 'news' && o.x.img ? `<button class="item brief news${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><img class="thumb" src="${escU(o.x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="hide"><span><span class="t">${esc(o.x.t)}</span><span class="m"><span style="color:${o.col}">News</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}<span>·</span><span>${ago(o.at)}</span></span></span></button>` : `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' && o.x.kind !== 'wire' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
+  $('#feed').innerHTML = pin + (L.length ? '' : '') + (L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return o.x.kind === 'news' && o.x.img ? `<button class="item brief news has-thumb${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(o.x.t)}</span><span class="m"><span style="color:${o.col}">News</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}<span>·</span><span>${ago(o.at)}</span></span></span><img class="thumb" src="${escU(o.x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm"></button>` : `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' && o.x.kind !== 'wire' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
     : '<div class="empty">Nothing in this period.</div>');
 }
 function naControls() {
@@ -1131,20 +1153,164 @@ function geoTip(id, o) {
   if (x.kind === 'bwt') return {n: x.n, kind: 'live', sub: x.car != null ? `Cars ${x.car} min${x.truck != null ? ` · trucks ${x.truck} min` : ''}` : (x.carSt || 'No reading')};
   return null;
 }
-/* tiny line chart for detail cards */
-function lineChart(sets, opt = {}) {
-  const W = 340, H = 96, P = 4, all = sets.flatMap(s => Object.entries(s.s).map(([y, v]) => [+y, v]));
-  if (!all.length) return '<div class="nochart">No figures published</div>';
-  let x0 = Math.min(...all.map(a => a[0])), x1 = Math.max(...all.map(a => a[0])), y0 = Math.min(...all.map(a => a[1]), opt.ref ?? Infinity, opt.zero ? 0 : Infinity), y1 = Math.max(...all.map(a => a[1]), opt.ref ?? -Infinity, opt.zero ? 0 : -Infinity);
-  if (x1 === x0) x1 = x0 + 1; const pad = (y1 - y0) * .1 || 1; y0 -= pad; y1 += pad;
-  const X = x => P + (x - x0) / (x1 - x0) * (W - 2 * P), Y = v => H - P - (v - y0) / (y1 - y0) * (H - 2 * P);
-  const line = s => Object.entries(s.s).map(([y, v]) => `${X(+y).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-  return `<svg class="lc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${opt.ref != null ? `<line x1="0" x2="${W}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" class="ref"/>` : ''}${opt.zero && y0 < 0 && y1 > 0 ? `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/>` : ''}${sets.map(s => `<polyline points="${line(s)}" style="stroke:${s.c}"/>`).join('')}</svg><div class="lcx"><span>${x0}</span>${opt.ref != null ? `<span class="refl">${esc(opt.refLbl || '')}</span>` : ''}<span>${x1}</span></div>`;
+/* ---------- analysis: context, numbers and a reliability label for the detail panel ---------- */
+const REL = {high: ['High', '#5fd38d'], good: ['Good', '#a3d977'], mixed: ['Mixed', '#f7c84a'], low: ['Unverified', '#ff8a7a']};
+const relHTML = (lvl, why) => { const [l, c] = REL[lvl]; return `<div class="relbl" style="--rc:${c}"><b><i></i>Source reliability · ${l}</b><span>${esc(why)}</span></div>`; };
+const anaRow = (k, v, s) => `<div><span>${esc(k)}</span><b>${v}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`;
+const anaBox = (rows, notes, rel) => (rows.length || notes.length || rel) ? `<div class="dsec">Analysis</div><div class="ana">${rows.length ? `<div class="anag">${rows.join('')}</div>` : ''}${notes.map(n => `<p>${n}</p>`).join('')}${rel || ''}</div>` : '';
+const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many || one + 's'}`;
+const pctChg = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+// shortest distance in km from a point to the estimated front line
+function frontKm(p) {
+  const F = (typeof D !== 'undefined' && D.front) || []; if (!F.length || !Number.isFinite(p.lat)) return null;
+  const kx = 111.32 * Math.cos(p.lat * Math.PI / 180), ky = 110.57; let best = Infinity;
+  for (const f of F) for (let i = 1; i < f.c.length; i++) {
+    const ax = (f.c[i - 1][0] - p.lng) * kx, ay = (f.c[i - 1][1] - p.lat) * ky, dx = (f.c[i][0] - f.c[i - 1][0]) * kx, dy = (f.c[i][1] - f.c[i - 1][1]) * ky, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0; best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
 }
-function barChart(s, s2) {
-  const e = Object.entries(s); if (!e.length) return '<div class="nochart">No figures published</div>';
-  const mx = Math.max(...e.map(a => a[1])) || 1;
-  return `<div class="bc">${e.map(([y, v]) => `<div title="${y}: ${Math.round(v).toLocaleString()}${s2 && s2[y] != null ? ` · from outside the EU: ${Math.round(s2[y]).toLocaleString()}` : ''}"><i style="height:${v / mx * 100}%">${s2 && s2[y] != null ? `<u style="height:${s2[y] / v * 100}%"></u>` : ''}</i><small>${String(y).slice(2)}</small></div>`).join('')}</div>`;
+const STRIKE_WHY = {
+  drone: 'Drone strikes cover both short-range FPV drones hitting vehicles and positions near the front, and long-range one-way attack drones (Shahed/Geran type or Ukrainian equivalents) aimed at depots, refineries and power sites far behind it.',
+  missile: 'Missile strikes use cruise or ballistic missiles. They usually target infrastructure, airfields, command posts and cities well beyond the front, and often come in waves with drones to wear down air defence.',
+  bomb: 'Glide bombs are heavy aerial bombs fitted with wings and guidance, dropped by aircraft from behind the front. They are Russia\'s main tool for flattening defended towns within about 40–70 km of the line.',
+  artillery: 'Artillery strikes are tube or rocket artillery fire. They reach roughly 20–40 km, so they cluster close to the front line.',
+  blast: 'An explosion or strike reported without a clear weapon type.'};
+const CAT_WHY = {ground: 'Ground actions are captures, advances, assaults and positions changing hands: the moves that actually shift the front line.', other: 'General reports: sightings, aftermath footage, equipment losses and other items that are not a strike or a ground move.'};
+const PRIO_WHY = {flash: 'FLASH is S2\'s highest priority: an event that changes the picture right now.', immediate: 'IMMEDIATE: significant and time-sensitive.', priority: 'PRIORITY: important developments worth reading today.', routine: 'ROUTINE: the regular situation update.'};
+function analysisHTML(x) {
+  const rows = [], notes = []; let rel = '';
+  const T = dayNum(todayISO);
+  if (x.kind === 'event') {
+    const fk = frontKm(x);
+    if (fk != null) rows.push(anaRow('From the front line', fk < 1 ? 'on the line' : Math.round(fk) + ' km', fk > 120 ? 'deep strike: far from the fighting' : fk > 40 ? 'in the rear, within glide-bomb and long-range drone reach' : 'in the combat zone'));
+    const near = events.filter(y => y.id !== x.id && y.dn != null && kmBetween(x, y) < 20), n30 = near.filter(y => y.dn > T - 30), a7 = near.filter(y => y.dn > T - 7).length, b7 = near.filter(y => y.dn <= T - 7 && y.dn > T - 14).length;
+    rows.push(anaRow('Reports within 20 km, 30 days', n30.length.toLocaleString(), `${n30.filter(y => y.cat === 'strike').length} strikes · ${n30.filter(y => y.cat === 'ground').length} ground actions`));
+    rows.push(anaRow('Last 7 days vs the 7 before', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? 'activity here is rising' : b7 > a7 * 1.5 && b7 >= 3 ? 'activity here is easing' : 'about steady'));
+    notes.push(esc(x.cat === 'strike' ? STRIKE_WHY[x.st || 'blast'] : CAT_WHY[x.cat] || ''));
+    if (x.side) notes.push(x.side === 'ru' ? 'The geolocation team places this on ground Russia holds, so it is most likely a Ukrainian strike or attack.' : 'The geolocation team places this on ground Ukraine holds, so it is most likely a Russian strike or attack.');
+    const social = (x.l || []).every(u => /(^|\.)(x|twitter|t|telegram|youtube|facebook|instagram|tiktok)\.(com|me)/.test(domain(u)));
+    rel = x.src === 'uacm' ? relHTML('good', 'Geolocated: the UA Control Map team matched the footage to this exact spot. Where it happened is solid; what happened rests on the footage and whoever posted it.')
+      : relHTML(social ? 'low' : 'mixed', social ? 'Mapped by hand from a single social-media post. Not independently confirmed; treat it as a lead until others report it.' : 'Mapped by hand from the linked report. Check the source before relying on details.');
+  } else if (x.kind === 'inc') {
+    const t = incT(x), same = (INC.items || []).filter(y => y.c === x.c && y.r === x.r && y.id !== x.id);
+    const s30 = same.filter(y => y.dn != null && y.dn > T - 30), near = (INC.items || []).filter(y => y.id !== x.id && kmBetween(x, y) < 50);
+    rows.push(anaRow(`${t.lbl}, ${REGION[x.r]}, 30 days`, s30.length.toLocaleString(), s30.length ? `${s30.reduce((s, y) => s + (y.k || 0), 0)} killed in those` : 'none logged'));
+    rows.push(anaRow('Other incidents within 50 km', near.length.toLocaleString(), near.length ? 'all time in this tracker' : 'nothing else logged nearby'));
+    const a7 = same.filter(y => y.dn != null && y.dn > T - 7).length, b7 = same.filter(y => y.dn != null && y.dn <= T - 7 && y.dn > T - 14).length;
+    rows.push(anaRow('Same kind, last 7 days vs the 7 before', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? 'picking up' : b7 > a7 * 1.5 && b7 >= 3 ? 'easing off' : 'about steady'));
+    if (x.nm && /^warning\b/i.test(x.nm)) notes.push('UKMTO (UK Maritime Trade Operations) is the Royal Navy\'s shipping-safety desk for the Gulf and Red Sea. Its warnings are reliable on the fact that something happened to a ship; who did it is usually provisional at first.');
+    if (x.r === 'ir') notes.push('Iran & Gulf incidents are tied to the Iran conflict: strikes on or by Iran and its partners, attacks on shipping, and losses on either side.');
+    if (x.dn == null) notes.push('The date at the source is in the future, which is almost always a typo. Order and timing should be treated with care.');
+    rel = relHTML('low', 'Logged by hand by S2 Underground volunteers from open sources, often a single post or local news item. Useful for spotting patterns; confirm individual events elsewhere.');
+  } else if (x.kind === 'news') {
+    const ks = (x.places || []).map(p => p.k || p.iso), wk = (NEWS.items || []).filter(y => y.id !== x.id && y.dn != null && y.dn > T - 7 && y.places.some(p => ks.includes(p.k || p.iso)));
+    if (ks.length) rows.push(anaRow('Other stories on these places, 7 days', wk.length.toLocaleString(), (x.places || []).slice(0, 3).map(p => p.name).join(', ')));
+    rows.push(anaRow('Published', ago(x.at || x.seen) || '—', x.src === 'afpost' ? 'via AF Post' : 'via Disclose.tv'));
+    // is this part of a running story? find the most specific name in the headline that other recent stories share
+    const recent = (NEWS.items || []).filter(y => y.id !== x.id && y.dn != null && y.dn > T - 7), words = [...new Set((x.n || '').match(/\b[A-Z][\w'’-]{3,}\b/g) || [])].filter(w => !/^(The|This|That|With|From|After|Over|Says|Will|What|When|Breaking|News|Report|Reports)$/.test(w));
+    const hits = words.map(w => ({w, ys: recent.filter(y => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(y.n || ''))})).filter(h => h.ys.length && h.ys.length < Math.max(6, recent.length * .25)).sort((a, b) => b.ys.length - a.ys.length);
+    if (hits[0]) { const h = hits[0], first = h.ys.reduce((m, y) => Math.min(m, new Date(y.at || y.seen).getTime() || Infinity), new Date(x.at || x.seen).getTime() || Infinity);
+      rows.push(anaRow(`Other headlines on “${h.w}”, 7 days`, h.ys.length.toLocaleString(), `following since ${ago(new Date(first).toISOString())}`));
+      notes.push(h.ys.length >= 3 ? `A developing story: ${plural(h.ys.length, 'other headline')} this week name ${esc(h.w)}. Read them together for the fuller picture; the first report is often the least accurate.` : `${esc(h.w)} has come up in ${plural(h.ys.length, 'other headline')} this week.`); }
+    else notes.push('No other headline this week shares its key names, so this looks like a single report rather than a running story.');
+    rel = relHTML('mixed', `${x.src === 'afpost' ? 'AF Post' : 'Disclose.tv'} is a fast-moving aggregator with its own editorial slant. Headlines are often accurate but framed; open the original reporting before you rely on it.`);
+  } else if (x.kind === 'brief') {
+    if (x.eo) notes.push(`Executive Order ${esc(x.eo)} is a directive signed by the President that tells federal agencies how to act. It carries the force of law within the executive branch, but can be challenged in court or overturned by Congress or a later president.`);
+    else if (x.src_ === 'fr') notes.push('The Federal Register is the official daily journal of the US government. A document published here is formally in effect from its stated date.');
+    rel = relHTML('high', `Official primary source: published by ${BRIEF_SRC[x.src_].lbl} itself. It tells you exactly what was said or signed, though not how it will play out.`);
+  } else if (x.kind === 'wire' || x.kind === 'wirerep') {
+    const r = x.kind === 'wire' ? x.rep : x, p = (r.prio || '').toLowerCase();
+    if (PRIO_WHY[p]) notes.push(esc(PRIO_WHY[p]));
+    if (x.kind === 'wire') { const same = (WIRE.items || []).filter(y => y.place === x.place && y.id !== x.id); rows.push(anaRow(`Earlier Wire items on ${x.place}`, same.length.toLocaleString(), same[0] ? 'latest ' + fmtDate(same[0].date) : '')); }
+    rel = relHTML('mixed', 'S2 Underground\'s analyst summary of open reporting. Good for the big picture; it includes their judgement, so separate the facts from the commentary.');
+  } else if (x.kind === 'fire') {
+    const F = LIVE.fires || [], near = F.filter(f => Math.abs(f.lat - x.lat) < .15 && Math.abs(f.lng - x.lng) < .2).length - 1;
+    rows.push(anaRow('Other detections within ~15 km', Math.max(0, near).toLocaleString(), 'last 48 hours'));
+    notes.push(x.frp >= 50 ? 'This is a strong heat signature. At this size near industrial sites it often means a large fire after a strike.' : 'A modest heat signature, typical of field, forest or small industrial fires.');
+    rel = relHTML('high', 'Measured by NASA satellite sensors. Very reliable that heat was there at that time; it says nothing about the cause.');
+  } else if (x.kind === 'ctry') {
+    const c = x.code, n = DEM.codes.length, rank = (k, yv) => { const vs = DEM.codes.map(cc => valAt(cc, k, yv)).filter(Boolean).map(v => v.v).sort((a, b) => b - a); return vs.indexOf(valAt(c, k, yv).v) + 1; };
+    const f = latestOf(series(c, 'tfr'));
+    if (f) { const s = series(c, 'tfr'), y10 = Object.keys(s).map(Number).filter(y => y <= +f.y - 10).pop(), below = Object.keys(s).map(Number).sort().find(y => s[y] < 2.1 && Object.keys(s).map(Number).filter(z => z > y).every(z => s[z] < 2.1));
+      rows.push(anaRow('Fertility rate', f.v.toFixed(2), `${f.y} · #${rank('tfr', +f.y)} of ${n}${y10 ? ` · ${f.v > s[y10] ? 'up' : 'down'} from ${s[y10].toFixed(2)} in ${y10}` : ''}`));
+      notes.push(f.v < 2.1 ? `Women here have about ${f.v.toFixed(1)} children on average, below the 2.1 that keeps a population stable without migration${below ? `, and it has stayed below that since ${below}` : ''}. ${f.v < 1.5 ? 'At this level each generation is roughly a third smaller than the one before.' : ''}` : 'Fertility is at or above replacement level, so births alone keep the population roughly stable.'); }
+    const m = latestOf(series(c, 'mb')); if (m) rows.push(anaRow('Immigrant background', m.v.toFixed(1) + '%', `aged 15–74 · ${m.y} · #${rank('mb', +m.y)} of ${DEM.codes.filter(cc => valAt(cc, 'mb', +m.y)).length}`));
+    const na = latestOf(series(c, 'natr')), mi = latestOf(series(c, 'netmr'));
+    if (na && mi) { rows.push(anaRow('Births minus deaths / net migration', `${na.v > 0 ? '+' : ''}${na.v.toFixed(1)} / ${mi.v > 0 ? '+' : ''}${mi.v.toFixed(1)}`, `per 1,000 residents · ${mi.y}`));
+      notes.push(na.v < 0 && mi.v > 0 ? `Deaths outnumber births, so ${mi.v > -na.v ? 'the population still grows only because of migration' : 'migration slows the decline but does not stop it'}.` : na.v < 0 ? 'Deaths outnumber births and more people leave than arrive: the population is shrinking on both counts.' : mi.v > 0 ? 'Both more births than deaths and net arrivals add to the population.' : 'Births still outnumber deaths, but more people leave than arrive.'); }
+    const o = latestOf(series(c, 'old')); if (o) rows.push(anaRow('Aged 65 and over', o.v.toFixed(1) + '%', o.y));
+    rel = relHTML('high', 'Population figures are official statistics (Eurostat, the UN Population Division). Who governs and documented ties come from Wikidata and Wikipedia, checked every 6 hours: good, but can lag a change of government by a few days.');
+  } else if (x.kind === 'asylum') {
+    const all = ASY.all || [], tot = all.reduce((s, f) => s + (f.pop || 0), 0), avg = tot ? all.reduce((s, f) => s + (f.pop || 0) * f.wb, 0) / tot : null;
+    if (avg != null) rows.push(anaRow('vs England & Wales', `${(x.wb - avg > 0 ? '+' : '') + (x.wb - avg).toFixed(1)} pts`, `national share ${avg.toFixed(1)}%`));
+    const big = [...(x.parts || [])].filter(p => p[0] !== 'White British').sort((a, b) => b[2] - a[2])[0];
+    if (big) rows.push(anaRow('Largest other group', `${big[0]}`, `${big[2].toFixed(1)}% of residents`));
+    notes.push(x.wb < 50 ? 'White British residents are a minority in this council area.' : x.wb < avg ? 'More diverse than England and Wales as a whole.' : 'Less diverse than England and Wales as a whole.');
+    rel = relHTML('high', 'Census 2021, Office for National Statistics: a full count of residents on 21 March 2021, with ethnicity self-reported.');
+  } else if (x.kind === 'ref') {
+    rel = x.src === 's2' ? relHTML('mixed', 'Mapped by S2 Underground from open sources and satellite imagery. Usually right on location; type and status can be dated.') : relHTML('high', 'From official US government datasets (EIA, HIFLD, Department of Defense).');
+  } else if (x.kind === 'unit') {
+    rel = relHTML('mixed', 'Last known position as mapped from open sources. Units move often, so treat this as where it was last seen, not where it is now.');
+  } else if (x.kind === 'zone') {
+    rel = relHTML('good', 'Territory control as drawn on the source map from geolocated footage. The line moves daily and lags the real situation by a few days.');
+  }
+  return anaBox(rows, notes.filter(Boolean), rel);
+}
+
+/* ---------- charts: gridlines, axis labels, last value and hover readouts ---------- */
+const niceTicks = (lo, hi, n = 3) => { const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0) || step0; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10)); return out; };
+const fmtTick = v => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(Math.abs(v) >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k' : Math.abs(v) < 10 && v % 1 ? v.toFixed(1) : String(Math.round(v * 10) / 10);
+// line chart: y gridlines with labels, decade ticks on x, the latest value labelled, a crosshair readout on hover or tap
+function lineChart(sets, opt = {}) {
+  sets = sets.filter(s => Object.keys(s.s).length);
+  const all = sets.flatMap(s => Object.entries(s.s).map(([y, v]) => [+y, v]));
+  if (!all.length) return '<div class="nochart">No figures published</div>';
+  const W = 360, H = 138, L = 34, R = 44, T = 10, B = 20, fmt = opt.fmt || fmtTick;
+  let x0 = Math.min(...all.map(a => a[0])), x1 = Math.max(...all.map(a => a[0]));
+  let lo = Math.min(...all.map(a => a[1]), opt.ref ?? Infinity, opt.zero ? 0 : Infinity), hi = Math.max(...all.map(a => a[1]), opt.ref ?? -Infinity, opt.zero ? 0 : -Infinity);
+  if (opt.floor0 && lo > 0) lo = 0;
+  if (x1 === x0) x1 = x0 + 1; if (hi === lo) { hi += 1; lo -= 1; }
+  const tk = niceTicks(lo, hi, 3), st = tk[1] - tk[0] || 1; lo = Math.min(lo, tk[0]); hi = Math.max(hi, tk[tk.length - 1]); if (hi - tk[tk.length - 1] > 0) hi = tk[tk.length - 1] + st * Math.ceil((hi - tk[tk.length - 1]) / st - 1e-9);
+  if (lo < tk[0]) lo = tk[0] - st * Math.ceil((tk[0] - lo) / st - 1e-9);
+  const ticks = niceTicks(lo, hi, Math.round((hi - lo) / st)).filter(v => v >= lo - 1e-9 && v <= hi + 1e-9);
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const span = x1 - x0, xs = span > 30 ? 10 : span > 14 ? 5 : span > 6 ? 2 : 1, xt = [];
+  for (let y = Math.ceil(x0 / xs) * xs; y <= x1; y += xs) xt.push(y);
+  const xl = [...new Set([x0, ...xt.filter(y => X(y) - X(x0) > 26 && X(x1) - X(y) > 26), x1])];
+  let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 && opt.zero ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 3).toFixed(1)}">${fmtTick(v)}</text>`).join('');
+  g += xl.map(y => `<text class="xl" x="${X(y).toFixed(1)}" y="${H - 5}" text-anchor="${y === x0 ? 'start' : y === x1 ? 'end' : 'middle'}">${y}</text>`).join('');
+  if (opt.ref != null) g += `<line class="ref" x1="${L}" x2="${W - R}" y1="${Y(opt.ref).toFixed(1)}" y2="${Y(opt.ref).toFixed(1)}"/><text class="refl" x="${L + 4}" y="${(Y(opt.ref) - 4).toFixed(1)}">${esc(opt.refLbl || '')}</text>`;
+  const pts = s => Object.entries(s.s).map(([y, v]) => [X(+y), Y(v)]);
+  if (sets.length === 1) { const p = pts(sets[0]); g += `<path class="ar" style="fill:${sets[0].c}" d="M${p[0][0].toFixed(1)},${Y(Math.max(lo, Math.min(hi, opt.zero ? 0 : lo))).toFixed(1)}${p.map(q => `L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join('')}L${p[p.length - 1][0].toFixed(1)},${Y(Math.max(lo, Math.min(hi, opt.zero ? 0 : lo))).toFixed(1)}Z"/>`; }
+  g += sets.map(s => `<polyline class="ln" style="stroke:${s.c}" points="${pts(s).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`).join('');
+  // latest value per series, labels nudged apart so they never overlap
+  const ends = sets.map(s => { const k = Object.keys(s.s), y = +k[k.length - 1]; return {c: s.c, x: X(y), y: Y(s.s[y]), v: s.s[y]}; }).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) ends[i].ly = Math.max(ends[i].y, (ends[i - 1].ly ?? ends[i - 1].y) + 12); if (ends[0]) ends[0].ly = ends[0].y;
+  g += ends.map(e => `<circle class="end" cx="${e.x.toFixed(1)}" cy="${e.y.toFixed(1)}" r="3.5" style="fill:${e.c}"/><text class="vl" x="${(W - R + 6).toFixed(1)}" y="${(Math.min(H - B, e.ly) + 3.5).toFixed(1)}">${esc(fmt(e.v))}</text>`).join('');
+  // hover / tap columns
+  const years = [...new Set(all.map(a => a[0]))].sort((a, b) => a - b), cw = (W - L - R) / Math.max(1, years.length - 1);
+  const read = y => `<b>${y}</b> ` + sets.filter(s => s.s[y] != null).map(s => `<i style="background:${s.c}"></i>${s.n ? esc(s.n) + ' ' : ''}${esc(fmt(s.s[y]))}`).join(' ');
+  g += years.map(y => `<g class="hx" data-r="${esc(read(y))}"><rect x="${(X(y) - cw / 2).toFixed(1)}" y="${T}" width="${cw.toFixed(1)}" height="${H - T - B}"/><line x1="${X(y).toFixed(1)}" x2="${X(y).toFixed(1)}" y1="${T}" y2="${H - B}"/>${sets.filter(s => s.s[y] != null).map(s => `<circle cx="${X(y).toFixed(1)}" cy="${Y(s.s[y]).toFixed(1)}" r="3.5" style="fill:${s.c}"/>`).join('')}</g>`).join('');
+  const d = read(years[years.length - 1]);
+  return `<div class="chart"><svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || 'Line chart')}">${g}</svg><div class="lcr" data-d="${esc(d)}">${d}</div></div>`;
+}
+// bar chart: one bar per year, an optional stacked share at the base, gridlines and a readout on hover or tap
+function barChart(s, s2, opt = {}) {
+  const e = Object.entries(s).map(([y, v]) => [+y, v]); if (!e.length) return '<div class="nochart">No figures published</div>';
+  const W = 360, H = 138, L = 34, R = 8, T = 10, B = 20, mx = Math.max(...e.map(a => a[1])) || 1;
+  const tk = niceTicks(0, mx, 3), top = tk[tk.length - 1] < mx ? tk[tk.length - 1] + (tk[1] - tk[0]) : tk[tk.length - 1], ticks = niceTicks(0, top, Math.round(top / (tk[1] - tk[0])));
+  const Y = v => T + (1 - v / top) * (H - T - B), slot = (W - L - R) / e.length, bw = Math.max(3, Math.min(22, slot - 2)), every = Math.ceil(e.length / 7);
+  const f = v => Math.round(v).toLocaleString();
+  let g = ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 3).toFixed(1)}">${fmtTick(v)}</text>`).join('');
+  const rr = (x, y, w, h, r) => { r = Math.min(r, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+  g += e.map(([y, v], i) => {
+    const x = L + i * slot + (slot - bw) / 2, h = Y(0) - Y(v), part = s2 && s2[y] != null ? Y(0) - Y(s2[y]) : 0, last = i === e.length - 1;
+    const r = `<b>${y}</b> <i style="background:${opt.c || '#8b93a1'}"></i>${opt.n || 'Total'} ${f(v)}${s2 && s2[y] != null ? ` <i style="background:${opt.c2 || '#a978e0'}"></i>${opt.n2 || 'Share'} ${f(s2[y])} (${Math.round(s2[y] / v * 100)}%)` : ''}`;
+    return `<g class="hb${last ? ' on' : ''}" data-r="${esc(r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/><path class="b" style="fill:${opt.c || '#8b93a1'}" d="${rr(+x.toFixed(1), +Y(v).toFixed(1), +bw.toFixed(1), +h.toFixed(1), 3)}"/>${part > 1 ? `<path class="b2" style="fill:${opt.c2 || '#a978e0'}" d="${rr(+x.toFixed(1), +(Y(0) - part).toFixed(1), +bw.toFixed(1), +part.toFixed(1), part < h - 2 ? 0 : 3)}"/>${part < h - 2 ? `<line class="gap" x1="${x.toFixed(1)}" x2="${(x + bw).toFixed(1)}" y1="${(Y(0) - part).toFixed(1)}" y2="${(Y(0) - part).toFixed(1)}"/>` : ''}` : ''}${(i % every === 0 && (e.length - 1 - i) * slot >= 34) || last ? `<text class="xl" x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${y}</text>` : ''}</g>`;
+  }).join('');
+  const lr = e[e.length - 1], d = `<b>${lr[0]}</b> <i style="background:${opt.c || '#8b93a1'}"></i>${opt.n || 'Total'} ${f(lr[1])}${s2 && s2[lr[0]] != null ? ` <i style="background:${opt.c2 || '#a978e0'}"></i>${opt.n2 || 'Share'} ${f(s2[lr[0]])} (${Math.round(s2[lr[0]] / lr[1] * 100)}%)` : ''}`;
+  return `<div class="chart"><svg class="lc bcx" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || 'Bar chart')}">${g}</svg><div class="lcr" data-d="${esc(d)}">${d}</div></div>`;
 }
 const latestOf = s => { const k = Object.keys(s); return k.length ? {y: k[k.length - 1], v: s[k[k.length - 1]]} : null; };
 function chartCard(title, key, c, body, fmt) {
@@ -1178,7 +1344,7 @@ function ctryDetail(x) {
   setTimeout(demLegend, 0);
   const c = x.code, P = POL.d && POL.d.countries[c], tfr = series(c, 'tfr');
   const hos = P && P.hosP, hog = P && P.hogP, boss = P ? (P.exec === 'hos' ? hos : hog) : null;
-  const hero = `<div class="dhero stat"><div class="dctry">${/^[A-Z]{2}$/.test(c) ? `<img class="dflag" src="flags/${c.toLowerCase()}.svg" alt="" data-hide-on-error>` : ''}<div class="dmon">${esc(x.n)}</div></div>${boss ? `<div class="dwk">${esc(SHORT(boss.title))} ${esc(boss.name)}${boss.party ? ' · ' + esc(boss.party) : ''}${boss.acting ? ' · acting' : ''}</div>` : P ? `<div class="dwk">${esc(P.hog || '')}${P.party ? ' · ' + esc(P.party) : ''}</div>` : ''}</div>`;
+  const hero = `<div class="dhero stat"><div class="dctry">${/^[A-Z]{2}$/.test(c) ? `<img class="dflag" src="flags/${c.toLowerCase()}.svg" alt="" decoding="sync" data-hide-on-error>` : ''}<div class="dmon">${esc(x.n)}</div></div>${boss ? `<div class="dwk">${esc(SHORT(boss.title))} ${esc(boss.name)}${boss.party ? ' · ' + esc(boss.party) : ''}${boss.acting ? ' · acting' : ''}</div>` : P ? `<div class="dwk">${esc(P.hog || '')}${P.party ? ' · ' + esc(P.party) : ''}</div>` : ''}</div>`;
   const parl = P && P.parl;
   const pol = P ? `<div class="dsec">Who governs</div>
     ${hos ? `<div class="people">${personCard(hos)}${hog && hog !== hos && hog.name !== hos.name ? personCard(hog) : ''}</div>` : `<div class="kv"><div><span>Head of government</span><b>${esc(P.hog || '—')}</b></div><div><span>Party</span><b><i class="swi" style="background:${polColour(P)}"></i>${esc(P.party || 'Not listed')}</b></div></div>`}
@@ -1189,15 +1355,16 @@ function ctryDetail(x) {
     ${P.orgs && P.orgs.length ? `<div class="dlinks">${P.orgs.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div>` : ''}
     ${tiesHTML([hos, hog && hog.name !== (hos && hos.name) ? hog : null])}` : '';
   const imm = series(c, 'imm'), immNeu = series(c, 'imm_neu'), mbS = series(c, 'mb');
-  const charts = chartCard('Fertility rate', 'tfr', c, lineChart([{s: tfr, c: '#f6b14a'}], {ref: 2.1, refLbl: 'replacement 2.1'}), v => v.toFixed(2))
-    + chartCard('Immigrant background (% aged 15–74)', 'mb', c, Object.keys(mbS).length ? lineChart([{s: mbS, c: '#e0f0d8'}, {s: series(c, 'mb1'), c: '#6cbcbf'}, {s: series(c, 'mb2'), c: '#f6b14a'}].concat(Object.keys(series(c, 'mbneu')).length ? [{s: series(c, 'mbneu'), c: '#c58df0'}] : []))
-        + `<div class="lk"><span><i style="background:#e0f0d8"></i>Total</span><span><i style="background:#6cbcbf"></i>1st generation</span><span><i style="background:#f6b14a"></i>2nd generation</span>${Object.keys(series(c, 'mbneu')).length ? '<span><i style="background:#c58df0"></i>Non-EU background</span>' : ''}</div>`
-        + (latestOf(series(c, 'mb2b')) ? `<div class="srcl">Both parents born abroad: ${latestOf(series(c, 'mb2b')).v.toFixed(1)}% · one parent: ${(latestOf(series(c, 'mb2')).v - latestOf(series(c, 'mb2b')).v).toFixed(1)}%</div>` : '')
+  const hasNeu = Object.keys(series(c, 'mbneu')).length;
+  const charts = chartCard('Fertility rate', 'tfr', c, lineChart([{s: tfr, c: '#d18820', n: 'Fertility'}], {ref: 2.1, refLbl: 'replacement level 2.1', fmt: v => v.toFixed(2), aria: 'Fertility rate by year'}), v => v.toFixed(2))
+    + chartCard('Immigrant background (% aged 15–74)', 'mb', c, Object.keys(mbS).length ? lineChart([{s: mbS, c: '#dfe3ea', n: 'Total'}, {s: series(c, 'mb1'), c: '#2a9fb0', n: '1st gen'}, {s: series(c, 'mb2'), c: '#d18820', n: '2nd gen'}].concat(hasNeu ? [{s: series(c, 'mbneu'), c: '#a978e0', n: 'Non-EU'}] : []), {floor0: true, fmt: v => v.toFixed(1) + '%', aria: 'Share of residents with an immigrant background'})
+        + `<div class="lk"><span><i style="background:#dfe3ea"></i>Total</span><span><i style="background:#2a9fb0"></i>Born abroad (1st generation)</span><span><i style="background:#d18820"></i>Born here to immigrant parents (2nd)</span>${hasNeu ? '<span><i style="background:#a978e0"></i>Non-EU background</span>' : ''}</div>`
+        + (latestOf(series(c, 'mb2b')) ? `<div class="srcl">Of the 2nd generation: both parents born abroad ${latestOf(series(c, 'mb2b')).v.toFixed(1)}% · one parent ${(latestOf(series(c, 'mb2')).v - latestOf(series(c, 'mb2b')).v).toFixed(1)}%</div>` : '')
       : '<div class="nochart">Not covered by the EU Labour Force Survey (the UK, US, Canada and most non-EU countries).</div>', v => v.toFixed(1) + '%')
-    + (Object.keys(imm).length ? chartCard('Immigrants per year', 'imm', c, barChart(imm, Object.keys(immNeu).length ? immNeu : null) + (Object.keys(immNeu).length ? '<div class="lk"><span><i style="background:#8b93a1"></i>All arrivals</span><span><i style="background:#c58df0"></i>Citizens of non-EU countries</span></div>' : ''), v => Math.round(v).toLocaleString()) : '')
-    + chartCard('Births minus deaths vs net migration (per 1,000)', 'natr', c, lineChart([{s: series(c, 'natr'), c: '#8fd0b0'}, {s: series(c, 'netmr'), c: '#4aa3d0'}], {zero: true}) + '<div class="lk"><span><i style="background:#8fd0b0"></i>Births minus deaths</span><span><i style="background:#4aa3d0"></i>Net migration</span></div>', v => (v > 0 ? '+' : '') + v.toFixed(1))
-    + (Object.keys(series(c, 'old')).length ? chartCard('Aged 65 and over (%)', 'old', c, lineChart([{s: series(c, 'old'), c: '#dde5b0'}]), v => v.toFixed(1) + '%') : '');
-  return {tag: 'Country', hero, bars: pol + charts + '<p class="ddesc">Official statistics only: Eurostat for EU and EFTA countries, the UN Population Division (via the World Bank) elsewhere. Hover a bar for exact numbers.</p>',
+    + (Object.keys(imm).length ? chartCard('Immigrants per year', 'imm', c, barChart(imm, Object.keys(immNeu).length ? immNeu : null, {c: '#7d8594', n: 'All', c2: '#a978e0', n2: 'Non-EU citizens', aria: 'Immigrants arriving per year'}) + (Object.keys(immNeu).length ? '<div class="lk"><span><i style="background:#7d8594"></i>All arrivals</span><span><i style="background:#a978e0"></i>Citizens of non-EU countries</span></div>' : ''), v => Math.round(v).toLocaleString()) : '')
+    + chartCard('Births minus deaths vs net migration (per 1,000)', 'natr', c, lineChart([{s: series(c, 'natr'), c: '#38a872', n: 'Natural'}, {s: series(c, 'netmr'), c: '#3d8bd6', n: 'Migration'}], {zero: true, fmt: v => (v > 0 ? '+' : '') + v.toFixed(1), aria: 'Natural change and net migration per 1,000 residents'}) + '<div class="lk"><span><i style="background:#38a872"></i>Births minus deaths</span><span><i style="background:#3d8bd6"></i>Net migration</span></div>', v => (v > 0 ? '+' : '') + v.toFixed(1))
+    + (Object.keys(series(c, 'old')).length ? chartCard('Aged 65 and over (%)', 'old', c, lineChart([{s: series(c, 'old'), c: '#3d8bd6', n: '65+'}], {fmt: v => v.toFixed(1) + '%', aria: 'Share of residents aged 65 and over'}), v => v.toFixed(1) + '%') : '');
+  return {tag: 'Country', hero, bars: pol + charts + '<p class="ddesc">Official statistics only: Eurostat for EU and EFTA countries, the UN Population Division (via the World Bank) elsewhere. Hover or tap a chart for each year’s figures.</p>',
     chips: `<a class="chip" href="https://ec.europa.eu/eurostat/databrowser/view/demo_find/default/table" target="_blank" rel="noopener">Eurostat</a>${boss && boss.wiki ? `<a class="chip" href="${escU(boss.wiki)}" target="_blank" rel="noopener">${esc(boss.name)} on Wikipedia</a>` : ''}`};
 }
 const fmtLong = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
@@ -1243,6 +1410,11 @@ function openItem(id) {
 }
 const itemTitle = x => x.kind === 'quake' ? `M${x.m.toFixed(1)} earthquake · ${x.p}` : x.kind === 'inc' ? x.n : x.kind === 'wire' ? `${x.place}: ${wireSnip(x.text, 90)}` : x.kind === 'wirerep' ? (x.blufS || x.bluf) : (x.t || x.n);
 const itemRow = o => `<button class="ti" data-open="${o.x.id}"><i style="background:${o.col}"></i><span><b>${esc(itemTitle(o.x))}</b><small>${esc(o.label)} · ${o.x.kind === 'event' || o.x.kind === 'inc' ? (o.x.dn === dayNum(todayISO) ? 'today' : o.x.dn === dayNum(todayISO) - 1 ? 'yesterday' : fmtDate(o.x.date)) : ago(new Date(o.at).toISOString())}</small></span></button>`;
+/* chart readouts: hover a year (or tap it on a phone) to read every series for that year */
+const chartRead = e => { const c = e.target.closest && e.target.closest('.chart'); if (!c) return; const h = e.target.closest('.hx,.hb'); if (!h) return; c.querySelectorAll('.hx.on,.hb.on').forEach(n => n.classList.remove('on')); h.classList.add('on'); c.querySelector('.lcr').innerHTML = h.dataset.r; };
+$('#dBody').addEventListener('pointerover', chartRead);
+$('#dBody').addEventListener('pointerdown', chartRead);
+$('#dBody').addEventListener('pointerout', e => { if (e.pointerType === 'touch') return; const c = e.target.closest && e.target.closest('.chart'); if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return; c.querySelectorAll('.hx.on,.hb.on').forEach(n => n.classList.remove('on')); const l = c.querySelector('.hb:last-of-type'); if (l) l.classList.add('on'); const r = c.querySelector('.lcr'); r.innerHTML = r.dataset.d; });
 document.addEventListener('click', e => { const w = e.target.closest('.wirecard[data-id]'); if (w) { select(+w.dataset.id, true); if (w.closest('#away')) awayClose(); return; } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { if (b.closest('#away')) awayClose(); openItem(+b.dataset.open); } });
 
@@ -1330,8 +1502,8 @@ function awayOpen(force) {
   $('#awayBody').innerHTML = `<header><div><h2>While you were away</h2><p>Last here ${hrs < 1 ? 'under an hour' : hrs + ' hours'} ago · ${new Date(since).toLocaleString('en-GB', {weekday: 'short', hour: '2-digit', minute: '2-digit'})}</p></div><button class="iconbtn" id="awayX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="aw-top">${T.slice(0, 5).map(itemRow).join('') || '<p class="quiet">Nothing major since your last visit.</p>'}</div>
     ${sec('Ukraine', `${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground actions · since ${fmtDate(sinceDay)}`, by('ua').slice(0, 4), 'No new reports on the map.')}
-    ${sec('Iran & the Gulf', `${(INC.ir || []).filter(a => a.at && new Date(a.at) >= since).length} events logged`, by('ir').slice(0, 3), 'No new events logged.')}
-    ${(WIRE.reports || []).filter(r => new Date(r.at) >= since).length ? `<section><h3>S2 Wire<span>${(WIRE.reports || []).filter(r => new Date(r.at) >= since).length} new report(s)</span></h3>${(WIRE.reports || []).filter(r => new Date(r.at) >= since).slice(0, 3).map(r => wireCard(r, r.title)).join('')}</section>` : ''}
+    ${sec('Iran & the Gulf', (n => `${n} ${n === 1 ? 'event' : 'events'} logged`)((INC.ir || []).filter(a => a.at && new Date(a.at) >= since).length), by('ir').slice(0, 3), 'No new events logged.')}
+    ${(WIRE.reports || []).filter(r => new Date(r.at) >= since).length ? `<section><h3>S2 Wire<span>${(n => n + (n === 1 ? ' new report' : ' new reports'))((WIRE.reports || []).filter(r => new Date(r.at) >= since).length)}</span></h3>${(WIRE.reports || []).filter(r => new Date(r.at) >= since).slice(0, 3).map(r => wireCard(r, r.title)).join('')}</section>` : ''}
     ${sec('Incidents', `${(INC.w || []).filter(a => a.at && new Date(a.at) >= since).length} in Europe, the US and elsewhere`, by('inc').slice(0, 3), 'No new incidents logged.')}
     ${sec('News', '', by('news').slice(0, 4), 'No new urgent headlines.')}
     ${sec('North America', mk ? '' : '', by('na').slice(0, 4), 'No new orders or statements.')}${mk ? `<div class="mkrow">Markets since your last visit: ${mk}</div>` : ''}
@@ -1361,7 +1533,7 @@ function delta(cur, prev, unit = '', label = 'vs day before') {
   const d = cur - prev, cls = d > 0 ? 'up' : d < 0 ? 'down' : 'flat';
   return `<span class="kd ${cls}">${d > 0 ? '▲' : d < 0 ? '▼' : '•'} ${Math.abs(d).toLocaleString(undefined, {maximumFractionDigits: 1})}${unit} <em>${label}</em></span>`;
 }
-const card = (o) => `<div class="kc${o.tone ? ' t-' + o.tone : ''}"${o.open ? ` data-open="${o.open}"` : ''}${o.title ? ` title="${esc(o.title)}"` : ''}><span class="kl">${o.dot ? `<i style="background:${o.dot}"></i>` : ''}${esc(o.l)}</span><b class="kv">${o.v}${o.u ? `<sup>${o.u}</sup>` : ''}</b>${o.d || (o.s ? `<span class="kd flat"><em>${esc(o.s)}</em></span>` : '')}${o.viz || ''}</div>`;
+const card = (o) => `<div class="kc${o.tone ? ' t-' + o.tone : ''}"${o.open ? ` data-open="${o.open}"` : ''}${o.title ? ` title="${esc(o.title)}"` : ''}><span class="kl">${o.dot ? `<i style="background:${o.dot}"></i>` : ''}${esc(o.l)}</span><b class="kn">${o.v}${o.u ? `<sup>${o.u}</sup>` : ''}</b>${o.d || (o.s ? `<span class="kd flat"><em>${esc(o.s)}</em></span>` : '')}${o.viz || ''}</div>`;
 const group = (h, cards) => cards.length ? `<div class="kg"><div class="kgh">${esc(h)}</div><div class="kgc">${cards.join('')}</div></div>` : '';
 
 function kpiUA() {
@@ -1526,7 +1698,7 @@ $('#dFrom').max = $('#dTo').max = todayISO;
 
 /* ---------- layers & legend ---------- */
 function row(k, lbl, sw, ct, hint) {
-  return `<button class="lrow" data-k="${k}" aria-pressed="${!!S.layers[k]}" ${hint ? `title="${esc(hint)}"` : ''}>${sw}<span class="lbl">${lbl}</span><span class="ct">${ct}</span><span class="tg"></span></button>`;
+  return `<button class="lrow" data-k="${k}" aria-pressed="${lOn(k)}" ${hint ? `title="${esc(hint)}"` : ''}>${sw}<span class="lbl">${lbl}</span><span class="ct">${ct}</span><span class="tg"></span></button>`;
 }
 const imgSw = ic => ic ? `<img class="pinsw patch" src="${iconUri(ic)}" alt="">` : '<span class="pinsw"></span>';
 const OPEN = (() => { try { return JSON.parse(localStorage.getItem('vantage.sections') || '{}'); } catch (_) { return {}; } })();
@@ -1686,7 +1858,7 @@ $('#layerList').addEventListener('toggle', e => { const d = e.target.closest('de
 $('#layerList').addEventListener('click', e => { const pr = e.target.closest('[data-preset]'); if (pr) { applyPreset(pr.dataset.preset); return; } const b = e.target.closest('.lrow[data-k]'); if (b) toggleLayer(b.dataset.k); });
 $('#dock').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) toggleLayer(b.dataset.k); });
 function toggleLayer(k) {
-  S.layers[k] = !S.layers[k];
+  S.layers[k] = !lOn(k);
   try { localStorage.setItem('vantage.layers.v6', JSON.stringify(S.layers)); } catch (_) {}
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
@@ -1806,7 +1978,7 @@ function renderDetail(x) {
     x = {...x, l: lastLinks};
   } else if (x.kind === 'asylum') {
     tag = 'Census 2021';
-    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big" style="color:rgb(${ASY.color(x.wb).slice(0, 3).join(',')})">${x.wb.toFixed(1)}%</div><div class="dwk">of residents are White British</div></div><div class="srow"><div class="big sm">${Math.round(x.pop).toLocaleString()}</div><div class="dwk">residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length} by White British share</div></div></div>`;
+    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big"><i class="key" style="background:rgb(${ASY.color(x.wb).slice(0, 3).join(',')})"></i>${x.wb.toFixed(1)}%</div><div class="dwk">of residents are White British</div></div><div class="srow"><div class="big sm">${Math.round(x.pop).toLocaleString()}</div><div class="dwk">residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length} by White British share</div></div></div>`;
     markLegend(x.wb);
     body = '';
     x = {...x, _bars: `<div class="dsec">Ethnic groups</div><div class="bars">${x.parts.map(([l, v, p]) => `<div class="bar"><span>${l}</span><b>${p.toFixed(1)}% · ${Math.round(v).toLocaleString()}</b><i style="width:${p}%"></i></div>`).join('')}</div>
@@ -1910,10 +2082,11 @@ function renderDetail(x) {
     body = x.d || '';
   }
   const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [];
-  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : ''; $('#dTag').textContent = tag;
+  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : x.kind === 'event' && REP[x.cat] ? `--tc:${REP[x.cat].c}` : ''; $('#dTag').textContent = tag;
   $('#dBody').innerHTML = `${hero}
     ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
     ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
+    ${analysisHTML(orig)}
     ${x._bars || ''}
     ${links.length ? srcCard(links[0]) + links.slice(1).map(u => srcCard(u, true)).join('') : ''}
     ${relatedHTML(orig)}
@@ -1963,7 +2136,7 @@ function toast(msg, ms = 3200) {
 let qT;
 $('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); S.feedLimit = 120; refresh(); }, 120); });
 function pickBasemap(b) {
-  S.basemap = b; try { localStorage.setItem('vantage.basemap', b); } catch (_) {}
+  S.basemap = b; try { localStorage.setItem('northstar.basemap', b); } catch (_) {}
   document.querySelectorAll('#bmRail button').forEach(x => x.classList.toggle('on', x.dataset.bm === b));
   if (ready) M.setBasemap(b);
 }

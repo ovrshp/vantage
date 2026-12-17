@@ -1,18 +1,31 @@
 """Build simplified shapes for Europe + US + Canada (countries) and US states + Canadian provinces.
 Run once locally; inputs: world-atlas countries-50m (converted to GeoJSON) and Natural Earth 50m admin-1."""
 import json, sys, pycountry
-from shapely.geometry import shape, mapping
+from shapely.geometry import shape, mapping, Polygon, box
+from shapely.affinity import translate
 EUROPE = "AL AD AT BY BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH UA GB VA TR".split()
 EXTRA = ["US", "CA"]
-def rings(geom, tol):
-    g = shape(geom).simplify(tol, preserve_topology=True)
-    polys = [g] if g.geom_type == 'Polygon' else list(g.geoms) if g.geom_type == 'MultiPolygon' else []
+def unwrap(p):
+    """A polygon whose ring jumps across 180 degrees (Russia's mainland reaching Chukotka): shift its western
+    longitudes by 360 so it is continuous, then cut it back into the -180..180 world."""
+    sh = lambda r: [(x + 360 if x < 0 else x, y) for x, y in r.coords]
+    q = Polygon(sh(p.exterior), [sh(r) for r in p.interiors]).buffer(0)
     out = []
+    for g in (q.intersection(box(-180, -90, 180, 90)), translate(q.intersection(box(180, -90, 540, 90)), -360)):
+        out += [g] if g.geom_type == 'Polygon' else [x for x in getattr(g, 'geoms', []) if x.geom_type == 'Polygon']
+    return out
+def rings(geom, tol):
+    g = shape(geom)
+    polys = [g] if g.geom_type == 'Polygon' else list(g.geoms) if g.geom_type == 'MultiPolygon' else []
+    # pieces that wrap across the 180 degree line would draw as bands across the map: split them instead of dropping them
+    flat = []
     for p in polys:
-        if p.area < tol * tol * 2 and tol > .005: continue
         xs = [x for x, _ in p.exterior.coords]
-        # drop pieces that wrap across the 180° line (Chukotka, the far Aleutians): they draw as bands across the map
-        if max(xs) - min(xs) > 180: continue
+        flat += unwrap(p) if max(xs) - min(xs) > 180 else [p]
+    out = []
+    for p in flat:
+        p = p.simplify(tol, preserve_topology=True)
+        if p.is_empty or (p.area < tol * tol * 2 and tol > .005): continue
         out.append([[[round(x, 3), round(y, 3)] for x, y in r.coords] for r in [p.exterior, *p.interiors]])
     return out
 def iso2_of(f):
