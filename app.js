@@ -572,7 +572,7 @@ function refLayers(sel) {
   if (W && REF.world && !REF.world.err) {
     const R = REF.world;
     if (L.w_cab) {
-      out.push(new deck.PathLayer({id: 'ref-cables', data: R.cables, getPath: d => d.p, pickable: true, wrapLongitude: true, getColor: [56, 189, 248, 120], getWidth: 1.1, widthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, 200]}));
+      out.push(new deck.PathLayer({id: 'ref-cables', data: R.cableSegs || (R.cableSegs = R.cables.flatMap(c => c.p.map(p => ({c, p})))), getPath: d => d.p, pickable: true, wrapLongitude: true, getColor: [56, 189, 248, 120], getWidth: 1.1, widthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, 200]}));
       if (z >= 3.5) out.push(dots('ref-landing', R.landing, [125, 211, 252, 230], 2.6));
     }
     if (L.w_pla) out.push(dots('ref-pla', R.pla, d => hex(SITE_T[d[2]].hex, 235), 4.5, {getLineColor: [255, 255, 255, 220], getLineWidth: 1}));
@@ -601,7 +601,7 @@ function refObj(id, o) {
     case 'ref-plants': return {...P(o[0], o[1]), rk: 'plant', tag: 'Power plant', n: o[2], sub: `${o[3]} · ${o[4].toLocaleString()} MW${o[5] ? ' · ' + o[5] : ''}`, col: fuelHex(o[3]), src: 'eia'};
     case 'ref-subs': return {...P(o[0], o[1]), rk: 'sub', tag: 'Substation', n: o[2] && !/^unknown/i.test(o[2]) ? o[2] : 'Substation', sub: `${o[3]} kV${o[4] ? ' · ' + o[4] : ''}`, col: voltHex(o[3]), src: 'hifld'};
     case 'ref-mil': return {...P(o[0], o[1]), rk: 'mil', tag: 'US military installation', n: o[2], sub: [o[3], o[4], o[5]].filter(Boolean).join(' · '), col: '#86efac', src: 'mirta'};
-    case 'ref-cables': { const m = o.p[0][Math.floor(o.p[0].length / 2)]; return {...P(m[0], m[1]), rk: 'cable', tag: 'Submarine cable', n: o.n, sub: [o.y ? 'in service ' + o.y : '', o.km ? Math.round(o.km).toLocaleString() + ' km' : '', o.cap ? (/^\d+$/.test(o.cap) ? (+o.cap).toLocaleString() + ' Gbps' : o.cap) : ''].filter(Boolean).join(' · '), col: '#38bdf8', u: o.u, src: 'cable'}; }
+    case 'ref-cables': { o = o.c || o; const m = o.p[0][Math.floor(o.p[0].length / 2)]; return {...P(m[0], m[1]), rk: 'cable', tag: 'Submarine cable', n: o.n, sub: [o.y ? 'in service ' + o.y : '', o.km ? Math.round(o.km).toLocaleString() + ' km' : '', o.cap ? (/^\d+$/.test(o.cap) ? (+o.cap).toLocaleString() + ' Gbps' : o.cap) : ''].filter(Boolean).join(' · '), col: '#38bdf8', u: o.u, src: 'cable'}; }
     case 'ref-tx': { const m = o.p[Math.floor(o.p.length / 2)]; return {...P(m[0], m[1]), rk: 'tx', tag: 'Transmission line', n: `${o.v} kV line`, sub: o.o && !/^not available/i.test(o.o) ? o.o : '', col: voltHex(o.v), src: 'hifld'}; }
     case 'ref-pipes': case 'ref-gpipes': { const m = o.p[Math.floor(o.p.length / 2)]; return {...P(m[0], m[1]), rk: 'pipe', tag: id === 'ref-gpipes' ? 'Gulf / Caspian pipeline' : o.t === 'petro' ? 'Petroleum products pipeline' : 'Natural gas liquids pipeline', n: o.n || 'Pipeline', sub: o.s || '', col: '#fb7185', src: id === 'ref-gpipes' ? 's2' : 'hifld'}; }
     case 'ref-mines': { const m = o.p[0]; return {...P(m[0], m[1]), rk: 'mine', tag: 'Reported minefield', n: o.n || 'IRGC Navy minefield', sub: 'S2 Underground estimate', col: '#ff483a', src: 's2'}; }
