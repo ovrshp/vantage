@@ -19,10 +19,10 @@
   --bg:#1b1e25;
   --hair:rgba(255,255,255,.08); --hair2:rgba(255,255,255,.13);
   --fill:rgba(255,255,255,.05); --fill2:rgba(255,255,255,.08); --fill3:rgba(255,255,255,.12);
-  --glass:linear-gradient(160deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.04) 45%,rgba(255,255,255,.02) 100%),rgba(25,28,36,.8);
+  --glass:linear-gradient(160deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.05) 40%,rgba(255,255,255,.02) 100%),rgba(20,23,31,.86);
   --glass-solid:rgba(20,23,30,.96);
-  --blur:blur(28px) saturate(170%);
-  --edge:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.09);
+  --blur:blur(30px) saturate(180%);
+  --edge:inset 0 1px 0 rgba(255,255,255,.26),inset 0 0 0 1px rgba(255,255,255,.10),inset 0 -1px 0 rgba(255,255,255,.04);
   --drop:0 24px 60px -24px rgba(0,0,0,.7),0 8px 20px -12px rgba(0,0,0,.45);
   /* shape */
   --r-xl:24px; --r-lg:18px; --r-md:14px; --r-sm:12px; --r-xs:8px;
@@ -440,22 +440,46 @@ body[data-theatre=uk] .range{display:none}
 .tie small{font:11px var(--mono);color:var(--ink3)}
 .tk2{display:inline-block;min-width:74px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3)}
 
-/* charts */
-.lc{display:block;width:100%;height:96px;border-radius:var(--r-sm);background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--hair)}
-.lc polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.lc .ref{stroke:#fff;stroke-opacity:.6;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
-.lc .zero{stroke:#fff;stroke-opacity:.25;vector-effect:non-scaling-stroke}
-.lcx{display:flex;justify-content:space-between;margin-top:3px;font:10.5px var(--mono);color:var(--ink3)}
-.lcx .refl{color:var(--ink2)}
+/* charts: one frame for line and bar charts, a readout line under each */
+.chart{margin-bottom:2px}
+.lc{display:block;width:100%;height:auto;border-radius:var(--r-sm);background:rgba(8,10,14,.32);box-shadow:inset 0 0 0 1px var(--hair);touch-action:pan-y}
+.lc text{stroke:none;font:9.5px var(--mono);fill:var(--ink3);text-shadow:none}
+.lc .yl{text-anchor:end}
+.lc .vl{font-size:10px;font-weight:500;fill:var(--ink)}
+.lc .refl{fill:var(--ink2)}
+.lc .gl{stroke:rgba(255,255,255,.07);stroke-width:1}
+.lc .gl.z{stroke:rgba(255,255,255,.28)}
+.lc .ref{stroke:rgba(255,255,255,.55);stroke-width:1;stroke-dasharray:3 4}
+.lc .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lc .ar{stroke:none;opacity:.12}
+.lc .end{stroke:rgba(14,16,22,.9);stroke-width:2}
+.lc .hx rect,.lc .hb .hit{fill:transparent;stroke:none}
+.lc .hx line{stroke:rgba(255,255,255,.35);stroke-width:1;opacity:0}
+.lc .hx circle{stroke:rgba(14,16,22,.9);stroke-width:2;opacity:0}
+.lc .hx.on line,.lc .hx.on circle{opacity:1}
+.lc .b,.lc .b2{stroke:none;transition:opacity .15s}
+.lc .gap{stroke:rgba(14,16,22,.9);stroke-width:2}
+.bcx:has(.hb:hover) .hb:not(:hover) .b,.bcx:has(.hb:hover) .hb:not(:hover) .b2{opacity:.55}
+.lcr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:20px;margin-top:5px;padding:0 2px;font:11px var(--mono);color:var(--ink2)}
+.lcr b{font-weight:600;color:var(--ink)}
+.lcr i{display:inline-block;width:8px;height:8px;margin-right:-5px;border-radius:2px}
 .lk{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:11px;color:var(--ink3)}
 .lk i{display:inline-block;width:10px;height:3px;margin-right:5px;border-radius:2px;vertical-align:middle}
 .srcl{margin-top:2px;text-align:right;font-size:10.5px;color:var(--ink3)}
 .nochart{padding:10px 12px;border-radius:var(--r-sm);font-size:12px;color:var(--ink3);background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--hair)}
-.bc{display:flex;align-items:flex-end;gap:3px;height:96px;padding:6px 6px 0;border-radius:var(--r-sm);background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--hair)}
-.bc div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
-.bc i{position:relative;display:flex;align-items:flex-end;width:100%;overflow:hidden;border-radius:3px 3px 0 0;background:#8b93a1}
-.bc u{display:block;width:100%;background:#c58df0}
-.bc small{font:9px var(--mono);color:var(--ink3)}
+
+/* analysis: key numbers, plain-language notes and a source reliability label */
+.ana{display:grid;gap:10px;padding:12px;border-radius:var(--r-md);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--hair)}
+.anag{display:grid;gap:1px;overflow:hidden;border-radius:10px}
+.anag div{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 10px;background:rgba(255,255,255,.04)}
+.anag span{font-size:12px;color:var(--ink3)}
+.anag b{font:500 13px var(--mono);color:var(--ink);text-align:right}
+.anag small{grid-column:1/-1;font-size:11px;color:var(--ink3)}
+.ana p{font-size:12.8px;line-height:1.55;color:var(--ink2)}
+.relbl{display:grid;gap:3px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--rc) 9%,transparent);box-shadow:inset 3px 0 0 var(--rc)}
+.relbl b{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--ink)}
+.relbl b i{width:8px;height:8px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 25%,transparent)}
+.relbl span{font-size:12px;line-height:1.5;color:var(--ink2)}
 .ally{display:flex;flex-direction:column;gap:5px}
 .ally span{display:flex;align-items:center;gap:8px}
 .ally i{width:12px;height:12px;flex:none;border-radius:3px}
@@ -495,9 +519,6 @@ body.nopanel .kpi{left:var(--gap)}
 body:has(#detail.open) .kpi{right:calc(var(--dw) + 88px)}
 .kpi .ktrack{display:flex;align-items:stretch;gap:10px;padding-top:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;cursor:grab}
 .kpi .ktrack::-webkit-scrollbar{display:none}
-.kpi.can-r .ktrack{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 70px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 70px),transparent 100%)}
-.kpi.can-l .ktrack{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 70px,#000 100%);mask-image:linear-gradient(90deg,transparent 0,#000 70px,#000 100%)}
-.kpi.can-l.can-r .ktrack{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 70px,#000 calc(100% - 70px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 70px,#000 calc(100% - 70px),transparent 100%)}
 .kpi.dragging .ktrack{cursor:grabbing;scroll-snap-type:none;user-select:none}
 .kg{flex:none;display:flex;flex-direction:column;padding:8px;border-radius:20px;scroll-snap-align:start}
 .kgh{padding:0 6px 6px;white-space:nowrap}
