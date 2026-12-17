@@ -969,7 +969,7 @@ body:not([data-theatre=world]) #dock .wonly-btn{display:none}
 #detail .chip svg{width:13px;height:13px}
 #detail svg.chart,#detail .chart svg{max-height:84px}
 #detail .newsimg{max-height:150px;object-fit:cover;width:100%;border-radius:14px}
-@media (max-width:900px){#detail{top:auto!important;bottom:14px!important;left:14px;right:14px;width:auto;max-height:58vh!important}}
+@media (max-width:900px){#detail{top:auto!important;bottom:14px!important;left:14px;right:14px;width:auto;height:auto!important;max-height:62vh!important}}
 
 /* KPI strip: groups size to their content, nothing clipped */
 .kpi{height:auto!important}
