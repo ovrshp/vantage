@@ -1,0 +1,29 @@
+name: Economy
+on:
+  push:
+    paths: ["tools/build_econ.py", ".github/workflows/econ.yml"]
+  schedule:
+    - cron: "23 14 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: econ, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install pycountry
+      - name: Collect
+        run: python tools/build_econ.py
+      - name: Commit if changed
+        if: always()
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          for f in data/econ.js data/econ_debug.txt; do [ -f "$f" ] && git add "$f"; done
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Economy $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi

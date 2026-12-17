@@ -171,8 +171,8 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: 'Click for population and government'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry && !econOn()) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry && !econOn()) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: DEM.d && DEM.d.data[x.code] ? 'Click for economy, population and government' : 'Click for the economy'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
@@ -275,6 +275,8 @@ const M = {
       const at = layers.findIndex(l => l && /^(zones|asylum|geo-sel|geo-fill|reg-fill)$/.test(l.id));
       layers.splice(at >= 0 ? at + 1 : 0, 0, ...bl);
     }
+    // the economy lens keeps the news and incidents visible but steps them back behind the country colours
+    if (econOn()) for (let i = 0; i < layers.length; i++) { const l = layers[i]; if (l && /^(news-dots|wire-pins|inc-|ref-|bwt$)/.test(l.id)) layers[i] = l.clone({opacity: .2}); }
     this.overlay.setProps({layers: layers.filter(Boolean)});
   },
   asyLayer(sel) {
@@ -834,7 +836,7 @@ function ringCentre(p) { let sx = 0, sy = 0; const r = p[0]; for (const [x, y] o
 function ringArea(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a / 2); }
 const CENTRE_FIX = {RU: [38.5, 56], NO: [9.5, 61.5], FR: [2.4, 46.6], US: [-98.5, 39.5], CA: [-101, 56.5], GB: [-1.8, 52.8], HR: [16.2, 45.3]};
 function loadGeo() {
-  if (!geoP) geoP = Promise.all([fetch('data/geo-countries.json?v=3').then(r => r.json()), fetch('data/geo-regions.json?v=2').then(r => r.json())]).then(([c, r]) => {
+  if (!geoP) geoP = Promise.all([fetch('data/geo-countries.json?v=4').then(r => r.json()), fetch('data/geo-regions.json?v=2').then(r => r.json())]).then(([c, r]) => {
     const flat = (src, kind) => Object.entries(src).flatMap(([code, o]) => o.p.map(rings => ({code, kind, rings})));
     GEO.c = c; GEO.r = r; GEO.cp = flat(c, 'ctry'); GEO.rp = flat(r, 'region');
     GEO.centre = {};
@@ -846,7 +848,9 @@ function loadGeo() {
   return geoP;
 }
 const NAMES = {GB: 'United Kingdom', RU: 'Russia', MD: 'Moldova', MK: 'North Macedonia', BA: 'Bosnia and Herzegovina', CZ: 'Czechia', VA: 'Vatican City', XK: 'Kosovo', US: 'United States', CA: 'Canada', TR: 'Türkiye'};
-const ctryName = c => NAMES[c] || (GEO.c && GEO.c[c] ? GEO.c[c].n : c);
+Object.assign(NAMES, {CD: 'DR Congo', CG: 'Republic of the Congo', PS: 'Palestine', HK: 'Hong Kong', MO: 'Macau', MM: 'Myanmar', CI: 'Côte d\'Ivoire', KR: 'South Korea', KP: 'North Korea', LA: 'Laos', SZ: 'Eswatini'});
+const DNAME = (() => { try { return new Intl.DisplayNames(['en'], {type: 'region'}); } catch (_) { return null; } })();
+const ctryName = c => NAMES[c] || (DNAME && /^[A-Z]{2}$/.test(c) && (() => { try { const n = DNAME.of(c); return n !== c ? n : null; } catch (_) { return null; } })()) || (GEO.c && GEO.c[c] ? GEO.c[c].n : c);
 
 /* metric definitions: neutral wording, every figure carries its source */
 const SEQ = (a, cols) => a.map((v, i) => [v, cols[i]]);
@@ -995,6 +999,7 @@ function renderPol() {
   demLegend();
 }
 function euControls() {
+  if (econOn()) return econControls();
   const box = $('#euCtl'); if (!box) return;
   box.hidden = !(S.theatre === 'world' && S.pane === 'countries');
   if (box.hidden) return;
@@ -1023,6 +1028,16 @@ function yrPlay(on, quiet) {
 function renderEUquick() { renderEU(); }
 function demLegend() {
   const L = $('#demLegend'); if (!L) return;
+  if (econOn()) {
+    L.hidden = !ECON.d; if (L.hidden) return;
+    const m = EMET[S.emet], st = m.stops, lo = st[0][0], hi = st[st.length - 1][0], pct = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)), y = econYear();
+    const x = byId.get(S.selected), v = x && x.kind === 'ctry' ? evAt(x.code, S.emet, y) : null;
+    L.innerHTML = `<div class="lt">${esc(m.long)} · ${esc(m.unit)} · ${y}${yStat(y) ? ' · ' + yStat(y) : ''}</div>
+      <div class="rampwrap${m.ref != null ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([sv, c]) => `${c} ${pct(sv).toFixed(1)}%`).join(',')})"></div>${m.ref != null ? `<div class="refm" style="left:${pct(m.ref)}%"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}${v != null ? `<div class="cmark" style="left:${pct(v).toFixed(1)}%"><b>${esc(x.n)} ${m.fmt(v)}</b><i></i></div>` : ''}</div>
+      <div class="ticks">${st.filter((_, i) => (i % 2 === 0 && i < st.length - 2) || i === st.length - 1).map(([sv]) => `<span style="left:${pct(sv)}%">${m.fmt(sv)}</span>`).join('')}</div>
+      <div class="la">IMF World Economic Outlook${ECON.d.weo ? ', ' + esc(ECON.d.weo) : ''} · grey: no figure</div>`;
+    return;
+  }
   L.hidden = S.theatre !== 'world' || !S.layers.w_ctry || !DEM.d;
   if (L.hidden) return;
   if (S.euMode === 'pol') {
@@ -1036,6 +1051,212 @@ function demLegend() {
     <div class="rampwrap${m.ref ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([v, c]) => `${c} ${pct(v).toFixed(1)}%`).join(',')})"></div>${m.ref ? `<div class="refm" style="left:${pct(m.ref)}%"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}${(() => { const x = byId.get(S.selected); const v = x && x.kind === 'ctry' ? valAt(x.code, S.met, S.year) : null; return v ? `<div class="cmark" style="left:${Math.max(0, Math.min(100, pct(v.v))).toFixed(1)}%"><b>${esc(x.n)} ${m.fmt(v.v)}</b><i></i></div>` : ''; })()}</div>
     <div class="ticks">${st.filter((_, i) => i % 2 === 0 || i === st.length - 1).map(([v]) => `<span style="left:${pct(v)}%">${m.fmt(v)}</span>`).join('')}</div>
     <div class="la">Eurostat · World Bank / UN Population Division</div>`;
+}
+
+/* ---------- economy: IMF World Economic Outlook for every country, US Treasury for the US ---------- */
+const ECON = {}, CT = {};   // CT: countries outside the demographics set, clickable for their economy
+let econP = null;
+const ctryObj = c => DEM[c] || CT[c];
+S.lens = (() => { try { return localStorage.getItem('northstar.lens') === 'econ' ? 'econ' : 'events'; } catch (_) { return 'events'; } })();
+S.emet = 'gdp'; S.eyear = null; S.lensPrev = null;
+try { const e = localStorage.getItem('northstar.emet'); if (e && ['gdp', 'bal', 'debt', 'cpi', 'unemp'].includes(e)) S.emet = e; } catch (_) {}
+const econOn = () => S.theatre === 'world' && S.lens === 'econ';
+// orange reads as strain, blue as healthy, the pale middle as normal: an orange/blue pair stays clear with colour blindness
+const DIV = ['#6e3417', '#a35a2c', '#d39a6b', '#ece6da', '#a9c6d6', '#6f9cbc', '#3f6e9c', '#26466f'];
+const WARM = ['#ece6da', '#e3c9a8', '#d8a878', '#c9824f', '#ad5f33', '#86401f', '#5c2810'];
+const sgn = (v, d = 1, u = '%') => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d) + u;
+const EMET = {
+  gdp: {lbl: 'Growth', long: 'Real GDP growth', unit: '% a year, after inflation', fmt: v => sgn(v), sort: -1, stops: SEQ([-6, -3, -1, .5, 2, 3.5, 5, 7], DIV),
+    desc: 'How much more the economy produced than the year before, with price rises taken out. Below zero means it shrank.'},
+  bal: {lbl: 'Budget balance', long: 'Government budget balance', unit: '% of GDP', fmt: v => sgn(v), sort: 1, stops: SEQ([-12, -8, -5, -3, -1, 0, 2, 5], DIV), ref: -3, refLbl: '−3%: EU deficit limit',
+    desc: 'What all levels of government collect minus what they spend, as a share of the economy. Below zero is a deficit, which has to be borrowed. EU rules cap it at 3% of GDP.'},
+  debt: {lbl: 'Debt', long: 'Government debt', unit: '% of GDP', fmt: v => v.toFixed(0) + '%', sort: -1, stops: SEQ([0, 30, 60, 90, 120, 160, 220], WARM), ref: 60, refLbl: '60%: EU debt limit',
+    desc: 'Everything all levels of government owe, as a share of one year\'s economic output (gross debt).'},
+  cpi: {lbl: 'Inflation', long: 'Inflation', unit: '% a year, consumer prices', fmt: v => v.toFixed(1) + '%', sort: -1, stops: SEQ([-2, 0, 2, 4, 7, 12, 25, 60], ['#6f9cbc', '#a9c6d6', ...WARM.slice(0, 6)]), ref: 2, refLbl: '2%: usual central bank target',
+    desc: 'How much consumer prices rose over the year, on average.'},
+  unemp: {lbl: 'Unemployment', long: 'Unemployment', unit: '% of the labour force', fmt: v => v.toFixed(1) + '%', sort: -1, stops: SEQ([2, 4, 6, 8, 11, 15, 22, 30], ['#a9c6d6', ...WARM]),
+    desc: 'People without a job who are looking for one, as a share of everyone working or looking. National definitions differ; where the IMF has no figure the World Bank\'s ILO estimate is used.'},
+};
+const ESRC = {imf: 'IMF', wb: 'World Bank'};
+const inkOf = (stops, v) => ramp(stops, v).map(x => Math.round(x + (255 - x) * .42));
+function loadEcon() {
+  if (!econP) econP = Promise.all([loadScript('data/econ.js?' + BUST()), loadGeo()]).then(() => {
+    const d = window.GEO_ECON; ECON.d = d; ECON.s = {};
+    for (const [c, o] of Object.entries(d.countries)) {
+      const s = {};
+      for (const [k, a] of Object.entries(o.s)) { if (!a) continue; const m = {}; a.slice(1).forEach((v, i) => { if (v != null) m[a[0] + i] = v; }); s[k] = m; }
+      ECON.s[c] = s;
+    }
+    ECON.codes = Object.keys(d.countries).filter(c => GEO.c[c] && GEO.c[c].p.length);
+    let i = 0;
+    for (const c of Object.keys(GEO.c)) {
+      if (CT[c] || !GEO.c[c].p.length) continue;
+      const [lng, lat] = GEO.centre[c], x = {id: 905000 + (i++), kind: 'ctry', code: c, n: ctryName(c), lat, lng};
+      CT[c] = x; byId.set(x.id, x);
+    }
+    refresh(); if (ready) M.draw();
+    const sx = byId.get(S.selected); if (sx && sx.kind === 'ctry' && $('#detail').classList.contains('open')) renderDetail(sx);
+  }).catch(() => { econP = null; toast('Could not load the economy figures.'); });
+  return econP;
+}
+const eS = (c, k) => (ECON.s && ECON.s[c] && ECON.s[c][k]) || {};
+const evAt = (c, k, y) => { const v = eS(c, k)[y]; return v == null ? null : v; };
+const econYear = () => { const Y = ECON.d ? ECON.d.year : new Date().getFullYear(); return Math.max(2000, Math.min(Y + 1, S.eyear ?? Y)); };
+const yStat = y => !ECON.d ? '' : y > ECON.d.year ? 'IMF projection' : y === ECON.d.year ? 'IMF estimate' : '';
+const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+const EXTRA_STATS = {
+  gdp: vs => [[vs.filter(v => v < 0).length, 'Shrinking'], [vs.filter(v => v >= 5).length, 'Growing 5%+']],
+  bal: vs => [[vs.filter(v => v < -3).length, 'Deficit over 3%'], [vs.filter(v => v >= 0).length, 'In surplus']],
+  debt: vs => [[vs.filter(v => v > 100).length, 'Debt over 100%'], [vs.filter(v => v > 60).length, 'Over 60%']],
+  cpi: vs => [[vs.filter(v => v > 10).length, 'Above 10%'], [vs.filter(v => v <= 3).length, 'At 3% or less']],
+  unemp: vs => [[vs.filter(v => v > 10).length, 'Above 10%'], [vs.filter(v => v < 5).length, 'Below 5%']],
+};
+function renderEcon() {
+  $('#feedTitle').textContent = 'Briefing';
+  econControls();
+  if (!ECON.d) { loadEcon(); $('#feed').innerHTML = '<div class="empty">Loading IMF figures…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
+  if (ready) M.draw();
+  const k = S.emet, m = EMET[k], y = econYear(), q = S.q.toLowerCase();
+  const all = ECON.codes.map(c => ({c, v: evAt(c, k, y)})).filter(r => r.v != null);
+  const vs = all.map(r => r.v), md = median(vs);
+  setStats([[md != null ? m.fmt(md) : '–', 'Median country'], ...EXTRA_STATS[k](vs)]);
+  $('#feedCount').textContent = `${m.unit} · ${y}${yStat(y) ? ' · ' + yStat(y) : ''}`;
+  const rows = all.filter(r => !q || ctryName(r.c).toLowerCase().includes(q)).sort((a, b) => m.sort * (a.v - b.v));
+  $('#feed').innerHTML = rows.map((r, i) => {
+    const x = ctryObj(r.c); if (!x) return '';
+    const prev = evAt(r.c, k, y - 1), dv = prev != null ? r.v - prev : null, src = (ECON.d.countries[r.c].src || {})[k];
+    return `<button class="item ctry${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="wd rank"><b>${i + 1}</b></span><span><span class="t">${esc(ctryName(r.c))}<span class="val" style="color:rgb(${inkOf(m.stops, r.v)})">${m.fmt(r.v)}</span></span><span class="m">${dv != null ? `<span>${Math.abs(dv) < .05 ? 'same as' : (dv > 0 ? '▲ ' : '▼ ') + Math.abs(dv).toFixed(1) + ' pts vs'} ${y - 1}</span>` : `<span>no ${y - 1} figure</span>`}<span>·</span><span>${ESRC[src] || ''}</span></span></span></button>`;
+  }).join('') + `<div class="lnote">${esc(m.desc)} Source: IMF World Economic Outlook${ECON.d.weo ? ', ' + esc(ECON.d.weo) : ''}, through its DataMapper; World Bank where the IMF has no series. ${y >= ECON.d.year ? `${y} figures are ${y > ECON.d.year ? 'IMF projections' : 'IMF estimates'}, not final official results.` : ''}</div>`;
+  demLegend();
+}
+function econControls() {
+  const box = $('#euCtl'); if (!box) return;
+  box.hidden = !(S.theatre === 'world' && S.pane === 'countries'); if (box.hidden) return;
+  const Y = ECON.d ? ECON.d.year : null, y = econYear();
+  const sig = ['econ', S.emet, !!ECON.d].join('|');
+  if (box.dataset.sig === sig) { const r = $('#eyR'), l = $('#eyL'), n = $('#eyN'), b = $('#eyPlay'); if (r && document.activeElement !== r) r.value = y; if (l) l.textContent = y; if (n) n.textContent = yStat(y) || 'Reported'; if (b) b.textContent = S.eplaying ? '❚❚' : '▶'; return; }
+  box.dataset.sig = sig;
+  box.innerHTML = `<div class="mets" id="eMets">${Object.entries(EMET).map(([k, m]) => `<button data-e="${k}" class="${k === S.emet ? 'on' : ''}">${m.lbl}</button>`).join('')}</div>`
+    + (Y ? `<div class="yr"><button id="eyPlay" title="Play through the years">${S.eplaying ? '❚❚' : '▶'}</button><input type="range" id="eyR" min="2000" max="${Y + 1}" step="1" value="${y}" aria-label="Year"><b id="eyL">${y}</b></div><div class="eyn" id="eyN">${yStat(y) || 'Reported'}</div>` : '');
+}
+let eyT = null;
+function eyPlay(on) {
+  S.eplaying = on; clearInterval(eyT);
+  if (on && ECON.d) { if (econYear() >= ECON.d.year + 1) S.eyear = 2000; eyT = setInterval(() => { const y = econYear(); if (y >= ECON.d.year + 1) { eyPlay(false); return; } S.eyear = y + 1; refresh(); }, 650); }
+  const b = $('#eyPlay'); if (b) b.textContent = on ? '❚❚' : '▶';
+}
+function setLens(l) {
+  if (l !== 'econ') l = 'events';
+  S.lens = l; try { localStorage.setItem('northstar.lens', l); } catch (_) {}
+  document.body.dataset.lens = l;
+  document.querySelectorAll('#lens button').forEach(b => { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); });
+  if (l === 'econ') { loadEcon(); if (S.theatre === 'world' && S.pane !== 'countries') { S.lensPrev = S.pane; setPane('countries'); } }
+  else { eyPlay(false); if (S.theatre === 'world' && S.pane === 'countries' && S.lensPrev) setPane(S.lensPrev); S.lensPrev = null; }
+  const sx = byId.get(S.selected); if (sx && sx.kind === 'ctry' && $('#detail').classList.contains('open')) renderDetail(sx);
+  demLegend(); renderDock(); refresh(); if (ready) M.draw();
+}
+document.addEventListener('click', e => {
+  const lb = e.target.closest('#lens button'); if (lb) { if (lb.dataset.l !== S.lens) setLens(lb.dataset.l); return; }
+  const eb = e.target.closest('#eMets button'); if (eb) { S.emet = eb.dataset.e; try { localStorage.setItem('northstar.emet', S.emet); } catch (_) {} refresh(); return; }
+  if (e.target.closest('#eyPlay')) eyPlay(!S.eplaying);
+});
+document.body.dataset.lens = S.lens;
+document.querySelectorAll('#lens button').forEach(b => { b.classList.toggle('on', b.dataset.l === S.lens); b.setAttribute('aria-pressed', b.dataset.l === S.lens); });
+document.addEventListener('input', e => { if (e.target.id === 'eyR') { S.eyear = +e.target.value; eyPlay(false); refresh(); } });
+
+/* economy section of a country panel */
+const fmtUSDbn = bn => Math.abs(bn) >= 1000 ? '$' + (Math.abs(bn) / 1000).toFixed(2) + ' trillion' : '$' + Math.round(Math.abs(bn)).toLocaleString() + ' billion';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthLbl = (ym, long) => { const [y, m] = ym.split('-').map(Number); return long ? new Date(y, m - 1, 15).toLocaleDateString('en-GB', {month: 'long', year: 'numeric'}) : MONTHS[m - 1]; };
+// latest figure up to a year, with the year it is for
+function eLatest(c, k, upTo) { const s = eS(c, k), Y = upTo ?? (ECON.d ? ECON.d.year : 0); for (let y = Y; y >= Y - 5; y--) if (s[y] != null) return {y, v: s[y]}; return null; }
+// signed bar chart: bars above and below zero, IMF projections drawn lighter in a shaded band, a readout on hover or tap
+function sbarChart(E, opt = {}) {
+  if (!E.length) return '<div class="nochart">No figures published</div>';
+  const W = 360, H = 138, L = 34, R = 8, T = 10, B = 20;
+  let lo = Math.min(0, ...E.map(e => e.v)), hi = Math.max(0, ...E.map(e => e.v)); if (hi === lo) hi = lo + 1;
+  // a round step that gives about three gridlines, and an axis that starts and ends on it
+  const st0 = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(st0)), st = [1, 2, 2.5, 5, 10].map(k => k * mag).find(x => x >= st0) || st0;
+  lo = Math.floor(lo / st - 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
+  const ticks = []; for (let v = lo; v <= hi + st * 1e-6; v += st) ticks.push(+v.toFixed(10));
+  const Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B), slot = (W - L - R) / E.length, bw = Math.max(3, Math.min(18, slot - 3)), every = Math.ceil(E.length / 7);
+  let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 3).toFixed(1)}">${fmtTick(v)}</text>`).join('');
+  const pj = E.findIndex(e => e.proj);
+  if (pj >= 0) g += `<rect class="pjz" x="${(L + pj * slot).toFixed(1)}" y="${T}" width="${((E.length - pj) * slot).toFixed(1)}" height="${H - T - B}"/><text class="pjl" x="${(W - R - 3).toFixed(1)}" y="${Y(0) > T + 16 ? T + 9 : H - B - 5}" text-anchor="end">forecast</text>`;
+  let last = -1; E.forEach((e, i) => { if (!e.proj) last = i; });
+  g += E.map((e, i) => {
+    const x = L + i * slot + (slot - bw) / 2, y0 = Y(0), yv = Y(e.v), top = Math.min(y0, yv), h = Math.max(1, Math.abs(y0 - yv));
+    const lab = (i % every === 0 && (E.length - 1 - i) * slot >= 30) || i === E.length - 1;
+    return `<g class="hb${i === last ? ' on' : ''}" data-r="${esc(e.r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/><rect class="b${e.proj ? ' pj' : ''}" style="fill:${e.v < 0 ? (opt.neg || '#d39a6b') : (opt.pos || '#6f9cbc')}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2"/>${lab ? `<text class="xl" x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${esc(e.lbl)}</text>` : ''}</g>`;
+  }).join('');
+  const d = (E[last] || E[E.length - 1]).r;
+  return `<div class="chart"><svg class="lc bcx" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || 'Bar chart')}">${g}</svg><div class="lcr" data-d="${esc(d)}">${d}</div></div>`;
+}
+function yearBars(c, k, from, to, fmt, pos, neg) {
+  const s = eS(c, k), E = [];
+  for (let y = from; y <= to; y++) if (s[y] != null) E.push({lbl: String(y), v: s[y], proj: y > ECON.d.year, r: `<b>${y}</b> ${esc(fmt(s[y]))}${yStat(y) ? ' · ' + yStat(y) : ''}`});
+  return sbarChart(E, {pos, neg, aria: EMET[k] ? EMET[k].long + ' by year' : ''});
+}
+const eTile = (lbl, v, sub, col) => `<div><span>${esc(lbl)}</span><b${col ? ` style="color:rgb(${col})"` : ''}>${v}</b><small>${sub}</small></div>`;
+function econHTML(c) {
+  const head = `<div class="dsec">Economy${ECON.d && ECON.d.weo ? `<span class="dval"><small>IMF · ${esc(ECON.d.weo)}</small></span>` : ''}</div>`;
+  if (!ECON.d) { loadEcon(); return head + '<div class="nochart">Loading IMF figures…</div>'; }
+  const s = ECON.s[c], o = ECON.d.countries[c], Y = ECON.d.year;
+  if (!s) return head + `<div class="nochart">The IMF and World Bank publish no economic figures for ${esc(ctryName(c))}.</div>`;
+  const src = o.src || {};
+  const tile = k => { const m = EMET[k], l = eLatest(c, k); if (!l) return eTile(m.long, '—', 'not published'); return eTile(m.lbl === 'Debt' ? 'Government debt' : m.lbl === 'Growth' ? 'Real GDP growth' : m.lbl, m.fmt(l.v), `${l.y}${yStat(l.y) ? ' · estimate' : ''}${src[k] === 'wb' ? ' · World Bank' : ''}`, inkOf(m.stops, l.v)); };
+  const usd = eLatest(c, 'usd'), pc = eLatest(c, 'pc');
+  const tiles = `<div class="wxgrid egrid">${tile('gdp')}${tile('bal')}${tile('debt')}${tile('cpi')}${tile('unemp')}${usd ? eTile('Size of the economy', fmtUSDbn(usd.v), `${pc ? '$' + Math.round(pc.v).toLocaleString() + ' a person · ' : ''}${usd.y}`) : eTile('Size of the economy', '—', 'not published')}</div>`;
+  const pct = v => sgn(v) + '', from = Y - 14;
+  let charts = `<div class="dsec">Real GDP growth (% a year)</div>${yearBars(c, 'gdp', from, Y + 1, pct)}${src.gdp === 'wb' ? '<div class="srcl">World Bank: the IMF has no current series for this country</div>' : ''}`;
+  if (Object.keys(eS(c, 'bal')).length) charts += `<div class="dsec">Government budget balance (% of GDP)</div>${yearBars(c, 'bal', from, Y + 1, pct)}<div class="lk"><span><i style="background:#6f9cbc"></i>Surplus</span><span><i style="background:#d39a6b"></i>Deficit, borrowed</span></div>`;
+  const debt = eS(c, 'debt');
+  if (Object.keys(debt).length) charts += `<div class="dsec">Government debt (% of GDP)</div>` + lineChart([{s: Object.fromEntries(Object.entries(debt).filter(([y]) => +y >= Y - 25 && +y <= Y + 1)), c: '#c9824f', n: 'Debt'}], {floor0: true, proj: Y + 1, at: Y, fmt: v => v.toFixed(0) + '%', aria: 'Government debt as a share of GDP'});
+  const cpi = eS(c, 'cpi'), un = eS(c, 'unemp'), win = s2 => Object.fromEntries(Object.entries(s2).filter(([y]) => +y >= Y - 20 && +y <= Y + 1));
+  if (Object.keys(cpi).length || Object.keys(un).length) charts += `<div class="dsec">Inflation and unemployment (%)</div>` + lineChart([{s: win(cpi), c: '#e9a560', n: 'Inflation'}, {s: win(un), c: '#7fb3d9', n: 'Unemployment'}], {zero: true, proj: Y + 1, at: Y, fmt: v => v.toFixed(1) + '%', aria: 'Inflation and unemployment by year'})
+    + `<div class="lk"><span><i style="background:#e9a560"></i>Inflation</span><span><i style="background:#7fb3d9"></i>Unemployment${src.unemp === 'wb' ? ' (World Bank / ILO estimate)' : ''}</span></div>`;
+  const rel = relHTML(src.gdp === 'wb' ? 'mixed' : 'good', `IMF World Economic Outlook${ECON.d.weo ? ', ' + ECON.d.weo : ''}: built from each government's own statistics and reviewed by IMF staff, the standard reference for comparing countries. ${Y} is an IMF estimate and later years are projections; earlier years can also be estimates where official data are late. The figures are only as good as the national statistics behind them.`);
+  return head + tiles + charts + `<p class="ddesc">Shaded years are IMF projections. Hover or tap a chart for each year.</p>` + rel + (c === 'US' ? usFiscalHTML() : '');
+}
+// the US federal budget month by month, straight from the Treasury's Monthly Treasury Statement
+function usFiscalHTML() {
+  const u = ECON.d.us || {}, mts = u.mts; if (!mts || !mts.months || !mts.months.length) return '';
+  const M_ = mts.months.slice(-13), E = M_.filter(m => m.bal != null).map(m => ({lbl: monthLbl(m.m), v: m.bal, r: `<b>${esc(monthLbl(m.m, true))}</b> collected ${fmtUSDbn(m.rec)} · spent ${fmtUSDbn(m.out)} · ${m.bal < 0 ? 'deficit' : 'surplus'} ${fmtUSDbn(m.bal)}`}));
+  const fyNow = Math.max(...Object.keys(mts.ytd).map(Number)), cur = mts.months.filter(m => m.fy === fyNow), prevSame = mts.months.filter(m => m.fy === fyNow - 1 && cur.some(x => x.m.slice(5) === m.m.slice(5)));
+  const sum = a => a.reduce((t, m) => t + (m.bal || 0), 0), ytd = mts.ytd[fyNow], fyPrev = (u.fy || {})[fyNow - 1] || mts.ytd[fyNow - 1];
+  const rows = [];
+  if (fyPrev) rows.push(`<div><span>Fiscal year ${fyNow - 1} (Oct–Sep)</span><b>${fyPrev.bal < 0 ? 'deficit' : 'surplus'} ${fmtUSDbn(fyPrev.bal)}</b></div>`);
+  if (ytd && cur.length) rows.push(`<div><span>Fiscal ${fyNow} so far (${cur.length} month${cur.length > 1 ? 's' : ''})</span><b>${ytd.bal < 0 ? 'deficit' : 'surplus'} ${fmtUSDbn(ytd.bal)}</b></div>`);
+  if (ytd && cur.length && prevSame.length === cur.length) { const pv = sum(prevSame); rows.push(`<div><span>Same months a year earlier</span><b>${pv < 0 ? 'deficit' : 'surplus'} ${fmtUSDbn(pv)}</b></div>`); }
+  if (u.debt) rows.push(`<div><span>Total public debt</span><b>$${u.debt.total.toFixed(2)} trillion</b></div>`);
+  if (u.debt && u.debt.yearAgo) rows.push(`<div><span>Change in a year</span><b>${u.debt.total >= u.debt.yearAgo ? '+' : '−'}$${Math.abs(u.debt.total - u.debt.yearAgo).toFixed(2)} trillion</b></div>`);
+  const fys = Object.entries(u.fy || {}).map(([y, v]) => ({lbl: "'" + String(y).slice(2), v: v.bal, r: `<b>FY ${y}</b> collected ${fmtUSDbn(v.rec)} · spent ${fmtUSDbn(v.out)} · ${v.bal < 0 ? 'deficit' : 'surplus'} ${fmtUSDbn(v.bal)}`}));
+  return `<div class="dsec">US federal budget, month by month ($ billion)</div>${sbarChart(E, {aria: 'US federal deficit or surplus by month'})}<div class="kv">${rows.join('')}</div>`
+    + (fys.length ? `<div class="dsec">Deficit by fiscal year ($ billion)</div>${sbarChart(fys, {aria: 'US federal deficit by fiscal year'})}` : '')
+    + `<div class="srcl">US Treasury, Monthly Treasury Statement to ${esc(fmtLong(mts.asOf))}${u.debt ? ` · Debt to the Penny, ${esc(fmtLong(u.debt.asOf))}` : ''}</div>`
+    + relHTML('high', 'Actual cash the federal government collected and spent, reported by the US Treasury every month. Federal only: state and local budgets, which the IMF figures above include, are not in it.');
+}
+// key numbers and plain-language notes for the Analysis block
+function econAnalysis(c, rows, notes) {
+  if (!ECON.d || !ECON.s[c]) return;
+  const Y = ECON.d.year, g = eLatest(c, 'gdp'), b = eLatest(c, 'bal'), d = eLatest(c, 'debt'), p = eLatest(c, 'cpi');
+  if (g) {
+    const past = [], s = eS(c, 'gdp'); for (let y = g.y - 10; y < g.y; y++) if (s[y] != null) past.push(s[y]);
+    const avg = past.length >= 5 ? past.reduce((t, v) => t + v, 0) / past.length : null;
+    rows.push(anaRow('Real GDP growth', sgn(g.v), `${g.y}${yStat(g.y) ? ' · ' + yStat(g.y) : ''}${avg != null ? ` · 10-year average ${sgn(avg)}` : ''}`));
+    notes.push(g.v < 0 ? `The economy is shrinking: output is ${Math.abs(g.v).toFixed(1)}% smaller in ${g.y} than the year before.` : `The economy is growing by about ${g.v.toFixed(1)}% in ${g.y}${avg != null ? `, ${g.v > avg + .5 ? 'faster than' : g.v < avg - .5 ? 'slower than' : 'close to'} its ${avg.toFixed(1)}% average of the ten years before` : ''}.`);
+  }
+  if (b) {
+    const s = eS(c, 'bal'); let y0 = b.y; while (s[y0 - 1] != null && (s[y0 - 1] < 0) === (b.v < 0)) y0--;
+    const first = Math.min(...Object.keys(s).map(Number));
+    rows.push(anaRow('Budget balance', sgn(b.v), `% of GDP · ${b.y} · ${y0 === b.y ? `first ${b.v < 0 ? 'deficit' : 'surplus'} after a ${b.v < 0 ? 'surplus' : 'deficit'}` : `${b.v < 0 ? 'deficit' : 'surplus'} every year since ${y0}${y0 === first ? ', when the IMF series starts' : ''}`}`));
+    const ds = eS(c, 'debt'), d10 = d && ds[d.y - 10] != null ? ds[d.y - 10] : null;
+    if (d) rows.push(anaRow('Government debt', d.v.toFixed(0) + '%', `of GDP · ${d.y}${d10 != null ? ` · ${d10.toFixed(0)}% in ${d.y - 10}` : ''}`));
+    notes.push(b.v < 0 ? `The government spends more than it collects and borrows the difference: ${Math.abs(b.v).toFixed(1)}% of GDP in ${b.y}${d && d10 != null ? `. Its debt has gone from ${d10.toFixed(0)}% to ${d.v.toFixed(0)}% of GDP since ${d.y - 10}` : ''}.`
+      : `The government collects more than it spends: a surplus of ${b.v.toFixed(1)}% of GDP in ${b.y}.`);
+    if (g && g.v > 0 && b.v <= -3 && Math.abs(b.v) > g.v) notes.push(`Yearly borrowing (${Math.abs(b.v).toFixed(1)}% of GDP) is larger than real growth (${g.v.toFixed(1)}%). Growth that leans on deficits this large is harder to sustain, so read the headline growth figure with the deficit in mind.`);
+  }
+  if (p && p.v >= 10) notes.push(`Prices are rising fast: ${p.v.toFixed(1)}% a year in ${p.y}, which eats into wages and savings and flatters growth measured in money terms.`);
 }
 
 /* ---------- North America ---------- */
@@ -1086,7 +1307,7 @@ function renderNA() {
     : '<div class="empty">Nothing in this period.</div>');
 }
 function renderWorld() {
-  if (S.pane === 'countries') { $('#feedTitle').textContent = 'Briefing'; renderEU(); naControls(); return; }
+  if (S.pane === 'countries') { $('#feedTitle').textContent = 'Briefing'; if (econOn()) renderEcon(); else renderEU(); naControls(); return; }
   $('#feedTitle').textContent = 'Briefing';
   if (DEM.d && (S.year == null || !yearsOf(S.met).includes(S.year))) S.year = defaultYear(S.met);
   euControls(); naControls(); demLegend();
@@ -1119,23 +1340,28 @@ const quakeCol = m => m >= 6 ? [255, 59, 48] : m >= 5 ? [255, 120, 40] : m >= 4 
 const waitCol = w => w == null ? [140, 150, 160] : w >= 45 ? [255, 69, 58] : w >= 20 ? [255, 176, 46] : [52, 199, 89];
 function geoLayers(sel) {
   const out = [];
-  if ((S.theatre === 'eu' || S.theatre === 'world') && GEO.cp && DEM.d) {
-    const pol = S.euMode === 'pol', k = S.met, m = MET[k], y = S.year, tint = S.theatre === 'eu' || S.layers.w_ctry;
-    const fill = d => { if (!tint) return [255, 255, 255, 2]; if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), 205] : [40, 46, 56, 120]; }
+  const econ = !!(econOn() && ECON.d);
+  if ((S.theatre === 'eu' || S.theatre === 'world') && GEO.cp && (DEM.d || econ)) {
+    const pol = !econ && S.euMode === 'pol' && POL.d, k = econ ? S.emet : S.met, m = econ ? EMET[k] : MET[k], y = econ ? econYear() : S.year, tint = econ || (!!DEM.d && (S.theatre === 'eu' || S.layers.w_ctry));
+    const inDem = c => DEM.d && DEM[c];
+    const fill = d => { if (!tint) return [255, 255, 255, 2];
+      if (econ) { const v = evAt(d.code, k, y); return v != null ? [...ramp(m.stops, v), 215] : [40, 46, 56, 110]; }
+      if (!inDem(d.code)) return [255, 255, 255, 2];
+      if (pol) { const o = POL.d.countries[d.code]; return o ? [...hexRGB(polColour(o)), 205] : [40, 46, 56, 120]; }
       const v = valAt(d.code, k, y); return v ? [...ramp(m.stops, v.v), 215] : [40, 46, 56, 110]; };
-    const isSel = d => DEM[d.code] && DEM[d.code].id === sel;
+    const isSel = d => (DEM[d.code] && DEM[d.code].id === sel) || (CT[d.code] && CT[d.code].id === sel);
     if (tint) out.push(new deck.PolygonLayer({id: 'geo-veil', data: [{p: [[-180, -85], [180, -85], [180, 85], [-180, 85]]}], getPolygon: d => d.p, getFillColor: [6, 9, 14, S.basemap === 'sat' ? 95 : 35], stroked: false, pickable: false}));
     out.push(new deck.PolygonLayer({id: 'geo-fill', data: GEO.cp, pickable: true, getPolygon: d => d.rings, getFillColor: fill,
-      getLineColor: [255, 255, 255, tint ? 95 : 0], getLineWidth: tint ? .7 : 0, lineWidthUnits: 'pixels', autoHighlight: false,
-      transitions: {getFillColor: {duration: 450}}, updateTriggers: {getFillColor: [pol, k, y, tint], getLineColor: tint, getLineWidth: tint}}));
+      getLineColor: d => tint && (econ || inDem(d.code)) ? [255, 255, 255, 95] : [0, 0, 0, 0], getLineWidth: tint ? .7 : 0, lineWidthUnits: 'pixels', autoHighlight: false,
+      transitions: {getFillColor: {duration: 450}}, updateTriggers: {getFillColor: [econ, !!pol, k, y, tint, !!DEM.d], getLineColor: [tint, econ, !!DEM.d], getLineWidth: tint}}));
     const selP = GEO.cp.filter(isSel);
     if (selP.length) {
       out.push(new deck.PolygonLayer({id: 'geo-sel-glow', data: selP, getPolygon: d => d.rings, filled: false, stroked: true, getLineColor: [255, 255, 255, 55], getLineWidth: 7, lineWidthUnits: 'pixels', lineJointRounded: true}));
       out.push(new deck.PolygonLayer({id: 'geo-sel', data: selP, getPolygon: d => d.rings, filled: true, getFillColor: [255, 255, 255, 22], stroked: true, getLineColor: [255, 255, 255, 240], getLineWidth: 1.8, lineWidthUnits: 'pixels', lineJointRounded: true}));
     }
-    if (tint && M.zoom >= 3.5) out.push(new deck.TextLayer({id: 'geo-val', data: DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
-      getText: c => pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
-      fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [pol, k, y]}}));
+    if (tint && M.zoom >= (econ ? 4.5 : 3.5)) out.push(new deck.TextLayer({id: 'geo-val', data: econ ? ECON.codes.filter(c => GEO.centre[c] && evAt(c, k, y) != null) : DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
+      getText: c => econ ? m.fmt(evAt(c, k, y)) : pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
+      fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [econ, !!pol, k, y]}}));
   }
   if ((S.theatre === 'na' || S.theatre === 'world') && GEO.rp && NA.d) {
     if (false) out.push(new deck.PolygonLayer({id: 'reg-fill', data: GEO.rp, pickable: true, getPolygon: d => d.rings,
@@ -1151,13 +1377,15 @@ function geoLayers(sel) {
   return out;
 }
 function geoPick(id, o) {
-  if (id === 'geo-fill') return DEM[o.code];
+  if (id === 'geo-fill') return ctryObj(o.code);
   if (id === 'reg-fill') return NA.regions[o.code];
   return o;   // quakes, border crossings are registered objects
 }
 function geoTip(id, o) {
   const x = geoPick(id, o); if (!x) return null;
   if (x.kind === 'ctry') {
+    if (econOn()) { if (!ECON.d) return {n: x.n, kind: 'live', sub: 'Loading IMF figures…'}; const m = EMET[S.emet], y = econYear(), v = evAt(x.code, S.emet, y); return {n: x.n, kind: 'live', sub: v != null ? `${m.long}: ${m.fmt(v)} (${y}${yStat(y) ? ', ' + yStat(y) : ''})` : `No IMF figure for ${y}`}; }
+    if (!DEM.d || !DEM.d.data[x.code]) return {n: x.n, kind: 'live', sub: 'Click for the economy'};
     if (S.euMode === 'pol') { const p = POL.d.countries[x.code] || {}; const h = p.hosP, g = p.hogP; return {n: x.n, kind: 'live', sub: h ? [SHORT(h.title) + ' ' + h.name, g && g.name !== h.name ? SHORT(g.title) + ' ' + g.name : ''].filter(Boolean).join(' · ') : [p.hog, p.party].filter(Boolean).join(' · ') || 'No data'}; }
     const v = valAt(x.code, S.met, S.year); return {n: x.n, kind: 'live', sub: v ? `${MET[S.met].lbl}: ${MET[S.met].fmt(v.v)} (${v.y})` : 'No figure for this year'};
   }
@@ -1243,7 +1471,10 @@ function analysisHTML(x) {
     notes.push(x.frp >= 50 ? 'This is a strong heat signature. At this size near industrial sites it often means a large fire after a strike.' : 'A modest heat signature, typical of field, forest or small industrial fires.');
     rel = relHTML('high', 'Measured by NASA satellite sensors. Very reliable that heat was there at that time; it says nothing about the cause.');
   } else if (x.kind === 'ctry') {
-    const c = x.code, n = DEM.codes.length, rank = (k, yv) => { const vs = DEM.codes.map(cc => valAt(cc, k, yv)).filter(Boolean).map(v => v.v).sort((a, b) => b - a); return vs.indexOf(valAt(c, k, yv).v) + 1; };
+    const c = x.code, hasDem = !!(DEM.d && DEM.d.data[c]), hasEcon = !!(ECON.d && ECON.s[c]), P = POL.d && POL.d.countries[c];
+    if (econOn()) econAnalysis(c, rows, notes);
+    if (hasDem) {
+    const n = DEM.codes.length, rank = (k, yv) => { const vs = DEM.codes.map(cc => valAt(cc, k, yv)).filter(Boolean).map(v => v.v).sort((a, b) => b - a); return vs.indexOf(valAt(c, k, yv).v) + 1; };
     const f = latestOf(series(c, 'tfr'));
     if (f) { const s = series(c, 'tfr'), y10 = Object.keys(s).map(Number).filter(y => y <= +f.y - 10).pop(), below = Object.keys(s).map(Number).sort().find(y => s[y] < 2.1 && Object.keys(s).map(Number).filter(z => z > y).every(z => s[z] < 2.1));
       rows.push(anaRow('Fertility rate', f.v.toFixed(2), `${f.y} · #${rank('tfr', +f.y)} of ${n}${y10 ? ` · ${f.v > s[y10] ? 'up' : 'down'} from ${s[y10].toFixed(2)} in ${y10}` : ''}`));
@@ -1253,7 +1484,11 @@ function analysisHTML(x) {
     if (na && mi) { rows.push(anaRow('Births minus deaths / net migration', `${na.v > 0 ? '+' : ''}${na.v.toFixed(1)} / ${mi.v > 0 ? '+' : ''}${mi.v.toFixed(1)}`, `per 1,000 residents · ${mi.y}`));
       notes.push(na.v < 0 && mi.v > 0 ? `Deaths outnumber births, so ${mi.v > -na.v ? 'the population still grows only because of migration' : 'migration slows the decline but does not stop it'}.` : na.v < 0 ? 'Deaths outnumber births and more people leave than arrive: the population is shrinking on both counts.' : mi.v > 0 ? 'Both more births than deaths and net arrivals add to the population.' : 'Births still outnumber deaths, but more people leave than arrive.'); }
     const o = latestOf(series(c, 'old')); if (o) rows.push(anaRow('Aged 65 and over', o.v.toFixed(1) + '%', o.y));
-    rel = relHTML('high', 'Population figures are official statistics (Eurostat, the UN Population Division). Who governs and documented ties come from Wikidata and Wikipedia, checked every 6 hours: good, but can lag a change of government by a few days.');
+    }
+    if (!econOn()) econAnalysis(c, rows, notes);
+    const why = [hasDem ? 'Population figures are official statistics (Eurostat, the UN Population Division).' : '', hasEcon ? `Economic figures are the IMF's${ECON.d.weo ? ' ' + ECON.d.weo : ''} World Economic Outlook, built on the government's own statistics; the current and later years are IMF estimates and projections.` : '',
+      P ? 'Who governs and documented ties come from Wikidata and Wikipedia, checked every 6 hours: good, but can lag a change of government by a few days.' : ''].filter(Boolean).join(' ');
+    if (why) rel = relHTML(hasEcon ? 'good' : 'high', why);
   } else if (x.kind === 'asylum') {
     const all = ASY.all || [], tot = all.reduce((s, f) => s + (f.pop || 0), 0), avg = tot ? all.reduce((s, f) => s + (f.pop || 0) * f.wb, 0) / tot : null;
     if (avg != null) rows.push(anaRow('vs England & Wales', `${(x.wb - avg > 0 ? '+' : '') + (x.wb - avg).toFixed(1)} pts`, `national share ${avg.toFixed(1)}%`));
@@ -1290,9 +1525,10 @@ function lineChart(sets, opt = {}) {
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const span = x1 - x0, xs = span > 30 ? 10 : span > 14 ? 5 : span > 6 ? 2 : 1, xt = [];
   for (let y = Math.ceil(x0 / xs) * xs; y <= x1; y += xs) xt.push(y);
-  const xl = [...new Set([x0, ...xt.filter(y => X(y) - X(x0) > 26 && X(x1) - X(y) > 26), x1])];
+  const xl = [...new Set([x0, ...xt.filter(y => X(y) - X(x0) > 26 && X(x1) - X(y) > 34), x1])];
   let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 && opt.zero ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 3).toFixed(1)}">${fmtTick(v)}</text>`).join('');
   g += xl.map(y => `<text class="xl" x="${X(y).toFixed(1)}" y="${H - 5}" text-anchor="${y === x0 ? 'start' : y === x1 ? 'end' : 'middle'}">${y}</text>`).join('');
+  if (opt.proj != null && opt.proj > x0 && opt.proj <= x1) { const px = X(opt.proj - .5); g += `<rect class="pjz" x="${px.toFixed(1)}" y="${T}" width="${(W - R - px).toFixed(1)}" height="${H - T - B}"/>`; }
   if (opt.ref != null) g += `<line class="ref" x1="${L}" x2="${W - R}" y1="${Y(opt.ref).toFixed(1)}" y2="${Y(opt.ref).toFixed(1)}"/><text class="refl" x="${L + 4}" y="${(Y(opt.ref) - 4).toFixed(1)}">${esc(opt.refLbl || '')}</text>`;
   const pts = s => Object.entries(s.s).map(([y, v]) => [X(+y), Y(v)]);
   if (sets.length === 1) { const p = pts(sets[0]); g += `<path class="ar" style="fill:${sets[0].c}" d="M${p[0][0].toFixed(1)},${Y(Math.max(lo, Math.min(hi, opt.zero ? 0 : lo))).toFixed(1)}${p.map(q => `L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join('')}L${p[p.length - 1][0].toFixed(1)},${Y(Math.max(lo, Math.min(hi, opt.zero ? 0 : lo))).toFixed(1)}Z"/>`; }
@@ -1305,7 +1541,7 @@ function lineChart(sets, opt = {}) {
   const years = [...new Set(all.map(a => a[0]))].sort((a, b) => a - b), cw = (W - L - R) / Math.max(1, years.length - 1);
   const read = y => `<b>${y}</b> ` + sets.filter(s => s.s[y] != null).map(s => `<i style="background:${s.c}"></i>${s.n ? esc(s.n) + ' ' : ''}${esc(fmt(s.s[y]))}`).join(' ');
   g += years.map(y => `<g class="hx" data-r="${esc(read(y))}"><rect x="${(X(y) - cw / 2).toFixed(1)}" y="${T}" width="${cw.toFixed(1)}" height="${H - T - B}"/><line x1="${X(y).toFixed(1)}" x2="${X(y).toFixed(1)}" y1="${T}" y2="${H - B}"/>${sets.filter(s => s.s[y] != null).map(s => `<circle cx="${X(y).toFixed(1)}" cy="${Y(s.s[y]).toFixed(1)}" r="3.5" style="fill:${s.c}"/>`).join('')}</g>`).join('');
-  const d = read(years[years.length - 1]);
+  const d = read(opt.at != null && years.includes(opt.at) ? opt.at : years[years.length - 1]);
   return `<div class="chart"><svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || 'Line chart')}">${g}</svg><div class="lcr" data-d="${esc(d)}">${d}</div></div>`;
 }
 // bar chart: one bar per year, an optional stacked share at the base, gridlines and a readout on hover or tap
@@ -1355,7 +1591,7 @@ function tiesHTML(people) {
 }
 function ctryDetail(x) {
   setTimeout(demLegend, 0);
-  const c = x.code, P = POL.d && POL.d.countries[c], tfr = series(c, 'tfr');
+  const c = x.code, P = POL.d && POL.d.countries[c], hasDem = !!(DEM.d && DEM.d.data[c]), tfr = hasDem ? series(c, 'tfr') : {};
   const hos = P && P.hosP, hog = P && P.hogP, boss = P ? (P.exec === 'hos' ? hos : hog) : null;
   const hero = `<div class="dhero stat"><div class="dctry">${/^[A-Z]{2}$/.test(c) ? `<img class="dflag" src="flags/${c.toLowerCase()}.svg" alt="" decoding="sync" data-hide-on-error>` : ''}<div class="dmon">${esc(x.n)}</div></div>${boss ? `<div class="dwk">${esc(SHORT(boss.title))} ${esc(boss.name)}${boss.party ? ' · ' + esc(boss.party) : ''}${boss.acting ? ' · acting' : ''}</div>` : P ? `<div class="dwk">${esc(P.hog || '')}${P.party ? ' · ' + esc(P.party) : ''}</div>` : ''}</div>`;
   const parl = P && P.parl;
@@ -1369,7 +1605,7 @@ function ctryDetail(x) {
     ${tiesHTML([hos, hog && hog.name !== (hos && hos.name) ? hog : null])}` : '';
   const imm = series(c, 'imm'), immNeu = series(c, 'imm_neu'), mbS = series(c, 'mb');
   const hasNeu = Object.keys(series(c, 'mbneu')).length;
-  const charts = chartCard('Fertility rate', 'tfr', c, lineChart([{s: tfr, c: '#d18820', n: 'Fertility'}], {ref: 2.1, refLbl: 'replacement level 2.1', fmt: v => v.toFixed(2), aria: 'Fertility rate by year'}), v => v.toFixed(2))
+  const charts = !hasDem ? '' : chartCard('Fertility rate', 'tfr', c, lineChart([{s: tfr, c: '#d18820', n: 'Fertility'}], {ref: 2.1, refLbl: 'replacement level 2.1', fmt: v => v.toFixed(2), aria: 'Fertility rate by year'}), v => v.toFixed(2))
     + chartCard('Immigrant background (% aged 15–74)', 'mb', c, Object.keys(mbS).length ? lineChart([{s: mbS, c: '#dfe3ea', n: 'Total'}, {s: series(c, 'mb1'), c: '#2a9fb0', n: '1st gen'}, {s: series(c, 'mb2'), c: '#d18820', n: '2nd gen'}].concat(hasNeu ? [{s: series(c, 'mbneu'), c: '#a978e0', n: 'Non-EU'}] : []), {floor0: true, fmt: v => v.toFixed(1) + '%', aria: 'Share of residents with an immigrant background'})
         + `<div class="lk"><span><i style="background:#dfe3ea"></i>Total</span><span><i style="background:#2a9fb0"></i>Born abroad (1st generation)</span><span><i style="background:#d18820"></i>Born here to immigrant parents (2nd)</span>${hasNeu ? '<span><i style="background:#a978e0"></i>Non-EU background</span>' : ''}</div>`
         + (latestOf(series(c, 'mb2b')) ? `<div class="srcl">Of the 2nd generation: both parents born abroad ${latestOf(series(c, 'mb2b')).v.toFixed(1)}% · one parent ${(latestOf(series(c, 'mb2')).v - latestOf(series(c, 'mb2b')).v).toFixed(1)}%</div>` : '')
@@ -1377,8 +1613,9 @@ function ctryDetail(x) {
     + (Object.keys(imm).length ? chartCard('Immigrants per year', 'imm', c, barChart(imm, Object.keys(immNeu).length ? immNeu : null, {c: '#7d8594', n: 'All', c2: '#a978e0', n2: 'Non-EU citizens', aria: 'Immigrants arriving per year'}) + (Object.keys(immNeu).length ? '<div class="lk"><span><i style="background:#7d8594"></i>All arrivals</span><span><i style="background:#a978e0"></i>Citizens of non-EU countries</span></div>' : ''), v => Math.round(v).toLocaleString()) : '')
     + chartCard('Births minus deaths vs net migration (per 1,000)', 'natr', c, lineChart([{s: series(c, 'natr'), c: '#38a872', n: 'Natural'}, {s: series(c, 'netmr'), c: '#3d8bd6', n: 'Migration'}], {zero: true, fmt: v => (v > 0 ? '+' : '') + v.toFixed(1), aria: 'Natural change and net migration per 1,000 residents'}) + '<div class="lk"><span><i style="background:#38a872"></i>Births minus deaths</span><span><i style="background:#3d8bd6"></i>Net migration</span></div>', v => (v > 0 ? '+' : '') + v.toFixed(1))
     + (Object.keys(series(c, 'old')).length ? chartCard('Aged 65 and over (%)', 'old', c, lineChart([{s: series(c, 'old'), c: '#3d8bd6', n: '65+'}], {fmt: v => v.toFixed(1) + '%', aria: 'Share of residents aged 65 and over'}), v => v.toFixed(1) + '%') : '');
-  return {tag: 'Country', hero, bars: pol + charts + '<p class="ddesc">Official statistics only: Eurostat for EU and EFTA countries, the UN Population Division (via the World Bank) elsewhere. Hover or tap a chart for each year’s figures.</p>',
-    chips: `<a class="chip" href="https://ec.europa.eu/eurostat/databrowser/view/demo_find/default/table" target="_blank" rel="noopener">Eurostat</a>${boss && boss.wiki ? `<a class="chip" href="${escU(boss.wiki)}" target="_blank" rel="noopener">${esc(boss.name)} on Wikipedia</a>` : ''}`};
+  const eco = econHTML(c), eo = ECON.d && ECON.d.countries[c];
+  return {tag: 'Country', hero, bars: (econOn() ? eco + pol : pol + eco) + charts + (hasDem ? '<p class="ddesc">Official statistics only: Eurostat for EU and EFTA countries, the UN Population Division (via the World Bank) elsewhere. Hover or tap a chart for each year’s figures.</p>' : ''),
+    chips: `${eo && eo.a3 ? `<a class="chip" href="https://www.imf.org/external/datamapper/profile/${encodeURIComponent(eo.a3)}" target="_blank" rel="noopener">IMF country data</a>` : ''}${c === 'US' ? '<a class="chip" href="https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/" target="_blank" rel="noopener">US Treasury</a>' : ''}${hasDem ? '<a class="chip" href="https://ec.europa.eu/eurostat/databrowser/view/demo_find/default/table" target="_blank" rel="noopener">Eurostat</a>' : ''}${boss && boss.wiki ? `<a class="chip" href="${escU(boss.wiki)}" target="_blank" rel="noopener">${esc(boss.name)} on Wikipedia</a>` : ''}`};
 }
 const fmtLong = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
 function geoDetail(x) {
@@ -1418,7 +1655,7 @@ function openItem(id) {
   const x = byId.get(id); if (!x) return;
   const th = x.kind === 'inc' && x.r === 'ir' ? 'iran' : THEATRE_OF[x.kind]; if (th && th !== S.theatre) setTheatre(th, false);
   if (th === 'world') setPane(x.kind === 'ctry' ? 'countries' : 'feed');
-  if (x.kind === 'ctry' && !DEM[x.code]) return;
+  if (x.kind === 'ctry' && !ctryObj(x.code)) return;
   setTimeout(() => select(id, true), 60);
 }
 const itemTitle = x => x.kind === 'quake' ? `M${x.m.toFixed(1)} earthquake · ${x.p}` : x.kind === 'inc' ? x.n : x.kind === 'wire' ? `${x.place}: ${wireSnip(x.text, 90)}` : x.kind === 'wirerep' ? (x.blufS || x.bluf) : (x.t || x.n);
@@ -1686,7 +1923,9 @@ function setTheatre(t, fly = true) {
   if (t === 'iran') { loadInc(); loadRef('iran'); }
   if (t === 'eu' || t === 'world') loadDem();
   if (t === 'na' || t === 'world') loadNA();
-  if (t === 'world') { loadNews(); loadInc(); if (S.layers.w_cab || S.layers.w_pla || S.layers.w_sau) loadRef('world'); if (['us_pow', 'us_grid', 'us_pipe', 'us_mil'].some(k => S.layers[k])) loadRef('us'); }
+  $('#lens').hidden = t !== 'world';
+  if (t === 'world' && S.lens === 'econ' && S.pane !== 'countries') { S.lensPrev = S.pane === 'layers' ? 'feed' : S.pane; setPane('countries'); }
+  if (t === 'world') { loadEcon(); loadNews(); loadInc(); if (S.layers.w_cab || S.layers.w_pla || S.layers.w_sau) loadRef('world'); if (['us_pow', 'us_grid', 'us_pipe', 'us_mil'].some(k => S.layers[k])) loadRef('us'); }
   if ((t !== 'world' && S.pane === 'countries') || (t === 'news' && S.pane === 'layers')) setPane('feed');
   yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();

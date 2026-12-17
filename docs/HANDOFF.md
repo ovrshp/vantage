@@ -39,6 +39,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 | demog | build_demog.py | data/demog.js (Eurostat, UN/World Bank) | daily-ish |
 | census | build_census.py | data/census.js (UK Census 2021) | rarely |
 | fires | build_fires.py | data/fires.js (NASA FIRMS) | frequent |
+| econ | build_econ.py | data/econ.js (IMF WEO, World Bank fallback, US Treasury) | daily 14:23 UTC |
 
 ## Tabs (theatres)
 - **Ukraine:** a faithful copy of two Google My Maps.
@@ -52,6 +53,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Briefing feed:** News, S2 Wire, Incidents, White House, US orders and Canada PM, each with a filter button.
   - **Map:** navy-and-gold news pins with counts and no labels; clicking one filters to that place. Gold Wire star pins show one per place from the last 7 days. S2 incidents use S2's own symbols.
   - **Other layers:** US–Canada border waits, US infrastructure (power plants of 100 MW+, the 345 kV+ grid, substations, pipelines, DoD bases), submarine cables, China PLA and Saudi sites.
+  - **Events / Economy lens** (top bar, World only; its own row on phones): Economy colours every country by real GDP growth, budget balance, government debt, inflation or unemployment for a chosen year, ranks them in the Countries tab and fades news, incident, Wire and border-wait pins. Every country is clickable and its panel has an Economy section (tiles, charts with IMF projections shaded, reliability label); the US adds the Treasury's monthly deficit and total debt.
   - **Countries tab:** demographics (fertility, immigrant background, new arrivals, net migration, natural change, 65+) and Who governs (president and PM, coalition and opposition, documented ties from Wikidata). Country colouring is **off by default**, with a "Colours" button in the right rail. Countries stay clickable and their card shows the flag.
 - **UK:** Census 2021, White British share by council, listed from least to most.
 - **Command view:** cycles Ukraine → Iran → World for a big screen. **While you were away** is a catch-up card shown when you return.
@@ -92,6 +94,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **Who governs:** "Documented ties" are labelled factually (worked for, member of, attended), never as a "globalist bloc".
 
 ## Data notes
+- **Economy:** IMF World Economic Outlook via the DataMapper API (`/api/v1/<indicator>` returns every country; `/api/v1/indicators` gives the edition, e.g. "October 2026"). The current year is an IMF estimate, later years projections. World Bank fills only series the IMF lacks. US: Treasury Fiscal Data, MTS table 1 (deficit is reported positive; the collector flips it) and Debt to the Penny. World outlines for non-European countries come from world-atlas 50m (`tools/build_geo.py`, coarser tolerance). Next: a GDP credibility badge (night lights, statistical capacity, revisions), framed as a check, not a verdict of "fake".
 - **S2 Underground data:** licence CC BY-NC-SA 4.0, fine for personal, non-commercial use with credit.
   - **Quality:** dates are often wrong. Future dates show as "date unclear". Many entries rest on a single X post.
 - **The Wire:** comes from S2's Obsidian Publish site.
