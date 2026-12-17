@@ -9,7 +9,7 @@ Privacy rules applied here, before anything reaches the site:
   * suspect names and photos are never copied, and a suspect's name is removed from the notes
   * listings of organisations, meeting places, "safehouses" and protest sites are not collected
 """
-import datetime, io, json, re, sys, time, urllib.parse, urllib.request, zipfile
+import base64, datetime, hashlib, io, json, re, sys, time, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "data"
@@ -104,6 +104,58 @@ def date_of(v):
     return d.isoformat(), None
 
 
+# ---------------- S2's own map symbols ----------------
+ICONS, ICON_LAYERS = {}, {}
+ICON_SRC = {"irk": "Iran_Kinetic_Events/FeatureServer/3", "euk": "Kinetic_Activity_Tracker_Europe/FeatureServer/22", "ock": "KineticActivitiesTrackerOCONUS/FeatureServer/21",
+            "usk": "Domestic_Terrorism_Tracker/FeatureServer/1", "cct": "Cultural_Crime_Tracker/FeatureServer/20", "sites": "Iran_Common_Intelligence_Picture/FeatureServer/2",
+            "infra": "Persian_Gulf_Critical_Infrastructure/FeatureServer/22", "pla": "China_PLA_Centers_of_Gravity/FeatureServer/0", "sau": "Saudi_Arabia_Centers_of_Gravity/FeatureServer/0"}
+
+
+def icon(sym):
+    """Store one picture-marker symbol, trimmed and shrunk; returns [id, display size in px]."""
+    data = (sym or {}).get("imageData")
+    if not data:
+        return None
+    size = (sym.get("height") or sym.get("width") or 20) * 4 / 3
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGBA")
+        H = im.size[1]
+        box = im.getbbox()
+        if box:
+            im = im.crop(box)
+        size *= im.size[1] / H if H else 1
+        im.thumbnail((64, 64), Image.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        data = base64.b64encode(buf.getvalue()).decode()
+        w, h = im.size
+    except Exception as e:
+        print("icon", e)
+        w, h = sym.get("width") or 20, sym.get("height") or 20
+    k = hashlib.sha1(data.encode()).hexdigest()[:10]
+    ICONS[k] = {"u": "data:image/png;base64," + data, "w": w, "h": h}
+    return [k, max(10, round(size))]
+
+
+def build_icons():
+    for key, path in ICON_SRC.items():
+        try:
+            r = (json.loads(get(S2 + path + "?f=json")).get("drawingInfo") or {}).get("renderer") or {}
+            m = {}
+            for u in r.get("uniqueValueInfos") or []:
+                k = icon(u.get("symbol"))
+                if k:
+                    m[str(u.get("value"))] = k
+            ICON_LAYERS[key] = {"m": m, "d": icon(r.get("defaultSymbol") or r.get("symbol"))}
+        except Exception as e:
+            print("icons", key, e)
+    if ICON_LAYERS:
+        out = json.dumps({"icons": ICONS, "layers": ICON_LAYERS}, separators=(",", ":"))
+        (OUT / "s2icons.json").write_text(out, "utf-8")
+        print("icons:", len(ICONS), f"{len(out) / 1000:.0f} KB")
+
+
 # ---------------- incidents ----------------
 NOT_INCIDENT = re.compile(r"site$|staging|biolab|falseflag|safehouse|observationpost|trainingfacility|encampment|patrol|support|ukrainewarstrike", re.I)
 
@@ -152,7 +204,7 @@ def incident(a, f, src, region, tkey, dec, notes_keys, link_keys, title_key=None
     wounded = {k[:-7].lower(): num(a.get(k)) for k in a if k.endswith("Wounded")}
     cas = {g: [killed.get(g, 0) + (killed.get("uknown", 0) if g == "unknown" else 0), wounded.get(g, 0)] for g in ("civilian", "friendly", "enemy", "neutral", "unknown")}
     cas = {g: v for g, v in cas.items() if v[0] or v[1]}
-    x = {"s": src, "r": region, "d": d, "t": NICE.get(t_raw.replace(" ", ""), words(t_raw)), "c": cat(t_raw, IR_CAT if region == "ir" else W_CAT),
+    x = {"s": src, "r": region, "d": d, "t": NICE.get(t_raw.replace(" ", ""), words(t_raw)), "c": cat(t_raw, IR_CAT if region == "ir" else W_CAT), "tr": t_raw,
          "lat": p[0], "lng": p[1], "u": links(a, link_keys)}
     if dx:
         x["dx"] = dx
@@ -194,6 +246,25 @@ def build_incidents():
         if x:
             items.append(x)
     print(f"cct: {len(items) - n0}")
+    # Organisation tracker: only entries tied to designated terrorist groups, cartels or weapons cases that a news outlet or
+    # government source documents. Political groups, activists, meeting places, libraries, churches and businesses are never taken.
+    n0 = len(items)
+    SOCIAL = re.compile(r"(^|\.)(x\.com|twitter\.com|facebook\.com|instagram\.com|tiktok\.com|t\.me|youtube\.com|youtu\.be|reddit\.com|linktr\.ee)$", re.I)
+    THREAT = re.compile(r"qaeda|isis|isil|islamic state|hezbollah|hamas|cartel|tren de aragua|ms-?13|chemical weapon|nerve agent|biolab|bioweapon|explosive|bomb", re.I)
+    POLITICAL = re.compile(r"dsa|democratic socialist|blm|black lives|antifa|ice\b|anti-?ice|sunrise|women voters|panther|protest|union|church|mosque|masjid|synagogue|jewish|library|school", re.I)
+    for f in query(S2 + "Domestic_Terrorist_Organization_Tracker/FeatureServer/26"):
+        a = f["attributes"]
+        blob = " ".join(str(a.get(k) or "") for k in ("InstallationType", "Affiliation", "Description", "Notes", "InstallationName"))
+        if not THREAT.search(blob) or POLITICAL.search(" ".join(str(a.get(k) or "") for k in ("InstallationType", "Affiliation", "InstallationName"))):
+            continue
+        src = [u for u in links(a, ("Research1", "Research2", "Research3")) if not SOCIAL.search(urllib.parse.urlparse(u).netloc.split(":")[0].removeprefix("www."))]
+        p = pt(f, 3)
+        if not src or not p:
+            continue
+        raid = re.search(r"raid|fbi|federal agents|arrest|charged|indict", blob, re.I)
+        items.append({"s": "dto", "r": "us", "d": None, "t": "Federal raid" if raid else words(a.get("InstallationType")), "c": "bomb", "tr": str(a.get("InstallationType") or ""),
+                      "m": words(a.get("InstallationType")), "o": txt(a.get("Description"), 500), "lat": p[0], "lng": p[1], "u": src})
+    print(f"dto: {len(items) - n0}")
     items.sort(key=lambda x: (x["d"] or "0000"), reverse=True)
     out = {"source": "S2 Underground Common Intelligence Picture", "license": "CC BY-NC-SA 4.0",
            "home": "https://www.arcgis.com/apps/mapviewer/index.html?webmap=204a59b01f4443cd96718796fd102c00",
@@ -290,7 +361,8 @@ def site_rows(path, kmap, extra=()):
         t = str(a.get("InstallationType") or "").strip()
         if not p or not t or CIVIL.search(t.replace(" ", "")):
             continue
-        rows.append([p[1], p[0], cat(t, kmap), words(t), txt(a.get("InstallationName"), 90), txt(a.get("OperationalStatus"), 30)] + [txt(a.get(k), 200) for k in extra])
+        ex = [txt(a.get(k), 200) for k in extra][:1]
+        rows.append([p[1], p[0], cat(t, kmap), words(t), txt(a.get("InstallationName"), 90), txt(a.get("OperationalStatus"), 30), ex[0] if ex else "", t])
     return rows
 
 
@@ -380,4 +452,8 @@ def build_ref():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    build_ref() if sys.argv[1:] == ["ref"] else build_incidents()
+    if sys.argv[1:] == ["ref"]:
+        build_ref()
+    else:
+        build_icons()
+        build_incidents()

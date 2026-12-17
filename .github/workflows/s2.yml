@@ -17,10 +17,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Collect incidents
-        run: python tools/build_s2.py
+        run: pip install -q pillow && python tools/build_s2.py
       - name: Commit if changed
         run: |
           git config user.name "vantage-sync"
           git config user.email "actions@users.noreply.github.com"
-          [ -f data/s2.js ] && git add data/s2.js
+          git add data/s2.js data/s2icons.json
           if git diff --cached --quiet; then echo "No changes"; else git commit -m "Incidents $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi
