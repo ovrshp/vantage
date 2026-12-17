@@ -29,12 +29,19 @@ def get(url, tries=4):
             time.sleep(4 * (i + 1))
 
 
+OIDS = {}
+
+
 def query(layer, where="1=1", fields="*", geom=True, offset=None, prec=5, page=2000):
     """All features of an ArcGIS feature layer, in WGS84."""
     out, start = [], 0
+    oid = OIDS.get(layer)
+    if not oid:
+        info = json.loads(get(layer + "?f=json"))
+        oid = OIDS[layer] = info.get("objectIdField") or next((f["name"] for f in info.get("fields", []) if f.get("type") == "esriFieldTypeOID"), "OBJECTID")
     while True:
         p = {"where": where, "outFields": fields, "returnGeometry": "true" if geom else "false", "outSR": 4326,
-             "orderByFields": "OBJECTID", "resultOffset": start, "resultRecordCount": page, "geometryPrecision": prec, "f": "json"}
+             "orderByFields": oid, "resultOffset": start, "resultRecordCount": page, "geometryPrecision": prec, "f": "json"}
         if offset:
             p["maxAllowableOffset"] = offset
         j = json.loads(get(layer + "/query?" + urllib.parse.urlencode(p)))
@@ -257,56 +264,64 @@ def kml_polys(raw):
     return out
 
 
-def build_ref():
-    # Iran & Gulf
-    iran = {"sites": site_rows("Iran_Common_Intelligence_Picture/FeatureServer/2", SITE_CAT)}
-    iran["infra"] = site_rows("Persian_Gulf_Critical_Infrastructure/FeatureServer/22", SITE_CAT, ("FacilityOwner",))
-    pl = query("https://services.arcgis.com/jDGuO8tYggdCCnUJ/arcgis/rest/services/Persian_Gulf_and_Caspian_Sea_Existing_and_Proposed_Gas_and_Oil_Pipelines/FeatureServer/0", offset=0.005, prec=3)
-    iran["pipes"] = []
-    for f in pl:
-        a = f["attributes"]
-        nm = next((txt(a[k], 80) for k in a if re.search(r"name", k, re.I) and a[k]), "")
-        st = next((txt(a[k], 30) for k in a if re.search(r"status|exist|propos", k, re.I) and a[k]), "")
-        for p in paths(f, 3):
-            iran["pipes"].append({"n": nm, "s": st, "p": p})
+def safe(label, fn, default):
     try:
-        iran["mines"] = kml_polys(get("https://www.arcgis.com/sharing/rest/content/items/a3bcdd64dea34da18ad8f3bbf9255a4f/data"))
+        return fn()
     except Exception as e:
-        print("minefield:", e)
-        iran["mines"] = []
-    # World
-    world = {"pla": site_rows("China_PLA_Centers_of_Gravity/FeatureServer/0", SITE_CAT, ("Personnel",)),
-             "sau": site_rows("Saudi_Arabia_Centers_of_Gravity/FeatureServer/0", SITE_CAT, ("Personnel",))}
-    CAB = "https://services.arcgis.com/bDAhvQYMG4WL8O5o/arcgis/rest/services/Global_Submarine_Cable_Map/FeatureServer/"
-    world["cables"] = []
-    for f in query(CAB + "1", offset=0.02, prec=2):
-        a = f["attributes"]
-        ps = paths(f, 2)
-        if ps:
-            world["cables"].append({"n": txt(a.get("Name"), 90), "cap": txt(a.get("Capacity_G"), 30), "km": a.get("Distance_K"), "y": txt(a.get("InService"), 12),
-                                    "u": txt(a.get("URL1"), 200), "p": ps})
-    world["landing"] = [[p[1], p[0], txt(a.get("Name"), 80), txt(a.get("Country"), 40)] for f in query(CAB + "0") for a, p in [(f["attributes"], pt(f, 3))] if p]
-    # United States (public federal datasets: EIA, HIFLD, DoD MIRTA)
-    us = {}
+        print("FAILED", label, e)
+        return default
+
+
+def build_ref():
+    iran, world, us = {}, {}, {}
     PP = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/"
-    us["plants"] = [[p[1], p[0], txt(a.get("Plant_Name"), 80), txt(a.get("PrimSource"), 30), round(a.get("Total_MW") or 0), txt(a.get("Utility_Na"), 80), txt(a.get("State"), 20)]
+    CAB = "https://services.arcgis.com/bDAhvQYMG4WL8O5o/arcgis/rest/services/Global_Submarine_Cable_Map/FeatureServer/"
+    iran["sites"] = safe("iran sites", lambda: site_rows("Iran_Common_Intelligence_Picture/FeatureServer/2", SITE_CAT), [])
+    iran["infra"] = safe("gulf infra", lambda: site_rows("Persian_Gulf_Critical_Infrastructure/FeatureServer/22", SITE_CAT, ("FacilityOwner",)), [])
+
+    def gulf_pipes():
+        out = []
+        for f in query("https://services.arcgis.com/jDGuO8tYggdCCnUJ/arcgis/rest/services/Persian_Gulf_and_Caspian_Sea_Existing_and_Proposed_Gas_and_Oil_Pipelines/FeatureServer/0", offset=0.005, prec=3):
+            a = f["attributes"]
+            nm = next((txt(a[k], 80) for k in a if re.search(r"name", k, re.I) and a[k]), "")
+            st = next((txt(a[k], 30) for k in a if re.search(r"status|exist|propos", k, re.I) and a[k]), "")
+            out += [{"n": nm, "s": st, "p": p} for p in paths(f, 3)]
+        return out
+    iran["pipes"] = safe("gulf pipes", gulf_pipes, [])
+    iran["mines"] = safe("minefield", lambda: kml_polys(get("https://www.arcgis.com/sharing/rest/content/items/a3bcdd64dea34da18ad8f3bbf9255a4f/data")), [])
+    world["pla"] = safe("pla", lambda: site_rows("China_PLA_Centers_of_Gravity/FeatureServer/0", SITE_CAT, ("Personnel",)), [])
+    world["sau"] = safe("saudi", lambda: site_rows("Saudi_Arabia_Centers_of_Gravity/FeatureServer/0", SITE_CAT, ("Personnel",)), [])
+    world["cables"] = safe("cables", lambda: [{"n": txt(a.get("Name"), 90), "cap": txt(a.get("Capacity_G"), 30), "km": a.get("Distance_K"), "y": txt(a.get("InService"), 12), "u": txt(a.get("URL1"), 200), "p": ps}
+                                              for f in query(CAB + "1", offset=0.02, prec=2) for a, ps in [(f["attributes"], paths(f, 2))] if ps], [])
+    world["landing"] = safe("landing", lambda: [[p[1], p[0], txt(a.get("Name"), 80), txt(a.get("Country"), 40)] for f in query(CAB + "0") for a, p in [(f["attributes"], pt(f, 3))] if p], [])
+    us["plants"] = safe("plants", lambda: [[p[1], p[0], txt(a.get("Plant_Name"), 80), txt(a.get("PrimSource"), 30), round(a.get("Total_MW") or 0), txt(a.get("Utility_Na"), 80), txt(a.get("State"), 20)]
                     for f in query(PP + "Power_Plants_in_the_US/FeatureServer/0", "Total_MW>=100", "Plant_Name,PrimSource,Total_MW,Utility_Na,State")
-                    for a, p in [(f["attributes"], pt(f, 3))] if p]
-    us["tx"] = [{"v": int(a.get("VOLTAGE") or 0), "o": txt(a.get("OWNER"), 60), "p": p}
+                    for a, p in [(f["attributes"], pt(f, 3))] if p], [])
+    us["tx"] = safe("tx", lambda: [{"v": int(a.get("VOLTAGE") or 0), "o": txt(a.get("OWNER"), 60), "p": p}
                 for f in query(PP + "US_Electric_Power_Transmission_Lines/FeatureServer/0", "VOLTAGE>=345", "VOLTAGE,OWNER", offset=0.01, prec=3)
-                for a in [f["attributes"]] for p in paths(f, 3)]
-    us["subs"] = [[p[1], p[0], txt(a.get("NAME"), 60), int(a.get("MAX_VOLT") or 0), txt(a.get("STATE"), 4)]
+                for a in [f["attributes"]] for p in paths(f, 3)], [])
+    us["subs"] = safe("subs", lambda: [[p[1], p[0], txt(a.get("NAME"), 60), int(a.get("MAX_VOLT") or 0), txt(a.get("STATE"), 4)]
                   for f in query("https://services6.arcgis.com/OO2s4OoyCZkYJ6oE/arcgis/rest/services/Substations/FeatureServer/0", "MAX_VOLT>=345", "NAME,MAX_VOLT,STATE")
-                  for a, p in [(f["attributes"], pt(f, 3))] if p]
-    us["pipes"] = [{"t": "petro", "n": txt(a.get("Pipename") or a.get("Opername"), 60), "p": p}
-                   for f in query(PP + "Petroleum_Products_Pipelines_1/FeatureServer/0", offset=0.01, prec=3) for a in [f["attributes"]] for p in paths(f, 3)]
-    us["pipes"] += [{"t": "ngl", "n": txt(a.get("OperatorNa"), 60), "p": p}
+                  for a, p in [(f["attributes"], pt(f, 3))] if p], [])
+    us["pipes"] = safe("petro pipes", lambda: [{"t": "petro", "n": txt(a.get("Pipename") or a.get("Opername"), 60), "p": p}
+                   for f in query(PP + "Petroleum_Products_Pipelines_1/FeatureServer/0", offset=0.01, prec=3) for a in [f["attributes"]] for p in paths(f, 3)], [])
+    us["pipes"] += safe("ngl pipes", lambda: [{"t": "ngl", "n": txt(a.get("OperatorNa"), 60), "p": p}
                     for f in query("https://services2.arcgis.com/LYMgRMwHfrWWEg3s/arcgis/rest/services/HIFLD_US_Natural_Gas_Liquid_Pipelines/FeatureServer/0", offset=0.03, prec=2)
-                    for a in [f["attributes"]] for p in paths(f, 2) if len(p) >= 2]
-    us["mil"] = [[c[1], c[0], txt(a.get("SITENAME") or a.get("FEATURENAME"), 90), txt(a.get("SITEREPORTINGCOMPONENT"), 30), txt(a.get("STATENAMECODE"), 20), txt(a.get("SITEOPERATIONALSTATUS"), 20)]
-                 for f in query(PP + "MIRTA_Polygons_A_view/FeatureServer/0", offset=0.01, prec=3) for a, c in [(f["attributes"], centre(f))] if c]
+                    for a in [f["attributes"]] for p in paths(f, 2)], [])
+    us["mil"] = safe("mirta", lambda: [[c[1], c[0], txt(a.get("SITENAME") or a.get("FEATURENAME"), 90), txt(a.get("SITEREPORTINGCOMPONENT"), 30), txt(a.get("STATENAMECODE"), 20), txt(a.get("SITEOPERATIONALSTATUS"), 20)]
+                 for f in query(PP + "MIRTA_Polygons_A_view/FeatureServer/0", offset=0.01, prec=3) for a, c in [(f["attributes"], centre(f))] if c], [])
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for name, d in (("iran", iran), ("world", world), ("us", us)):
+        f = OUT / f"ref-{name}.json"
+        if f.exists():
+            try:
+                old = json.loads(f.read_text("utf-8"))
+                for k, v in list(d.items()):
+                    if not v and old.get(k):
+                        d[k] = old[k]
+                        print("kept previous", name, k)
+            except Exception:
+                pass
         d["built"] = built
         s = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
         (OUT / f"ref-{name}.json").write_text(s, "utf-8")
