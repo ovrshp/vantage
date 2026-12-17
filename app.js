@@ -549,7 +549,7 @@ function incTitle(x) {
 function incFiltered(region) {
   const r = dayRange(), q = S.q;
   const L = region === 'ir' ? INC.ir : INC.w;
-  return (L || []).filter(a => (region === 'ir' ? S.layers['i_' + a.c] !== false : S.layers['wc_' + a.c] !== false) && (!r || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
+  return (L || []).filter(a => (region === 'ir' ? S.layers['i_' + a.c] !== false : S.layers['wc_' + a.c] !== false) && (!r || a.s === 'dto' || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
 }
 const casTxt = x => x.k || x.w ? [x.k ? `${x.k} killed` : '', x.w ? `${x.w} wounded` : ''].filter(Boolean).join(', ') : '';
 const incRow = a => { const T = incT(a); return `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : '?'}</span><span><span class="t">${esc(a.n)}</span><span class="m"><span style="color:${T.hex}">${esc(a.t)}</span>${a.r !== 'ir' ? `<span>·</span><span>${REGION[a.r]}</span>` : a.nm && /^warning\b/i.test(a.nm) ? `<span>·</span><span>UKMTO ${esc(a.nm.toLowerCase())}</span>` : ''}${casTxt(a) ? `<span>·</span><span>${casTxt(a)}</span>` : ''}</span></span></button>`; };
