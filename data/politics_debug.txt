@@ -1,6 +1,8 @@
-2026-12-17T13:22:45Z
+2026-12-17T19:07:25Z
+retry 1: HTTP Error 502: Bad Gateway
 P297: 133 rows
 P297 office holders: 86 rows
+retry 1: HTTP Error 502: Bad Gateway
 memberships: 1843 rows
 P300: 101 rows
 P300 office holders: 92 rows
