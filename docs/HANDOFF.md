@@ -1,0 +1,109 @@
+# North Star — project handoff
+
+Paste or attach this file at the start of a new chat. It describes the app, how it is built and run, the decisions already made, and what is still open.
+
+## What it is
+**North Star** (formerly "Vantage") is a premium, always-on intelligence map with a glass (glassmorphism) design and a gold accent. It is meant to run on a big screen all day and be checked from a phone in the morning, so you "don't skip a beat".
+
+- **Live site:** https://ovrshp.github.io/vantage/
+- **Repo:** GitHub `ovrshp/vantage`, branch `main`. GitHub Pages serves the repo root.
+- **Owner:** Pavle (GitHub user `ovrshp`), Toronto time zone.
+
+## Access for the next chat
+- **GitHub:** attach the repo `ovrshp/vantage` with push access (the add-repo tool), then clone it. Commit as `ovrshp <ovrshp@users.noreply.github.com>`. Before each push, run `git fetch origin main && git rebase --autostash FETCH_HEAD`, because the collectors commit data every few minutes.
+- **Repository secrets** (GitHub → Settings → Secrets; never put them in code):
+  - `FIRMS_KEY`: the NASA FIRMS key, used by `fires.yml`.
+  - `AISSTREAM_KEY`: set up but not used yet. Ship tracking is still waiting on this key.
+- **Google Maps key:** in `config.js`. It is public by design. It should be limited to the referrer `https://ovrshp.github.io/*` in Google Cloud.
+- **Cloudflare relay for live flights:** `https://vantage-relay.peppethefroggo.workers.dev`. It forwards adsb.lol and only answers requests from ovrshp.github.io.
+- **Data hosts:** the cloud workspace can't reach most of them (arcgis.com, obsidian, Wikidata and so on). Collectors therefore run in **GitHub Actions**. Inspect data hosts from the **built-in browser**, using fetch inside the page.
+- **Testing:** serve the repo with `python3 -m http.server 8765`, then run Playwright with system Chrome (`/usr/bin/google-chrome`), stubbing Google Maps and deck.gl. The test scripts lived in `/home/claude/test` in the old session and will need recreating: `sweep.py` (full click-through at 1600/1280/390, overlap and error checks) and `deckstub2.js` (runs every layer accessor to catch errors). Then check the live site in the built-in browser.
+- **Before each commit:** run `bash tools/bump.sh`. It updates the `?v=` cache-busting stamps in `index.html`.
+
+## Architecture
+- **Front end:** a static single page, `index.html` + `app.js` (one large IIFE, about 2,000 lines) + `app.css` (many versioned blocks, v20 to v32; later blocks override earlier ones).
+- **Map:** the Google Maps JavaScript API as the basemap, with a custom dark style `vdark` as the default plus Satellite and Map options. **deck.gl 9.4.1** draws the layers (`vendor/`, through GoogleMapsOverlay).
+- **Data:** the `data/*.js|json` files, written by GitHub Actions workflows in `.github/workflows` from the scripts in `tools/`.
+  - **Schedules are staggered:** GitHub Pages allows about 10 builds an hour.
+  - **Push retry:** every workflow uses the same retry loop: `git pull --rebase -X theirs && git push`, up to 5 times.
+
+| Workflow | Script | Output | Schedule |
+|---|---|---|---|
+| sync-map | build_data.py | data/data.js (Ukraine My Maps) | frequent |
+| s2 | build_s2.py | data/s2.js, data/s2icons.json | every 30 min |
+| s2ref | build_s2.py ref | data/ref-iran/world/us.json | weekly (Mon) |
+| wire | build_wire.py | data/wire.js (S2 "The Wire" + library) | every 2 h |
+| news | build_news.py | data/news.js (Disclose.tv + AF Post) | every 30 min |
+| na | build_na.py | data/na.js (White House, Federal Register, Canada PM, border waits, markets) | :02/:32 |
+| politics | build_politics.py | data/politics.js (who governs) | 6 h |
+| demog | build_demog.py | data/demog.js (Eurostat, UN/World Bank) | daily-ish |
+| census | build_census.py | data/census.js (UK Census 2021) | rarely |
+| fires | build_fires.py | data/fires.js (NASA FIRMS) | frequent |
+
+## Tabs (theatres)
+- **Ukraine:** a faithful copy of two Google My Maps.
+  - **Sources:** the main map `mid=1gzOhGdBcaGduxnL7XULkXNqS1BK1nz4` and the UA Control Map `mid=1xPxgT8LtUjuspSOGHJc2VzA5O5jWMTE`.
+  - **Contents:** reports, geolocations, units, zones, front line, fortress belt and fortifications.
+- **Iran** (Iranian flag):
+  - **Events:** S2 Underground's Iran Kinetic Events: US strikes, Iranian missile strikes, ships sunk or struck, losses, mines.
+  - **Sites:** S2's Iranian military sites (about 2,400), plus Gulf oil, gas and water infrastructure, pipelines and minefields.
+  - **Wire card:** the latest S2 Wire paragraph on the Middle East is pinned at the top of the feed.
+- **World** (News was merged into it):
+  - **Briefing feed:** News, S2 Wire, Incidents, White House, US orders and Canada PM, each with a filter button.
+  - **Map:** navy-and-gold news pins with counts and no labels; clicking one filters to that place. Gold Wire star pins show one per place from the last 7 days. S2 incidents use S2's own symbols.
+  - **Other layers:** US–Canada border waits, US infrastructure (power plants of 100 MW+, the 345 kV+ grid, substations, pipelines, DoD bases), submarine cables, China PLA and Saudi sites.
+  - **Countries tab:** demographics (fertility, immigrant background, new arrivals, net migration, natural change, 65+) and Who governs (president and PM, coalition and opposition, documented ties from Wikidata). Country colouring is **off by default**, with a "Colours" button in the right rail. Countries stay clickable and their card shows the flag.
+- **UK:** Census 2021, White British share by council, listed from least to most.
+- **Command view:** cycles Ukraine → Iran → World for a big screen. **While you were away** is a catch-up card shown when you return.
+
+## UX decisions already made (keep them)
+- The default date range is **This week**.
+- **Layer presets** sit at the top of the Layers tab; the individual switches sit below under "Customize".
+  - **World:** Briefing, Threats, Infrastructure, Military, Everything.
+  - **Iran:** Strikes, Targets, Energy & shipping, Everything.
+- **Right detail panel:** glass, 392px wide, the **full page height on desktop**.
+  - **Header:** shows the clicked pin's own symbol, or the flag for a country.
+  - **Text and links:** long text is shown in full, and a **related items** section sits below.
+- **The left panel stays put** when the detail panel opens. The user asked to revert the slide-away.
+- **Clicking a pin** zooms in and rings it in gold.
+- **No country hover highlight.**
+- **Bottom KPI strip:** groups are equal height. It scrolls with the mouse wheel, drag or arrows, and is hidden on phones and when the detail panel is open on screens under 1500px wide.
+- **Toasts:** small glass pills. The colour key is a small glass card.
+- **Visual language:** one gold accent (`#e9c46f`) for switches, chips, selection and tab underlines.
+- **Logo:** a glass and gold eight-pointed Star of Bethlehem. Favicon and app icons are in `icons/`.
+
+## Security in place
+- **Content policy:** strict CSP and a referrer policy as meta tags in `index.html`.
+  - **When adding a new external fetch:** add its host to `connect-src`.
+  - **Limitation:** GitHub Pages can't send the `frame-ancestors` header.
+- **Inline handlers:** none. Broken images use `data-err="hide|rm"` with a single capture listener instead.
+- **Escaping:** text from data sources goes through `esc()`. URLs go through `escU()`/`safeUrl()`, which allow only http(s). Party colours are checked as hex in both the collector and the browser (`cleanColours`).
+- **Flags:** stored on the site in `flags/` (flag-icons, MIT; the licence file is included).
+- **Dependabot:** watches the GitHub Actions versions. Its first pull request (setup-python 6 → 7) may still be open.
+
+## Content rules (decided; do not reverse)
+- **S2 Domestic Terrorist Organization Tracker:** never imported as a layer. Its entries are libraries, cafés, churches, a mosque, a Jewish centre, League of Women Voters chapters and DSA meeting spots.
+  - **What is allowed:** only entries tied to designated terrorist groups, cartels or weapons cases, with a non-social-media news or government source. They show as incidents. At the moment that is one entry: the Irvine FBI raid.
+  - **Filters:** political, religious and civic entries are filtered out in `build_s2.py` (the THREAT and POLITICAL regexes).
+- **Cultural Crime Tracker:** included, but suspect names and photos are never collected. Names are scrubbed from the notes, and US locations are rounded to about 100 m.
+- **PLA layer:** keeps only military sites. Community associations, embassies and businesses are dropped (the CIVIL regex).
+- **UK asylum accommodation:** no locations are mapped, only council-level census figures.
+- **Blocked sites:** no scraping of sites that are blocked to my tools (Financial Post, National Post) and no workarounds.
+- **Who governs:** "Documented ties" are labelled factually (worked for, member of, attended), never as a "globalist bloc".
+
+## Data notes
+- **S2 Underground data:** licence CC BY-NC-SA 4.0, fine for personal, non-commercial use with credit.
+  - **Quality:** dates are often wrong. Future dates show as "date unclear". Many entries rest on a single X post.
+- **The Wire:** comes from S2's Obsidian Publish site.
+  - **Endpoints:** the file list is `https://publish-01.obsidian.md/cache/36dbce946d96b0d624ab0a49432efd3e`; files are fetched from `/access/<site>/<path>`.
+  - **Parsing:** each report is split into its regional paragraphs and analyst comments, and each paragraph is placed through a gazetteer (`build_wire.py`).
+- **Retired:** UKMTO (replaced by S2), earthquakes (replaced by incidents), governors and premiers on the map, and the "International alliance" field.
+
+## Open ideas the user has not picked yet
+1. Group nearby pins into numbered bubbles at low zoom.
+2. Fade older items: today bright, older dim.
+3. A phone "Today" home screen: the top 3 items per tab, the latest Wire summary, and what changed.
+4. Watch zones: a circle around home or work with a quiet incident count.
+5. Data freshness: a status menu showing when each source last updated.
+6. Ship tracking, once there is an AISStream key.
+7. Clean up `app.css`: merge the v20–v32 override blocks and drop dead code (the old `eu`, `na`, `sea` and `news` theatre paths in `app.js`).
