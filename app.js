@@ -248,14 +248,17 @@ const M = {
     }
     if (S.theatre === 'world' && S.layers.w_news && NEWS.places) {
       buildNewsPlaces(); const P = NEWS.places, act = S.newsPlace;
-      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 10 + Math.sqrt(d.n) * 5, getFillColor: [255, 93, 79, 34], stroked: false}));
-      layers.push(new deck.ScatterplotLayer({id: 'news-dots', data: P, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => 5 + Math.sqrt(d.n) * 2.4,
-        getFillColor: d => d.k === act ? [255, 255, 255, 255] : d.lvl === 'country' ? [255, 93, 79, 150] : [255, 93, 79, 240], stroked: true, getLineColor: [255, 255, 255, 230], getLineWidth: 1.5, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: act}}));
-      if (this.zoom >= 4.5) layers.push(new deck.TextLayer({id: 'news-label', data: P.filter(p => p.lvl !== 'country'), getPosition: d => [d.lng, d.lat], getText: d => d.name,
-        getSize: 12, getColor: [255, 225, 220, 255], fontWeight: 600, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', getPixelOffset: d => [0, -(12 + Math.sqrt(d.n) * 2.4)],
-        outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}));
-      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: 10, getColor: d => d.k === act ? [10, 12, 16, 255] : [255, 255, 255, 255],
-        fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', updateTriggers: {getColor: act}}));
+      const rad = d => 8 + Math.sqrt(d.n) * 2.6;
+      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 9, getFillColor: [255, 93, 79, 38], stroked: false}));
+      layers.push(new deck.ScatterplotLayer({id: 'news-halo', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 3, filled: false, stroked: true, getLineColor: [255, 255, 255, 70], getLineWidth: 1, lineWidthUnits: 'pixels'}));
+      layers.push(new deck.ScatterplotLayer({id: 'news-dots', data: P, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: rad,
+        getFillColor: d => d.k === act ? [255, 93, 79, 255] : [24, 27, 35, 225], stroked: true, getLineColor: [255, 106, 92, 255], getLineWidth: 2.2, lineWidthUnits: 'pixels',
+        autoHighlight: true, highlightColor: [255, 120, 105, 120], updateTriggers: {getFillColor: act}}));
+      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: d => d.n >= 10 ? 11.5 : 11, getColor: [255, 255, 255, 255],
+        fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto'}));
+      if (this.zoom >= 4) layers.push(new deck.TextLayer({id: 'news-label', data: P.filter(p => p.lvl !== 'country' || this.zoom >= 5), getPosition: d => [d.lng, d.lat], getText: d => d.name,
+        getSize: 11.5, getColor: [255, 236, 232, 255], fontWeight: 600, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', getPixelOffset: d => [0, rad(d) + 13],
+        background: true, getBackgroundColor: [18, 21, 28, 200], backgroundPadding: [6, 3, 6, 3], getBorderColor: [255, 255, 255, 40], getBorderWidth: 1}));
     }
     layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
@@ -558,7 +561,7 @@ function incFiltered(region) {
   return (L || []).filter(a => (region === 'ir' ? S.layers['i_' + a.c] !== false : S.layers['wc_' + a.c] !== false) && (!r || a.s === 'dto' || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
 }
 const casTxt = x => x.k || x.w ? [x.k ? `${x.k} killed` : '', x.w ? `${x.w} wounded` : ''].filter(Boolean).join(', ') : '';
-const incRow = a => { const T = incT(a); return `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : '?'}</span><span><span class="t">${esc(a.n)}</span><span class="m"><span style="color:${T.hex}">${esc(a.t)}</span>${a.r !== 'ir' ? `<span>·</span><span>${REGION[a.r]}</span>` : a.nm && /^warning\b/i.test(a.nm) ? `<span>·</span><span>UKMTO ${esc(a.nm.toLowerCase())}</span>` : ''}${casTxt(a) ? `<span>·</span><span>${casTxt(a)}</span>` : ''}</span></span></button>`; };
+const incRow = a => { const T = incT(a); return `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : '?'}</span><span><span class="t">${esc(a.n)}</span><span class="m"><span style="color:${T.hex}">${esc(a.t)}</span>${a.r !== 'ir' ? `<span>·</span><span>${REGION[a.r]}</span>` : a.nm && /^warning\b/i.test(a.nm) ? `<span>·</span><span>UKMTO ${esc(a.nm.replace(/^warning\s*/i, ''))}</span>` : ''}${casTxt(a) ? `<span>·</span><span>${casTxt(a)}</span>` : ''}</span></span></button>`; };
 function renderIran() {
   $('#feedTitle').textContent = 'Events';
   if (!INC.items) { $('#feed').innerHTML = '<div class="empty">Loading the Iran tracker…</div>'; setStats([['–', 'Events'], ['–', 'US strikes'], ['–', 'Iranian missiles']]); return; }
@@ -1529,6 +1532,46 @@ function overlays() {
     + row('net', 'Internet outages (24h)', '<span class="pinsw"><i class="sdot" style="background:#af52de"></i></span>', '', 'Country-level connectivity drops detected by IODA (Georgia Tech) in the last 24 hours'), true)
   + section('live', 'Map', row('borders', 'Country borders', '<span class="pinsw"><i class="lsw" style="background:#fff;box-shadow:0 0 0 1.5px #06080b"></i></span>', '', 'Crisp borders drawn over the map so they stay visible under zones and markers') + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
 }
+/* one-tap layer presets; the individual switches stay below under "Customize" */
+const W_CATS = Object.keys(W_T).map(k => 'wc_' + k), I_CATS = Object.keys(IR_T).map(k => 'i_' + k);
+const PRESETS = {
+  world: [
+    {k: 'brief', lbl: 'Briefing', sub: 'News, Wire, incidents', ic: '<path d="M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 8h3v10a2 2 0 0 1-4 0M7.5 8h5M7.5 12h5M7.5 16h3"/>',
+      on: ['w_news', 'w_wire', 'w_inc', 'na_bwt', ...W_CATS], off: ['w_ctry', 'w_cab', 'w_pla', 'w_sau', 'us_pow', 'us_grid', 'us_pipe', 'us_mil']},
+    {k: 'threat', lbl: 'Threats', sub: 'Attacks & unrest', ic: '<path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+      on: ['w_inc', 'w_wire', ...W_CATS], off: ['w_news', 'w_ctry', 'w_cab', 'w_pla', 'w_sau', 'us_pow', 'us_grid', 'us_pipe', 'us_mil', 'na_bwt']},
+    {k: 'infra', lbl: 'Infrastructure', sub: 'Power, pipes, cables', ic: '<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>',
+      on: ['us_pow', 'us_grid', 'us_pipe', 'w_cab'], off: ['w_news', 'w_wire', 'w_inc', 'w_ctry', 'w_pla', 'w_sau', 'us_mil', 'na_bwt']},
+    {k: 'mil', lbl: 'Military', sub: 'Bases & strategic sites', ic: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>',
+      on: ['us_mil', 'w_pla', 'w_sau', 'w_wire'], off: ['w_news', 'w_inc', 'w_ctry', 'w_cab', 'us_pow', 'us_grid', 'us_pipe', 'na_bwt']},
+    {k: 'all', lbl: 'Everything', sub: 'Every layer on', ic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+      on: ['w_news', 'w_wire', 'w_inc', 'na_bwt', 'w_cab', 'w_pla', 'w_sau', 'us_pow', 'us_grid', 'us_pipe', 'us_mil', ...W_CATS], off: ['w_ctry']},
+  ],
+  iran: [
+    {k: 'strikes', lbl: 'Strikes', sub: 'Events only', ic: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', on: I_CATS, off: ['i_sites', 'i_infra', 'i_pipes', 'i_mines']},
+    {k: 'targets', lbl: 'Targets', sub: 'Events + military sites', ic: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>', on: [...I_CATS, 'i_sites', 'i_mines'], off: ['i_infra', 'i_pipes']},
+    {k: 'energy', lbl: 'Energy & shipping', sub: 'Rigs, pipelines, ships', ic: '<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>', on: ['i_ship', 'i_naval', 'i_infra', 'i_pipes', 'i_mines'], off: ['i_us', 'i_missile', 'i_drone', 'i_loss', 'i_other', 'i_sites']},
+    {k: 'all', lbl: 'Everything', sub: 'Every layer on', ic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', on: [...I_CATS, 'i_sites', 'i_infra', 'i_pipes', 'i_mines'], off: []},
+  ],
+};
+const lOn = k => (k.startsWith('wc_') || I_CATS.includes(k)) ? S.layers[k] !== false : !!S.layers[k];
+const presetOn = p => p.on.every(lOn) && p.off.every(k => !lOn(k));
+function presetBar() {
+  const P = PRESETS[S.theatre]; if (!P) return '';
+  const cur = P.find(presetOn);
+  return `<div class="presets">${P.map(p => `<button data-preset="${p.k}" class="${cur === p ? 'on' : ''}"><svg viewBox="0 0 24 24">${p.ic}</svg><b>${p.lbl}</b><small>${p.sub}</small></button>`).join('')}</div>${cur ? '' : '<div class="pcustom">Custom mix</div>'}`;
+}
+function applyPreset(k) {
+  const p = (PRESETS[S.theatre] || []).find(x => x.k === k); if (!p) return;
+  for (const x of p.on) S.layers[x] = true;
+  for (const x of p.off) S.layers[x] = false;
+  try { localStorage.setItem('vantage.layers.v6', JSON.stringify(S.layers)); } catch (_) {}
+  if (p.on.some(x => ['w_cab', 'w_pla', 'w_sau'].includes(x))) loadRef('world');
+  if (p.on.some(x => x.startsWith('us_'))) loadRef('us');
+  if (S.theatre === 'iran') loadRef('iran');
+  demLegend(); renderDock(); renderLayers(); if (ready) M.draw(); refresh();
+  toast(p.lbl + ' view', 1400);
+}
 function libSection() {
   const L = WIRE.library || []; if (!L.length) return '';
   return section('lib', 'Library', `<div class="lib">${L.map(b => `<a href="${esc(b.u)}" target="_blank" rel="noopener noreferrer"><span class="lk">${esc(b.kind)}</span><b>${esc(b.t)}</b>${b.pdf ? '<em>PDF</em>' : ''}</a>`).join('')}</div><div class="lnote">S2 Underground's reference shelf, including the US Army manual on intelligence analysis (ATP 2-33.4). Opens on their site.</div>`, false);
@@ -1539,7 +1582,7 @@ function renderLayers() {
   const refCt = (k, f) => REF[k] && !REF[k].err ? f(REF[k]).toLocaleString() : '';
   if (S.theatre === 'iran') {
     const c = k => (INC.ir || []).filter(a => a.c === k).length;
-    $('#layerList').innerHTML = section('iev', 'Events', Object.entries(IR_T).filter(([k]) => c(k) || k !== 'other').map(([k, t]) => row('i_' + k, t.lbl, dot(t.hex), c(k))).join('')
+    $('#layerList').innerHTML = presetBar() + '<div class="custhead">Customize</div>' + section('iev', 'Events', Object.entries(IR_T).filter(([k]) => c(k) || k !== 'other').map(([k, t]) => row('i_' + k, t.lbl, dot(t.hex), c(k))).join('')
         + `<div class="lnote">Strikes, missile launches, ship losses and naval incidents logged by S2 Underground from open sources, refreshed every 30 minutes. A halo marks the last 3 days. Use the date menu to look back.</div>`)
       + section('isite', 'Sites & infrastructure',
         row('i_sites', 'Iranian military sites', multi([SITE_T.bunker.hex, SITE_T.ammo.hex, SITE_T.air.hex, SITE_T.ad.hex]), refCt('iran', R => R.sites.length), 'Bunker entrances, ammunition dumps, airbases, air defence, ports. Colour shows the type; click one for details')
@@ -1558,7 +1601,7 @@ function renderLayers() {
   }
   if (S.theatre === 'world') {
     const c = k => (INC.w || []).filter(a => a.c === k).length;
-    $('#layerList').innerHTML = section('wmap', 'On the map',
+    $('#layerList').innerHTML = presetBar() + '<div class="custhead">Customize</div>' + section('wmap', 'On the map',
       row('w_ctry', 'Colour countries', multi(['#b3262e', '#f39a3a', '#e8ecef', '#1f9e8a']), (DEM.codes || []).length || '', 'Shade Europe, the US and Canada by the measure picked in the Countries tab. Off: countries stay clickable without colour')
       + row('w_news', 'News by place', dot('#ff5d4f'), (NEWS.places || []).length || '', 'Headlines pinned to the place they name; click a dot to filter the briefing')
       + row('w_wire', 'S2 Wire reports', `<img class="pinsw" src="${WIRE_ICON}" alt="">`, wireOnMap().length || '', 'One pin per place S2 reported on in the last 7 days: the latest paragraph and analyst comment')
@@ -1629,7 +1672,7 @@ function renderLayers() {
 }
 $('#layerList').addEventListener('click', e => { const b = e.target.closest('#asyMode button'); if (b && b.dataset.m !== S.asyMode) setAsyMode(b.dataset.m); });
 $('#layerList').addEventListener('toggle', e => { const d = e.target.closest('details.lsec'); if (d) { OPEN[d.dataset.sec] = d.open; try { localStorage.setItem('vantage.sections', JSON.stringify(OPEN)); } catch (_) {} } }, true);
-$('#layerList').addEventListener('click', e => { const b = e.target.closest('.lrow[data-k]'); if (b) toggleLayer(b.dataset.k); });
+$('#layerList').addEventListener('click', e => { const pr = e.target.closest('[data-preset]'); if (pr) { applyPreset(pr.dataset.preset); return; } const b = e.target.closest('.lrow[data-k]'); if (b) toggleLayer(b.dataset.k); });
 $('#dock').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) toggleLayer(b.dataset.k); });
 function toggleLayer(k) {
   S.layers[k] = !S.layers[k];

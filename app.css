@@ -1042,3 +1042,24 @@ body:not([data-theatre=world]) #dock .wonly-btn{display:none}
 .legendcard .ticks{font-size:9.5px!important}
 .legendcard .la{font-size:10px;margin-top:4px}
 @media (max-width:900px){#detail{max-height:calc(100vh - 150px)!important;min-height:0}}
+
+/* ===== v29: Iran flag, layer presets, full-height detail panel ===== */
+.flag.ir{background:radial-gradient(circle at 50% 50%,#da0000 0 1.5px,transparent 1.9px),linear-gradient(#239f40 0 33.3%,#fff 33.3% 66.6%,#da0000 66.6%)}
+
+@media (min-width:901px){
+  #detail{top:84px!important;bottom:14px!important;max-height:none!important;min-height:0!important;height:auto!important}
+  body.cmd #detail{bottom:72px!important}
+}
+
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 4px 8px}
+.presets button{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:9px;align-items:center;text-align:left;padding:10px 11px;border:0;border-radius:14px;cursor:pointer;color:var(--ink);
+  background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:background .15s,box-shadow .15s}
+.presets button:hover{background:rgba(255,255,255,.09)}
+.presets button.on{background:linear-gradient(150deg,rgba(233,196,111,.22),rgba(233,196,111,.06)),rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,236,190,.3),inset 0 0 0 1px rgba(233,196,111,.45)}
+.presets svg{grid-row:1/3;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--ink3)}
+.presets button.on svg{color:#e9c46f}
+.presets b{font-size:12.8px;font-weight:600}
+.presets small{font-size:10.8px;color:var(--ink3);line-height:1.3}
+.presets button:last-child:nth-child(odd){grid-column:1/-1}
+.pcustom{margin:-2px 8px 8px;font-size:10.5px;color:var(--ink3)}
+.custhead{margin:12px 8px 4px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
