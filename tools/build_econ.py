@@ -45,6 +45,7 @@ IND = {
     "pc":    ("NGDPDPC", None, 0),                     # GDP per person, US dollars at current prices
 }
 C = {}   # iso2 -> {"s": {key: {year: value}}, "src": {key: "imf"|"wb"}}
+A3 = {}  # iso2 -> the IMF's three-letter code, for links to its country pages
 def put(c, key, y, v, src, dec):
     if v is None or not (Y0 <= y <= Y1): return
     d = C.setdefault(c, {"s": {}, "src": {}})
@@ -71,6 +72,7 @@ for key, (imf, _, dec) in IND.items():
     for a3, series in vals.items():
         c = iso2(a3)
         if not c: continue
+        A3.setdefault(c, a3)
         for y, v in series.items():
             if y.isdigit(): put(c, key, int(y), v, "imf", dec); n += 1
     LOG.append(f"IMF {imf}: {len(vals)} areas, {n} values")
@@ -149,7 +151,7 @@ out = {}
 for c, d in sorted(C.items()):
     if not d["s"].get("gdp") and not d["s"].get("cpi"): continue
     out[c] = {"n": names.get(c) or (pycountry.countries.get(alpha_2=c).name if pycountry.countries.get(alpha_2=c) else c),
-              "s": {k: pack(v) for k, v in d["s"].items()}, "src": d["src"]}
+              "a3": A3.get(c), "s": {k: pack(v) for k, v in d["s"].items()}, "src": d["src"]}
 doc = {"built": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "weo": edition, "year": NOW.year, "countries": out, "us": us}
 if len(out) < 120:
     LOG.append(f"Only {len(out)} countries: keeping the previous file")

@@ -1,5 +1,8 @@
-"""Build simplified shapes for Europe + US + Canada (countries) and US states + Canadian provinces.
-Run once locally; inputs: world-atlas countries-50m (converted to GeoJSON) and Natural Earth 50m admin-1."""
+"""Build simplified shapes for every country, and US states + Canadian provinces.
+Europe, the US and Canada keep the finer outline they always had; the rest of the world (used by the
+economy lens) is drawn a little coarser to keep the file small.
+Run once locally; inputs: world-atlas countries-50m (converted to GeoJSON) and, optionally,
+Natural Earth 50m admin-1 for the regions file."""
 import json, sys, pycountry
 from shapely.geometry import shape, mapping, Polygon, box
 from shapely.affinity import translate
@@ -37,11 +40,14 @@ c50 = json.load(open(sys.argv[1]))
 out = {}
 for f in c50['features']:
     i2 = iso2_of(f)
-    if i2 in EUROPE + EXTRA:
-        out[i2] = {'n': f['properties']['name'], 'p': rings(f['geometry'], .04 if i2 in ('RU', 'US', 'CA') else .015)}
+    if not i2 or i2 == 'AQ': continue   # Antarctica has no economy figures and would cover the bottom of the map
+    tol = .04 if i2 in ('RU', 'US', 'CA') else .015 if i2 in EUROPE else .05
+    rs = rings(f['geometry'], tol)
+    if rs or i2 in EUROPE + EXTRA: out[i2] = {'n': f['properties']['name'], 'p': rs}
 missing = [c for c in EUROPE + EXTRA if c not in out]
 print('countries', len(out), 'missing', missing)
 json.dump(out, open('data/geo-countries.json', 'w'), separators=(',', ':'))
+if len(sys.argv) < 3: sys.exit(0)
 a1 = json.load(open(sys.argv[2]))
 reg = {}
 for f in a1['features']:

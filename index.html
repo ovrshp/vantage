@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=1797526829">
+<link rel="stylesheet" href="app.css?v=1797542499">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -58,6 +58,10 @@
     <button data-t="iran"><span class="flag ir"></span>Iran</button>
     <button data-t="world"><svg class="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>World</button>
     <button data-t="uk"><span class="flag uk"></span>UK</button>
+  </div>
+  <div class="seg lens" id="lens" role="group" aria-label="Map lens" hidden>
+    <button data-l="events" class="on" aria-pressed="true" title="Events: news, incidents and the S2 Wire on the map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Events</button>
+    <button data-l="econ" aria-pressed="false" title="Economy: colour every country by growth, deficit, debt, inflation or unemployment (IMF)"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16v-5M12 16V6M17 16v-8"/></svg>Economy</button>
   </div>
   <div class="search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -192,9 +196,9 @@
 </div>
 
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1797526829"></script>
-<script src="data/data.js?v=1797526829"></script>
-<script src="data/icons.js?v=1797526829"></script>
-<script src="app.js?v=1797526829"></script>
+<script src="config.js?v=1797542499"></script>
+<script src="data/data.js?v=1797542499"></script>
+<script src="data/icons.js?v=1797542499"></script>
+<script src="app.js?v=1797542499"></script>
 </body>
 </html>
