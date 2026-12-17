@@ -481,21 +481,34 @@ body[data-theatre=uk] .range{display:none}
 /* GDP trust: badge in the section label, signal rows that wrap */
 .tbadge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 7px;border-radius:999px;flex:none;font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);background:color-mix(in srgb,var(--tc) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 55%,transparent)}
 .tbadge i{width:8px;height:8px;border-radius:50%;background:var(--tc)}
-.tkv{margin:8px 0 2px}
+.tline{margin:0 0 8px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.tsigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.tsig{--sc:#6f9cbc;display:flex;flex-direction:column;gap:1px;min-width:0;padding:8px 9px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--sc) 10%,rgba(255,255,255,.03));box-shadow:inset 0 2px 0 var(--sc)}
+.tsig.bad{--sc:#d8a878}
+.tsig span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink3)}
+.tsig span i{width:6px;height:6px;border-radius:50%;background:var(--sc)}
+.tsig b{font:500 15px var(--mono);color:var(--ink);white-space:nowrap}
+.tsig b small{font-size:10.5px;color:var(--ink3)}
+.tsig>small{overflow:hidden;font-size:10.5px;color:var(--ink3);white-space:nowrap;text-overflow:ellipsis}
 .nochart{padding:10px 12px;border-radius:var(--r-sm);font-size:12px;color:var(--ink3);background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--hair)}
 
-/* analysis: key numbers, plain-language notes and a source reliability label */
-.ana{display:grid;gap:10px;padding:12px;border-radius:var(--r-md);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--hair)}
-.anag{display:grid;gap:1px;overflow:hidden;border-radius:10px}
-.anag div{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 10px;background:rgba(255,255,255,.04)}
-.anag span{font-size:12px;color:var(--ink3)}
-.anag b{font:500 13px var(--mono);color:var(--ink);text-align:right}
-.anag small{grid-column:1/-1;font-size:11px;color:var(--ink3)}
-.ana p{font-size:12.8px;line-height:1.55;color:var(--ink2)}
-.relbl{display:grid;gap:3px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--rc) 9%,transparent);box-shadow:inset 3px 0 0 var(--rc)}
-.relbl b{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--ink)}
-.relbl b i{width:8px;height:8px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 25%,transparent)}
-.relbl span{font-size:12px;line-height:1.5;color:var(--ink2)}
+/* analysis: number tiles, a few one-line takeaways, a one-line source reliability label */
+.ana{display:grid;gap:10px;padding:10px;border-radius:var(--r-md);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--hair)}
+.anag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.anag div{display:flex;flex-direction:column;gap:1px;min-width:0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+.anag b{font:500 17px var(--mono);color:var(--ink);letter-spacing:-.01em}
+.anag span{overflow:hidden;font-size:11.5px;color:var(--ink2);white-space:nowrap;text-overflow:ellipsis}
+.anag small{overflow:hidden;font-size:10.5px;color:var(--ink3);white-space:nowrap;text-overflow:ellipsis}
+.anag div:only-child,.anag div:last-child:nth-child(odd){grid-column:1/-1}
+.anag:has(>div:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.anag:has(>div:nth-child(3):last-child)>div{grid-column:auto}
+.anan{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.anan li{position:relative;padding-left:14px;font-size:12.8px;line-height:1.45;color:var(--ink2)}
+.anan li::before{content:"";position:absolute;left:2px;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--ink3)}
+.relbl{display:flex;align-items:baseline;gap:8px;padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--rc) 8%,transparent)}
+.relbl b{display:flex;flex:none;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink)}
+.relbl b i{width:7px;height:7px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 25%,transparent)}
+.relbl span{font-size:11.5px;line-height:1.45;color:var(--ink3)}
 .ally{display:flex;flex-direction:column;gap:5px}
 .ally span{display:flex;align-items:center;gap:8px}
 .ally i{width:12px;height:12px;flex:none;border-radius:3px}
