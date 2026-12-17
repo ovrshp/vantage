@@ -98,7 +98,7 @@ def date_of(v):
     d = datetime.datetime.fromtimestamp(v / 1000, datetime.timezone.utc).date() if isinstance(v, (int, float)) else None
     if d is None:
         return None, None
-    if d > TODAY + datetime.timedelta(days=1):       # typed in the future: keep it, but don't trust it
+    if d > TODAY:       # typed in the future: keep it, but don't trust it
         return None, d.isoformat()
     return d.isoformat(), None
 
@@ -224,6 +224,55 @@ def paths(f, dec):
     return out
 
 
+def chain(segs, tol):
+    """Join segments that share end points, then thin them (Douglas-Peucker), so a pipeline isn't 30,000 tiny pieces."""
+    from collections import defaultdict
+    import math
+    segs = [[tuple(c) for c in sg] for sg in segs if len(sg) >= 2]
+    ends = defaultdict(list)
+    for i, sg in enumerate(segs):
+        ends[sg[0]].append(i); ends[sg[-1]].append(i)
+    used, out = [False] * len(segs), []
+    for i in range(len(segs)):
+        if used[i]:
+            continue
+        used[i] = True
+        line = list(segs[i])
+        for _ in range(2):
+            while True:
+                e = line[-1]
+                j = next((j for j in ends[e] if not used[j]), None)
+                if j is None:
+                    break
+                used[j] = True
+                sg = segs[j]
+                line += sg[1:] if sg[0] == e else list(reversed(sg))[1:]
+            line.reverse()
+        out.append(line)
+
+    def dp(pts):
+        if len(pts) < 3:
+            return pts
+        (x1, y1), (x2, y2) = pts[0], pts[-1]
+        dx, dy = x2 - x1, y2 - y1
+        L = math.hypot(dx, dy) or 1e-12
+        imax, dmax = 0, 0
+        for k in range(1, len(pts) - 1):
+            x, y = pts[k]
+            dd = abs(dy * x - dx * y + x2 * y1 - y2 * x1) / L
+            if dd > dmax:
+                imax, dmax = k, dd
+        if dmax <= tol:
+            return [pts[0], pts[-1]]
+        return dp(pts[:imax + 1])[:-1] + dp(pts[imax:])
+    res = []
+    for line in out:
+        t = dp(line)
+        if len(t) > 2 or abs(t[0][0] - t[-1][0]) + abs(t[0][1] - t[-1][1]) > 0.03:
+            res.append([list(c) for c in t])
+    return res
+
+
 def centre(f):
     rings = (f.get("geometry") or {}).get("rings") or []
     if not rings:
@@ -238,12 +287,13 @@ def site_rows(path, kmap, extra=()):
     for f in query(S2 + path):
         a, p = f["attributes"], pt(f, 4)
         t = str(a.get("InstallationType") or "").strip()
-        if not p or not t or NOT_INCIDENT.search(t):
+        if not p or not t or CIVIL.search(t.replace(" ", "")):
             continue
         rows.append([p[1], p[0], cat(t, kmap), words(t), txt(a.get("InstallationName"), 90), txt(a.get("OperationalStatus"), 30)] + [txt(a.get(k), 200) for k in extra])
     return rows
 
 
+CIVIL = re.compile(r"overseas|embassy|consulate|association|servicecenter|chem|biolab|safehouse|observationpost|trainingfacility|protest|church|mosque|school|business", re.I)
 SITE_CAT = [("nuclear", r"nuclear|enrich|reactor|centrifuge"), ("missile", r"missile|silo|icbm|launch"), ("air", r"air(base|field|craft|port)|hangar|helipad"),
             ("ad", r"sam|aaa|radar|air ?defen"), ("naval", r"port|harbo|naval|pier|sub"), ("bunker", r"bunker|tunnel|underground"),
             ("ammo", r"ammo|munition|depot|storage"), ("energy", r"petrol|oil|gas|refin|dam|power|desal|rig"), ("ground", r"gun|base|barrack|operating|garrison|hq|command")]
@@ -305,9 +355,8 @@ def build_ref():
                   for a, p in [(f["attributes"], pt(f, 3))] if p], [])
     us["pipes"] = safe("petro pipes", lambda: [{"t": "petro", "n": txt(a.get("Pipename") or a.get("Opername"), 60), "p": p}
                    for f in query(PP + "Petroleum_Products_Pipelines_1/FeatureServer/0", offset=0.01, prec=3) for a in [f["attributes"]] for p in paths(f, 3)], [])
-    us["pipes"] += safe("ngl pipes", lambda: [{"t": "ngl", "n": txt(a.get("OperatorNa"), 60), "p": p}
-                    for f in query("https://services2.arcgis.com/LYMgRMwHfrWWEg3s/arcgis/rest/services/HIFLD_US_Natural_Gas_Liquid_Pipelines/FeatureServer/0", offset=0.03, prec=2)
-                    for a in [f["attributes"]] for p in paths(f, 2)], [])
+    us["pipes"] += safe("ngl pipes", lambda: [{"t": "ngl", "n": "", "p": p} for p in chain(
+        [p for f in query("https://services2.arcgis.com/LYMgRMwHfrWWEg3s/arcgis/rest/services/HIFLD_US_Natural_Gas_Liquid_Pipelines/FeatureServer/0", fields="OBJECTID", offset=0.02, prec=2) for p in paths(f, 2)], 0.02)], [])
     us["mil"] = safe("mirta", lambda: [[c[1], c[0], txt(a.get("SITENAME") or a.get("FEATURENAME"), 90), txt(a.get("SITEREPORTINGCOMPONENT"), 30), txt(a.get("STATENAMECODE"), 20), txt(a.get("SITEOPERATIONALSTATUS"), 20)]
                  for f in query(PP + "MIRTA_Polygons_A_view/FeatureServer/0", offset=0.01, prec=3) for a, c in [(f["attributes"], centre(f))] if c], [])
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
