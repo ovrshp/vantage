@@ -1,6 +1,6 @@
 {
-  "name": "Vantage",
-  "short_name": "Vantage",
+  "name": "North Star",
+  "short_name": "North Star",
   "description": "Live map of the war in Ukraine, shipping alerts, Europe and North America at a glance.",
   "start_url": "./",
   "scope": "./",

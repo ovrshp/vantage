@@ -921,3 +921,86 @@ body[data-theatre=news] .ptabs [data-p=layers]{display:none}
 body:not([data-theatre=world]) #dock .wonly-btn{display:none}
 @media (max-width:900px){.kpi{display:none}}
 @media (max-width:1500px){body:has(#detail.open) .kpi{display:none}}
+
+/* ===== v27: North Star · compact glass detail card, KPI strip fits its content ===== */
+:root{--dw:340px;--kh:146px}
+.logo svg{width:30px!important;height:30px!important;filter:drop-shadow(0 0 6px rgba(255,226,150,.45))}
+#boot .logo svg{width:64px!important;height:64px!important}
+.bootword{letter-spacing:.02em}
+
+#detail{
+  top:84px!important;right:14px;bottom:auto!important;width:var(--dw);max-height:min(560px,calc(100vh - 120px))!important;border-radius:26px!important;
+  background:linear-gradient(155deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.02) 100%),rgba(22,25,32,.42)!important;
+  backdrop-filter:blur(30px) saturate(175%)!important;-webkit-backdrop-filter:blur(30px) saturate(175%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 0 0 1px rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.05),0 24px 60px -12px rgba(0,0,0,.6)!important;
+  overflow:hidden}
+#detail::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 60% at 15% -10%,rgba(255,255,255,.18),transparent 55%);z-index:-1}
+#detail .dtop{padding:10px 8px 2px 16px}
+#detail .dnav .iconbtn{width:30px;height:30px}
+#detail .dnav .iconbtn svg{width:15px;height:15px}
+#dBody{padding:2px 16px 14px!important;flex:0 1 auto}
+#detail .dhero{gap:12px;margin:4px 0 10px!important;padding:2px 0 10px!important}
+#detail .dday{font-size:36px!important}
+#detail .dhero .dmon{font-size:16px!important}
+#detail .dhero.stat .dmon{font-size:18px!important}
+#detail .dhero.stat .big{font-size:30px}
+#detail .dhero.stat .big.sm{font-size:20px}
+#detail .dwk{font-size:11.5px}
+#detail .dhero img{max-height:40px;width:auto}
+#detail .zbig{width:36px;height:36px;border-radius:11px}
+#detail .dtitle{font-size:15.5px!important;line-height:1.38;margin:0 0 8px}
+#detail .ddesc{font-size:12.8px;line-height:1.55;margin:0 0 10px}
+#detail .ddesc.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+#detail .more{background:none;border:0;padding:0 0 8px;color:#f1d38c;font:500 12px Geist,system-ui,sans-serif;cursor:pointer}
+#detail .dsec{margin:12px 0 6px}
+#detail .kv div{padding:6px 10px;font-size:12px}
+#detail .wxgrid{gap:6px}
+#detail .wxgrid>div{padding:8px 9px}
+#detail .cta{padding:9px 11px;gap:10px;border-radius:14px;margin:4px 0 6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
+#detail .cta .pi{width:30px;height:30px;border-radius:9px}
+#detail .cta .pi svg{width:15px;height:15px}
+#detail .cta .ct b{font-size:13px}
+#detail .cta .ct small{font-size:11.5px}
+#detail .cta.sm{padding:7px 10px}
+#detail .dfoot{gap:6px;margin-top:10px;padding-top:10px}
+#detail .chip{height:28px;padding:0 10px;font-size:11.5px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+#detail .chip svg{width:13px;height:13px}
+#detail svg.chart,#detail .chart svg{max-height:84px}
+#detail .newsimg{max-height:150px;object-fit:cover;width:100%;border-radius:14px}
+@media (max-width:900px){#detail{top:auto!important;bottom:14px!important;left:14px;right:14px;width:auto;max-height:58vh!important}}
+
+/* KPI strip: groups size to their content, nothing clipped */
+.kpi{height:auto!important}
+.kpi .ktrack{height:auto;align-items:flex-end;padding-top:2px}
+.kpi .kg{height:auto}
+.kpi .kc{padding:8px 11px 7px}
+.kpi .ksp{height:16px}
+
+/* S2 Wire */
+.wirecard{display:flex;flex-direction:column;gap:4px;width:calc(100% - 16px);margin:6px 8px 8px;padding:11px 13px 12px;text-align:left;border:0;border-radius:16px;cursor:pointer;color:var(--ink);
+  background:linear-gradient(150deg,rgba(233,196,111,.16),rgba(233,196,111,.04) 55%,rgba(255,255,255,.02)),rgba(255,255,255,.03);
+  box-shadow:inset 0 1px 0 rgba(255,236,190,.25),inset 0 0 0 1px rgba(233,196,111,.22);transition:background .15s}
+.wirecard:hover{background:linear-gradient(150deg,rgba(233,196,111,.24),rgba(233,196,111,.07) 55%,rgba(255,255,255,.03)),rgba(255,255,255,.04)}
+.wirecard .wl{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#e9c46f}
+.wirecard .wl img{width:15px;height:15px}
+.wirecard .wl em{margin-left:auto;font-style:normal;font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--ink3)}
+.wirecard b{font-size:13.5px;font-weight:600;line-height:1.35}
+.wirecard>span:last-child:not(.wl){font-size:12.5px;color:var(--ink2);line-height:1.45}
+#away .wirecard{width:100%;margin:6px 0}
+.acmt{margin:4px 0 12px;padding:10px 12px;border-radius:12px;font-size:12.6px;line-height:1.55;color:var(--ink2);
+  background:rgba(233,196,111,.07);box-shadow:inset 2px 0 0 #e9c46f}
+.acmt span{display:block;margin-bottom:4px;font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#e9c46f}
+.ddesc.bluf{font-size:12.5px}
+.wlist{display:grid;gap:4px;margin-bottom:10px}
+.wlist button{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;border:0;border-radius:11px;background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer}
+.wlist button:hover{background:rgba(255,255,255,.09)}
+.wlist b{font-size:12.5px}.wlist span{font-size:11.8px;color:var(--ink3);line-height:1.4}
+.lib{display:grid;gap:5px;margin:2px 0 8px}
+.lib a{display:grid;grid-template-columns:1fr auto;gap:1px 8px;padding:9px 11px;border-radius:12px;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.lib a:hover{background:rgba(255,255,255,.09)}
+.lib .lk{grid-column:1;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#e9c46f}
+.lib b{grid-column:1;font-size:12.8px;font-weight:500}
+.lib em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-size:10px;font-weight:600;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--ink2)}
+.kpi .kc:has(.ksp){padding-bottom:26px}

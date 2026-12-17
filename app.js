@@ -1,4 +1,4 @@
-/* Vantage — geomonitor (2D, faithful copy of the source My Map) */
+/* North Star — geomonitor (2D, faithful copy of the source My Map) */
 (() => {
 'use strict';
 const CFG = window.VANTAGE_CONFIG || {};
@@ -38,13 +38,13 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('vantage.basemap') || 'dark'; } catch (_) { return 'dark'; } })(), q: '', when: 'year', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
 if (['eu', 'na'].includes(S.theatre)) S.theatre = 'world';
 if (S.theatre === 'sea') S.theatre = 'iran';
-for (const k of ['w_inc', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
+for (const k of ['w_inc', 'w_wire', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
 // countries are plain and clickable by default; colouring is a switch (one-time reset of the old default)
 try { if (!localStorage.getItem('vantage.ctryv2')) { S.layers.w_ctry = false; localStorage.setItem('vantage.ctryv2', '1'); } } catch (_) { S.layers.w_ctry = false; }
 if (innerWidth < 900) document.body.classList.add('nopanel');
@@ -226,6 +226,11 @@ const M = {
     ] : [];
     if (S.theatre === 'uk' && ASY.fc && S.layers.asylum) layers.push(this.asyLayer(sel));
     layers.push(...refLayers(sel));
+    if (S.theatre === 'world' && S.layers.w_wire && WIRE.items) {
+      const Wd = wireOnMap();
+      layers.push(new deck.IconLayer({id: 'wire-pins', data: Wd, pickable: true, sizeUnits: 'pixels', getPosition: d => [d.lng, d.lat],
+        getIcon: () => ({id: 'wire', url: WIRE_ICON, width: 64, height: 64}), getSize: d => d.id === sel ? 34 : 24, updateTriggers: {getSize: sel}}));
+    }
     if (INC.items && (S.theatre === 'iran' || (S.theatre === 'world' && S.layers.w_inc))) {
       const D_ = incFiltered(S.theatre === 'iran' ? 'ir' : 'w'), T0 = dayNum(todayISO);
       layers.push(new deck.IconLayer({id: 'inc-halo', data: D_.filter(a => a.dn != null && a.dn >= T0 - 2), getPosition: d => [d.lng, d.lat], sizeUnits: 'pixels',
@@ -272,7 +277,7 @@ const M = {
   renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
   restyle() { this.draw(); },
   render(f) { this.setPoints(f); },
-  flyTo(x) { if (x.kind === 'brief') return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'inc') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
+  flyTo(x) { if (x.kind === 'brief' || x.kind === 'wirerep' || (x.kind === 'wire' && !x.placed)) return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'wirerep') return; if (x.kind === 'wire') { if (!x.placed) return; this.map.panTo({lat: x.lat, lng: x.lng}); if (this.map.getZoom() > 6) this.map.setZoom(5); return; } if (x.kind === 'inc') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   setBasemap(b) {
     try { if (!this.map.mapTypes.get('vdark')) this.map.mapTypes.set('vdark', new google.maps.StyledMapType(DARK_STYLE, {name: 'Dark'})); } catch (_) {}
     this.map.setMapTypeId(b === 'sat' ? 'hybrid' : b === 'map' ? 'roadmap' : 'vdark');
@@ -561,7 +566,42 @@ function renderIran() {
   setStats([[L.length, 'Events'], [L.filter(a => a.c === 'us').length, 'US strikes'], [L.filter(a => a.c === 'missile').length, 'Iranian missiles']]);
   $('#feedCount').textContent = 'S2 Underground';
   if (!L.length) { $('#feed').innerHTML = `<div class="empty">${INC.err || !INC.ir.length ? 'No events collected yet. The first batch arrives within 30 minutes.' : 'No events in this period.'}</div>`; return; }
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(incRow).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
+  $('#feed').innerHTML = (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + L.slice(0, S.feedLimit).map(incRow).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
+}
+
+/* ---------- The Wire: S2 Underground's daily report, paragraph by paragraph, pinned by region ---------- */
+const WIRE = {};
+let wireP = null;
+const WIRE_ICON = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7dc"/><stop offset=".5" stop-color="#e9c46f"/><stop offset="1" stop-color="#a77a2c"/></linearGradient></defs><circle cx="32" cy="32" r="27" fill="#141820" fill-opacity=".82" stroke="url(#g)" stroke-width="3"/><path d="M32 13 35.2 28.8 51 32 35.2 35.2 32 51 28.8 35.2 13 32 28.8 28.8Z" fill="url(#g)"/><circle cx="32" cy="32" r="3" fill="#fff"/></svg>');
+function loadWire() {
+  if (wireP) return wireP;
+  wireP = loadScript('data/wire.js?' + Math.floor(Date.now() / 6e5)).then(() => {
+    const W = window.GEO_WIRE || {reports: []}; let i = 0;
+    WIRE.meta = W; WIRE.library = W.library || [];
+    WIRE.reports = W.reports.map(r => { const id = -720000 - (i++); const x = {...r, id, kind: 'wirerep', n: r.title, date: r.d, dn: dayNum(r.d), at: r.d + 'T' + r.z.slice(0, 2) + ':' + r.z.slice(2) + ':00Z', lat: 20, lng: 0}; byId.set(id, x); return x; });
+    WIRE.items = [];
+    for (const r of WIRE.reports) for (const it of r.items) { const id = -730000 - (i++);
+      const x = {...it, id, kind: 'wire', rep: r, n: it.place, date: r.d, dn: r.dn, at: r.at, lat: it.lat ?? 20, lng: it.lng ?? 0, placed: it.lat != null, hay: (it.place + ' ' + it.text + ' ' + (it.cmt || '')).toLowerCase()};
+      byId.set(id, x); WIRE.items.push(x); }
+    renderLayers(); if (ready) M.draw(); refresh();
+  }).catch(() => { wireP = null; WIRE.reports = WIRE.items = []; WIRE.library = []; refresh(); });
+  return wireP;
+}
+// on the map: the latest paragraph per place from the last 7 days, so it never crowds
+function wireOnMap() {
+  const since = dayNum(todayISO) - 7, seen = new Set(), out = [];
+  for (const x of WIRE.items || []) { if (!x.placed || x.dn < since) continue; const k = x.place.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(x); }
+  return out;
+}
+function wireFiltered() {
+  const r = dayRange(), q = S.q;
+  return (WIRE.items || []).filter(x => (!r || (x.dn >= r[0] && x.dn <= r[1])) && (!q || x.hay.includes(q)));
+}
+const wireSnip = (t, n = 150) => { t = (t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
+const wireLatest = re => (WIRE.items || []).find(x => re.test(x.place));
+function wireCard(x, label) {
+  if (!x) return '';
+  return `<button class="wirecard" data-id="${x.id}"><span class="wl"><img src="${WIRE_ICON}" alt="">${esc(label || 'S2 Wire')}<em>${fmtDate(x.date)}</em></span><b>${esc(x.kind === 'wirerep' ? (x.blufS || x.bluf) : x.place)}</b>${x.kind === 'wire' ? `<span>${esc(wireSnip(x.text))}</span>` : ''}</button>`;
 }
 
 /* reference layers: sites, infrastructure, cables (refreshed weekly, loaded when switched on) */
@@ -1006,13 +1046,15 @@ function renderWorld() {
   const r = dayRange(), q = S.q.toLowerCase(), f = S.naFilter, inR = dn => !r || dn == null || (dn >= r[0] && dn <= r[1]);
   const L = [];
   if (f === 'all' || ['wh', 'fr', 'pm'].includes(f)) for (const b of naBrief()) L.push({x: b, at: b.at, lbl: BRIEF_SRC[b.src_].lbl, col: BRIEF_SRC[b.src_].c, sub: b.eo ? 'Executive Order ' + b.eo : b.sub_ || ''});
+  if (f === 'all' || f === 'wire') for (const x of wireFiltered()) L.push({x, at: x.at, lbl: 'S2 Wire', col: '#e9c46f', sub: x.sec || ''});
   if ((f === 'all' && S.layers.w_inc) || f === 'inc') for (const a of incFiltered('w')) L.push({x: a, at: a.at, lbl: a.t, col: incT(a).hex, sub: [REGION[a.r], casTxt(a)].filter(Boolean).join(' · ')});
   L.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   const t30 = Date.now() - 30 * 864e5;
   setStats([[L.length, 'Briefing items'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).length, 'Incidents, 30d'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).reduce((s, a) => s + a.k, 0), 'Killed, 30d']]);
   $('#feedCount').textContent = 'Newest first';
-  $('#feed').innerHTML = L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
-    : '<div class="empty">Nothing in this period.</div>';
+  const pin = WIRE.reports && WIRE.reports[0] && !S.q && (f === 'all' || f === 'wire') ? wireCard(WIRE.reports[0], 'Latest Wire · BLUF') : '';
+  $('#feed').innerHTML = pin + (L.length ? '' : '') + (L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' && o.x.kind !== 'wire' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
+    : '<div class="empty">Nothing in this period.</div>');
 }
 function naControls() {
   const box = $('#naCtl'); if (!box) return;
@@ -1020,7 +1062,7 @@ function naControls() {
   const mk = (NA.d && NA.d.markets) || [];
   const spark = a => { if (!a || a.length < 2) return ''; const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1; return `<svg viewBox="0 0 60 18" preserveAspectRatio="none"><polyline points="${a.map((v, i) => `${(i / (a.length - 1) * 60).toFixed(1)},${(17 - (v - lo) / r * 16).toFixed(1)}`).join(' ')}"/></svg>`; };
   box.innerHTML = (false ? `<div class="mkts">${mk.map(m => `<div class="mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}" title="${esc(m.src)} · ${esc(new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}"><span>${esc(m.n)}</span><b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b><em>${m.chg != null ? (m.chg > 0 ? '+' : '') + m.chg.toFixed(2) + '%' : ''}</em>${spark(m.spark)}</div>`).join('')}</div>` : '')
-    + `<div class="chips" id="naFilt">${[['all', 'All'], ['inc', 'Incidents'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    + `<div class="chips" id="naFilt">${[['all', 'All'], ['wire', 'S2 Wire'], ['inc', 'Incidents'], ['wh', 'White House'], ['fr', 'US orders'], ['pm', 'Canada PM']].map(([k, l]) => `<button data-f="${k}" class="${S.naFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 const quakeCol = m => m >= 6 ? [255, 59, 48] : m >= 5 ? [255, 120, 40] : m >= 4 ? [255, 186, 60] : [255, 226, 140];
 const waitCol = w => w == null ? [140, 150, 160] : w >= 45 ? [255, 69, 58] : w >= 20 ? [255, 176, 46] : [52, 199, 89];
@@ -1161,7 +1203,7 @@ function geoDetail(x) {
 }
 
 /* ---------- Top of the day, Command view, While you were away ---------- */
-const THEATRE_OF = {event: 'ua', inc: 'world', news: 'news', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world'};
+const THEATRE_OF = {event: 'ua', inc: 'world', wire: 'world', wirerep: 'world', news: 'news', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world'};
 const KEYW = /captur|liberat|advanc|entered|encircl|killed|dead|casualt|ballistic|missile|kinzhal|iskander|kalibr|energy|power plant|substation|refinery|oil depot|kyiv|kharkiv|odesa|zaporizh|dnipro|pokrovsk|kostiantyniv|kramatorsk|sloviansk/i;
 function topItems(sinceMs, limit = 8) {
   const now = Date.now(), since = sinceMs || now - 1.5 * 864e5, out = [], t = dayNum(todayISO), sinceDay = dayNum(new Date(since).toISOString().slice(0, 10));
@@ -1170,6 +1212,7 @@ function topItems(sinceMs, limit = 8) {
   const ua = events.filter(e => e.dn != null && e.dn >= Math.min(sinceDay, t - (sinceMs ? 0 : 1)));
   for (const e of ua) push(e, (e.cat === 'ground' ? 5 : e.cat === 'strike' ? 3 : 1.5) - (e.src === 'uacm' ? 1 : 0) + (KEYW.test(e.n) ? 2.5 : 0) + (e.dn === t ? 1 : 0), new Date(e.date + 'T12:00:00').getTime(), e.cat === 'strike' ? 'Strike' : e.cat === 'ground' ? 'Ground' : 'Ukraine', REP[e.cat].c);
   for (const a of INC.items || []) { const at = a.at ? new Date(a.at).getTime() : 0; if (at >= since) push(a, (a.r === 'ir' ? {loss: 7, ship: 6.5, missile: 6, us: 4, drone: 3.5, naval: 4.5}[a.c] || 2.5 : 3.5) + Math.min(4, Math.sqrt(a.k || 0)), at, a.r === 'ir' ? 'Iran & Gulf' : REGION[a.r], incT(a).hex); }
+  for (const r of WIRE.reports || []) { const at = new Date(r.at).getTime(); if (at >= since) push(r, 6 + (/flash|immediate|priority/i.test(r.prio) ? 3 : 0), at, 'S2 Wire · ' + (r.prio || 'report').toLowerCase(), '#e9c46f'); }
   for (const n of NEWS.items || []) { const at = new Date(n.at || n.seen).getTime(); if (at >= since) push(n, 4.5 + (n.img ? .3 : 0), at, 'News', '#ff6b5e'); }
   for (const b of NA.brief || []) { const at = b.at ? new Date(b.at).getTime() : 0; if (at >= since) push(b, b.eo ? 5.5 : 3, at, BRIEF_SRC[b.src_].lbl, BRIEF_SRC[b.src_].c); }
   const seen = new Set();
@@ -1182,14 +1225,15 @@ function openItem(id) {
   if (x.kind === 'ctry' && !DEM[x.code]) return;
   setTimeout(() => select(id, true), 60);
 }
-const itemTitle = x => x.kind === 'quake' ? `M${x.m.toFixed(1)} earthquake · ${x.p}` : x.kind === 'inc' ? x.n : (x.t || x.n);
+const itemTitle = x => x.kind === 'quake' ? `M${x.m.toFixed(1)} earthquake · ${x.p}` : x.kind === 'inc' ? x.n : x.kind === 'wire' ? `${x.place}: ${wireSnip(x.text, 90)}` : x.kind === 'wirerep' ? (x.blufS || x.bluf) : (x.t || x.n);
 const itemRow = o => `<button class="ti" data-open="${o.x.id}"><i style="background:${o.col}"></i><span><b>${esc(itemTitle(o.x))}</b><small>${esc(o.label)} · ${o.x.kind === 'event' || o.x.kind === 'inc' ? (o.x.dn === dayNum(todayISO) ? 'today' : o.x.dn === dayNum(todayISO) - 1 ? 'yesterday' : fmtDate(o.x.date)) : ago(new Date(o.at).toISOString())}</small></span></button>`;
+document.addEventListener('click', e => { const w = e.target.closest('.wirecard[data-id]'); if (w) { select(+w.dataset.id, true); if (w.closest('#away')) awayClose(); return; } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { if (b.closest('#away')) awayClose(); openItem(+b.dataset.open); } });
 
 /* background loading + periodic refresh of every source (the always-on screen never goes stale) */
-function loadAllSources() { loadInc(); loadNews(); loadNA(); loadDem(); }
+function loadAllSources() { loadInc(); loadWire(); loadNews(); loadNA(); loadDem(); }
 function refreshSources() {
-  incP = null; newsP = null; naP = null; delete window.GEO_S2; delete window.GEO_NEWS; delete window.GEO_NA;
+  incP = null; wireP = null; newsP = null; naP = null; delete window.GEO_S2; delete window.GEO_WIRE; delete window.GEO_NEWS; delete window.GEO_NA;
   loadAllSources(); setTimeout(() => { cmdRender(); }, 4000);
 }
 setInterval(refreshSources, 10 * 6e4);
@@ -1271,6 +1315,7 @@ function awayOpen(force) {
     <div class="aw-top">${T.slice(0, 5).map(itemRow).join('') || '<p class="quiet">Nothing major since your last visit.</p>'}</div>
     ${sec('Ukraine', `${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground actions · since ${fmtDate(sinceDay)}`, by('ua').slice(0, 4), 'No new reports on the map.')}
     ${sec('Iran & the Gulf', `${(INC.ir || []).filter(a => a.at && new Date(a.at) >= since).length} events logged`, by('ir').slice(0, 3), 'No new events logged.')}
+    ${(WIRE.reports || []).filter(r => new Date(r.at) >= since).length ? `<section><h3>S2 Wire<span>${(WIRE.reports || []).filter(r => new Date(r.at) >= since).length} new report(s)</span></h3>${(WIRE.reports || []).filter(r => new Date(r.at) >= since).slice(0, 3).map(r => wireCard(r, r.title)).join('')}</section>` : ''}
     ${sec('Incidents', `${(INC.w || []).filter(a => a.at && new Date(a.at) >= since).length} in Europe, the US and elsewhere`, by('inc').slice(0, 3), 'No new incidents logged.')}
     ${sec('News', '', by('news').slice(0, 4), 'No new urgent headlines.')}
     ${sec('North America', mk ? '' : '', by('na').slice(0, 4), 'No new orders or statements.')}${mk ? `<div class="mkrow">Markets since your last visit: ${mk}</div>` : ''}
@@ -1279,7 +1324,7 @@ function awayOpen(force) {
   $('#away').hidden = false;
   $('#awayX').onclick = $('#awayDone').onclick = awayClose;
 }
-$('#awayBtn').onclick = () => { loadAllSources(); Promise.allSettled([incP, newsP, naP]).then(() => awayOpen(true)); };
+$('#awayBtn').onclick = () => { loadAllSources(); Promise.allSettled([incP, wireP, newsP, naP]).then(() => awayOpen(true)); };
 $('#away').addEventListener('click', e => { if (e.target.id === 'away') awayClose(); });
 
 /* ---------- KPI strip: grouped key figures for each theatre ---------- */
@@ -1472,6 +1517,10 @@ function overlays() {
     + row('net', 'Internet outages (24h)', '<span class="pinsw"><i class="sdot" style="background:#af52de"></i></span>', '', 'Country-level connectivity drops detected by IODA (Georgia Tech) in the last 24 hours'), true)
   + section('live', 'Map', row('borders', 'Country borders', '<span class="pinsw"><i class="lsw" style="background:#fff;box-shadow:0 0 0 1.5px #06080b"></i></span>', '', 'Crisp borders drawn over the map so they stay visible under zones and markers') + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
 }
+function libSection() {
+  const L = WIRE.library || []; if (!L.length) return '';
+  return section('lib', 'Library', `<div class="lib">${L.map(b => `<a href="${esc(b.u)}" target="_blank" rel="noopener noreferrer"><span class="lk">${esc(b.kind)}</span><b>${esc(b.t)}</b>${b.pdf ? '<em>PDF</em>' : ''}</a>`).join('')}</div><div class="lnote">S2 Underground's reference shelf, including the US Army manual on intelligence analysis (ATP 2-33.4). Opens on their site.</div>`, false);
+}
 function renderLayers() {
   const dot = h => `<span class="pinsw"><i class="sdot" style="background:${h}"></i></span>`, lsw = h => `<span class="pinsw"><i class="lsw" style="background:${h}"></i></span>`;
   const multi = hs => `<span class="pinsw"><span class="zsw">${hs.map(h => `<i style="background:${h}"></i>`).join('')}</span></span>`;
@@ -1486,6 +1535,7 @@ function renderLayers() {
         + row('i_pipes', 'Pipelines', lsw('#facc15'), refCt('iran', R => R.pipes.length), 'Existing (solid) and proposed (faint) gas and oil pipelines, Persian Gulf and Caspian')
         + row('i_mines', 'Reported minefields', dot('#ff483a'), refCt('iran', R => R.mines.length), 'Areas S2 marks as mined by the IRGC Navy')
         + `<div class="pinkey">${['nuclear', 'missile', 'air', 'ad', 'naval', 'bunker', 'ammo', 'energy', 'ground'].map(k => `<span><i class="sdot" style="background:${SITE_T[k].hex}"></i>${SITE_T[k].lbl}</span>`).join('')}</div>`)
+      + libSection()
       + section('iabout', 'Source', `<div class="lnote">S2 Underground Common Intelligence Picture, a volunteer OSINT map maintained by hand. Entries often rest on a single social-media post and are not independently verified. Licensed CC BY-NC-SA 4.0.</div>`, false);
     return;
   }
@@ -1498,6 +1548,7 @@ function renderLayers() {
     const c = k => (INC.w || []).filter(a => a.c === k).length;
     $('#layerList').innerHTML = section('wmap', 'On the map',
       row('w_ctry', 'Colour countries', multi(['#b3262e', '#f39a3a', '#e8ecef', '#1f9e8a']), (DEM.codes || []).length || '', 'Shade Europe, the US and Canada by the measure picked in the Countries tab. Off: countries stay clickable without colour')
+      + row('w_wire', 'S2 Wire reports', `<img class="pinsw" src="${WIRE_ICON}" alt="">`, wireOnMap().length || '', 'One pin per place S2 reported on in the last 7 days: the latest paragraph and analyst comment')
       + row('w_inc', 'Incidents', dot('#ff483a'), (INC.w || []).length || '', 'Attacks, violent crime and unrest in Europe, the US and elsewhere, logged by S2 Underground')
       + row('na_bwt', 'US–Canada border waits', dot('#34c759'), (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
       + section('winc', 'Incident types', Object.entries(W_T).filter(([k]) => c(k)).map(([k, t]) => row('wc_' + k, t.lbl, dot(t.hex), c(k))).join('')
@@ -1511,6 +1562,7 @@ function renderLayers() {
         row('w_cab', 'Submarine internet cables', lsw('#38bdf8'), refCt('world', R => R.cables.length), 'Cable routes; landing stations appear as you zoom in')
         + row('w_pla', 'China · PLA sites', multi([SITE_T.missile.hex, SITE_T.air.hex, SITE_T.ground.hex]), refCt('world', R => R.pla.length), 'Airbases, missile silos, mobile ICBM storage, naval bases (S2 Underground)')
         + row('w_sau', 'Saudi Arabia · sites', multi([SITE_T.air.hex, SITE_T.energy.hex, SITE_T.ground.hex]), refCt('world', R => R.sau.length), 'Military and strategic sites (S2 Underground)'), false)
+      + libSection()
       + section('wabout', 'Sources', `<div class="lnote">Briefing: White House presidential actions, documents signed by the President (Federal Register) and the Prime Minister of Canada. Incidents and the China and Saudi sites: S2 Underground's Common Intelligence Picture, hand-logged OSINT, not independently verified (CC BY-NC-SA 4.0). Infrastructure: EIA, HIFLD and DoD public data. Countries: Eurostat, the UN Population Division and Wikipedia's lists of current leaders and ruling parties.</div>`, false);
     return;
   }
@@ -1581,6 +1633,7 @@ function toggleLayer(k) {
   if (/^(i_|wc_|us_)/.test(k)) renderLayers();
   if (ready && (k.startsWith('w_') || k === 'borders' || k === 'asylum' || k.startsWith('z_') || k === 'forts' || k === 'lines' || k === 'belt' || k === 'front')) M.renderStatic();
   if (ready && /^(i_|wc_|us_)/.test(k)) M.draw();
+  if (ready && k === 'w_wire') M.draw();
   refresh();
 }
 
@@ -1699,6 +1752,21 @@ function renderDetail(x) {
     x = {...x, l: x.u || [], img: [], _bars: (cas.length ? `<div class="dsec">Reported casualties</div><div class="wxgrid">${cas.map(([g, [k, w]]) => `<div><span>${CL[g] || g}</span><b>${k} killed</b><small>${w} wounded</small></div>`).join('')}</div>` : '')
       + `<div class="kv">${x.m ? `<div><span>Motive (S2's label)</span><b>${esc(x.m)}</b></div>` : ''}<div><span>Tracker</span><b>${{irk: 'Iran kinetic events', euk: 'Kinetic activity · Europe', ock: 'Kinetic activity · outside the US', usk: 'Kinetic activity · United States', cct: 'Cultural crime tracker'}[x.s]}</b></div>${x.by ? `<div><span>Reported by</span><b>${esc(x.by)}</b></div>` : ''}</div>`
       + `<p class="ddesc"><small>Logged by hand by S2 Underground from open sources, often a single post; not independently verified. Casualty groups use S2's own labels.${x.r === 'us' ? ' Location rounded to about 100 m; addresses and names are not shown.' : ''} CC BY-NC-SA 4.0.</small></p>`};
+  } else if (x.kind === 'wire' || x.kind === 'wirerep') {
+    const r = x.kind === 'wire' ? x.rep : x, d = new Date(r.d + 'T12:00:00');
+    tag = 'S2 Wire';
+    hero = `<div class="dhero"><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${esc(r.z)}Z · ${esc((r.prio || '').toLowerCase() || 'report')}${x.kind === 'wire' ? ' · ' + esc(x.place) : ''}</div></div></div>`;
+    if (x.kind === 'wire') {
+      title = x.place; body = x.text;
+      x = {...x, l: [], img: [], _bars: (x.cmt ? `<div class="acmt"><span>Analyst comment</span>${esc(x.cmt).replace(/\n\n/g, '<br><br>')}</div>` : '')
+        + `<div class="dsec">Report headline</div><p class="ddesc bluf">${esc((r.blufS || r.bluf))}</p>`
+        + `<a class="cta" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Read the full Wire</b><small>${esc(r.title)} · S2 Underground</small></span>${ARROW}</a>`};
+    } else {
+      title = (x.blufS || x.bluf);
+      x = {...x, l: [], img: [], _bars: `<div class="dsec">In this report</div><div class="wlist">${r.items.map((it, j) => { const w = (WIRE.items || []).find(y => y.rep === r && y.place === it.place && y.text === it.text); return `<button data-wire="${w ? w.id : ''}"><b>${esc(it.place)}</b><span>${esc(wireSnip(it.text, 110))}</span></button>`; }).join('')}</div>`
+        + (r.comment ? `<div class="acmt"><span>Analyst comment</span>${esc(wireSnip(r.comment, 600))}</div>` : '')
+        + `<a class="cta" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Read the full Wire</b><small>S2 Underground · Obsidian</small></span>${ARROW}</a>`};
+    }
   } else if (x.kind === 'ref') {
     tag = x.tag;
     hero = `<div class="dhero"><span class="zbig" style="background:${x.col}"></span><div><div class="dmon">${esc(x.n || x.tag)}</div><div class="dwk">${esc(x.sub || '')}</div></div></div>`;
@@ -1757,15 +1825,18 @@ function renderDetail(x) {
     ${imgs.length ? `<div class="dimgs">${imgs.map(s => `<img src="${esc(s)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>` : ''}
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
-      ${['event', 'inc', 'ref', 'fire', 'unit', 'infra', 'belt'].includes(x.kind) ? `<a class="chip sat" href="https://browser.dataspace.copernicus.eu/?zoom=14&lat=${x.lat}&lng=${x.lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&fromTime=${isoOf(dayNum(todayISO) - 30)}T00%3A00%3A00.000Z&toTime=${todayISO}T23%3A59%3A59.999Z&layerId=1_TRUE_COLOR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg>Latest satellite image</a>` : ''}
+      ${['event', 'inc', 'ref', 'fire', 'unit', 'infra', 'belt'].includes(x.kind) || (x.kind === 'wire' && x.placed) ? `<a class="chip sat" href="https://browser.dataspace.copernicus.eu/?zoom=14&lat=${x.lat}&lng=${x.lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&fromTime=${isoOf(dayNum(todayISO) - 30)}T00%3A00%3A00.000Z&toTime=${todayISO}T23%3A59%3A59.999Z&layerId=1_TRUE_COLOR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg>Latest satellite image</a>` : ''}
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
-      ${x._chips != null ? x._chips : x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'inc' ? `<a class="chip" href="${REF_SRC.s2[1]}" target="_blank" rel="noopener">S2 Underground CIP</a>` : x.kind === 'ref' ? `<a class="chip" href="${REF_SRC[x.src][1]}" target="_blank" rel="noopener">${esc(REF_SRC[x.src][0])}</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
+      ${x._chips != null ? x._chips : x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'wire' || x.kind === 'wirerep' ? `<a class="chip" href="https://publish.obsidian.md/s2underground" target="_blank" rel="noopener">S2 GhostNotes</a>` : x.kind === 'inc' ? `<a class="chip" href="${REF_SRC.s2[1]}" target="_blank" rel="noopener">S2 Underground CIP</a>` : x.kind === 'ref' ? `<a class="chip" href="${REF_SRC[x.src][1]}" target="_blank" rel="noopener">${esc(REF_SRC[x.src][0])}</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
+  // long text folds to a few lines with a toggle, so the card stays compact
+  document.querySelectorAll('#dBody p.ddesc').forEach(dd => { if (dd.textContent.length > 300 && !dd.querySelector('small')) { dd.classList.add('clamp'); const b = document.createElement('button'); b.className = 'more'; b.textContent = 'Show more'; b.onclick = () => { const c = dd.classList.toggle('clamp'); b.textContent = c ? 'Show more' : 'Show less'; }; dd.after(b); } });
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
   $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || (x.kind === 'inc' && S.theatre === 'iran') ? 'visible' : 'hidden';
-  if (x.kind === 'news') $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
+  if (x.kind === 'news' || x.kind === 'wirerep' || (x.kind === 'wire' && !x.placed)) $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
+  document.querySelectorAll('#dBody [data-wire]').forEach(b => b.onclick = () => { const id = +b.dataset.wire; if (id) select(id, true); });
 }
 function closeDetail() { LIVE.sel = null; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
@@ -1778,7 +1849,7 @@ $('#dClose').onclick = closeDetail; $('#dPrev').onclick = () => step(-1); $('#dN
 /* ---------- tooltip / toast ---------- */
 function showTip(x, ev) {
   if (!x || !ev) return;
-  const sub = x.kind === 'live' ? x.sub : x.kind === 'inc' ? `${x.date ? fmtDate(x.date) : 'date unclear'} · ${x.t}${casTxt(x) ? ' · ' + casTxt(x) : ''}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${x.wb.toFixed(1)}% White British · ${Math.round(x.pop).toLocaleString()} residents` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
+  const sub = x.kind === 'live' ? x.sub : x.kind === 'wire' ? `S2 Wire · ${fmtDate(x.date)} · ${wireSnip(x.text, 70)}` : x.kind === 'inc' ? `${x.date ? fmtDate(x.date) : 'date unclear'} · ${x.t}${casTxt(x) ? ' · ' + casTxt(x) : ''}` : x.kind === 'newsplace' ? `${x.cnt} ${x.cnt === 1 ? 'story' : 'stories'} · click to filter` : x.kind === 'asylum' ? `${x.wb.toFixed(1)}% White British · ${Math.round(x.pop).toLocaleString()} residents` : x.kind === 'event' ? fmtDate(x.date) + ' · ' + catLabel(x) : x.kind === 'unit' ? 'Unit' : x.kind === 'belt' ? 'Fortress belt city' : x.kind === 'zone' ? ZONE_G[x.g].lbl : x.type;
   const t = $('#tip');
   t.innerHTML = `${x.ic && x.kind !== 'event' ? `<img src="${iconUri(x.ic)}" alt="" style="height:28px;float:left;margin:0 9px 0 0">` : ''}${esc(x.n || ZONE_G[x.g]?.lbl || '')}<small>${esc(sub)}</small>`;
   t.style.left = Math.min(innerWidth - 300, ev.clientX + 14) + 'px';
@@ -1831,6 +1902,6 @@ if (S.theatre === 'news') loadNews();
 if (S.theatre === 'iran') loadInc();
 loadGoogle()
   .then(() => M.init())
-  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([incP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([incP, wireP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();

@@ -28,7 +28,8 @@ REGIONS = {
     "indo-pacific": [12.0, 128.0], "pacific": [12.0, 150.0], "south china sea": [13.0, 114.0], "east china sea": [29.0, 125.0], "taiwan strait": [24.5, 119.5], "korean peninsula": [38.0, 127.5],
     "latin america": [-8.0, -62.0], "south america": [-15.0, -60.0], "central america": [14.5, -87.0], "caribbean": [18.0, -73.0], "arctic": [76.0, 20.0], "antarctica": [-80.0, 0.0],
     "washington d.c.": [38.9, -77.03], "washington dc": [38.9, -77.03], "d.c.": [38.9, -77.03], "dc": [38.9, -77.03], "national": [39.5, -98.35], "nationwide": [39.5, -98.35], "homefront": [39.5, -98.35],
-    "kurdistan": [36.4, 44.0], "kashmir": [34.1, 75.5], "donbas": [48.0, 38.0], "crimea": [45.0, 34.1], "siberia": [60.0, 100.0],
+    "usa": [39.5, -98.35], "united states": [39.5, -98.35], "america": [39.5, -98.35], "us": [39.5, -98.35], "american south": [33.0, -87.0], "midwest": [41.5, -90.0],
+    "far east": [35.0, 125.0], "paraguay": [-25.3, -57.6], "latam": [-8.0, -62.0], "mena": [27.0, 30.0], "kurdistan": [36.4, 44.0], "kashmir": [34.1, 75.5], "donbas": [48.0, 38.0], "crimea": [45.0, 34.1], "siberia": [60.0, 100.0],
 }
 STATES = {"Alabama": [32.8, -86.8], "Alaska": [64.2, -152.3], "Arizona": [34.3, -111.7], "Arkansas": [34.9, -92.4], "California": [37.2, -119.5], "Colorado": [39.0, -105.5],
           "Connecticut": [41.6, -72.7], "Delaware": [39.0, -75.5], "Florida": [28.6, -82.4], "Georgia (US)": [32.7, -83.4], "Hawaii": [20.8, -156.3], "Idaho": [44.4, -114.6],
@@ -79,7 +80,7 @@ def gazetteer():
     return names
 
 
-def locate(place, G):
+def locate(place, G, home=False):
     """Heading such as 'Middle East', 'Washington D.C.', 'Kuwait/Iraq', 'Florida' -> (lat, lng, iso)"""
     for part in re.split(r"\s*(?:/|&|,|\band\b)\s*", place):
         p = part.strip().strip(".").lower()
@@ -94,7 +95,7 @@ def locate(place, G):
         if p in CITIES:
             return CITIES[p] + [None]
         for st, c in STATES.items():
-            if p == st.lower().replace(" (us)", ""):
+            if p == st.lower().replace(" (us)", "") and (home or "(us)" not in st.lower()):
                 return c + ["US"]
         if p in G:
             return G[p]
@@ -106,6 +107,32 @@ def locate(place, G):
 
 HEAD = re.compile(r"^([A-Z][A-Za-z.'’ /&,-]{1,40}?)\s*(?::|\s-\s|\s–\s)\s*(.+)$", re.S)
 NOT_PLACE = re.compile(r"^(analyst|research|nomadnet|disclaimer|bibliography|obsidian|note|update|bluf)\b", re.I)
+
+
+ACR = {"us", "usa", "uk", "eu", "un", "nato", "spr", "g20", "g7", "irgc", "ice", "fbi", "cia", "dhs", "dod", "doj", "ai", "uae", "gps", "lng", "opec", "idf", "ccp", "pla",
+       "asv", "uav", "usv", "ukmto", "who", "cdc", "faa", "nyc", "tsa", "atf", "nsa", "fema", "dc", "d.c.", "prc", "dprk", "rsf", "sdf", "isis", "hts", "ied", "cbp", "osint", "gdp", "fed"}
+DEMONYM = ["Iranian", "Israeli", "Russian", "Ukrainian", "Chinese", "American", "Saudi", "European", "Venezuelan", "Cuban", "Houthi", "Hezbollah", "Hamas", "Taiwanese", "Korean",
+           "Japanese", "British", "French", "German", "Polish", "Turkish", "Syrian", "Iraqi", "Kuwaiti", "Emirati", "Qatari", "Omani", "Yemeni", "Lebanese", "Mexican", "Canadian",
+           "Indian", "Pakistani", "Afghan", "Sudanese", "Somali", "Congolese", "Nigerian", "Kurdish", "Palestinian", "Gazan", "Baltic", "Nordic", "Arab", "Persian", "Atlantic",
+           "Pacific", "Mediterranean", "Caribbean", "Congress", "Senate", "Pentagon", "White House", "Trump", "Netanyahu", "Putin", "Zelensky", "Xi", "Aramco", "Microsoft", "Azure",
+           "Christmas", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "June", "July", "August",
+           "September", "October", "November", "December", "Strait of Hormuz", "Hormuz", "Red Sea", "Black Sea", "Persian Gulf", "Gulf", "Tel Aviv", "Gaza", "Kyiv", "Moscow"]
+
+
+def sentence_case(t):
+    """'IRANIAN TARGETING INCREASES IN PERSIAN GULF. G20 SUMMIT CONTINUES.' -> 'Iranian targeting increases in Persian Gulf. G20 summit continues.'"""
+    if not t or not t.isupper():
+        return t
+    s = t.lower()
+    names = set(DEMONYM) | set(STATES) | {k.title() for k in REGIONS if len(k) > 3} | {k.title() for k in CITIES}
+    try:
+        names |= {v[2] for v in json.loads((OUT / "countries.json").read_text("utf-8")).values()}
+    except Exception:
+        pass
+    for n in sorted((n.replace(" (US)", "") for n in names), key=len, reverse=True):
+        s = re.sub(r"(?<![\w-])" + re.escape(n.lower()) + r"(?![\w-])", n, s)
+    s = re.sub(r"(?<![\w.])([a-z][a-z.]*\d*|\w*\d\w*)(?![\w])", lambda m: m.group(1).upper() if m.group(1).lower() in ACR or re.fullmatch(r"[a-z]\d+", m.group(1)) else m.group(1), s)
+    return re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), s)
 
 
 def parse(md, path):
@@ -132,7 +159,7 @@ def parse(md, path):
         if h and not NOT_PLACE.match(h.group(1)):
             place, text = h.group(1).strip(), h.group(2).strip()
             it = {"place": place, "sec": sec, "text": re.sub(r"[ \t]+", " ", text)}
-            loc = locate(place, G)
+            loc = locate(place, G, home=bool(re.search(r"home|domestic|united states|america", sec, re.I)))
             if loc:
                 it["lat"], it["lng"] = loc[0], loc[1]
                 if loc[2]:
@@ -144,7 +171,7 @@ def parse(md, path):
                           for p in [q.strip() for q in re.split(r"\n\s*\n", after) if q.strip()]
                           if not re.match(r"^(Analyst|Research|NomadNet|Disclaimer):", p))
     src = [{"l": a.strip(), "u": u.strip()} for a, u in re.findall(r"^([^\n:]{1,40}):\s*(https?://\S+)\s*$", md.split("//END REPORT//")[-1], re.M)][:30]
-    return {"d": d.isoformat(), "z": m.group(1), "prio": prio, "bluf": bluf, "title": f"The Wire · {d.strftime('%-d %B %Y')}", "url": pub_url(path),
+    return {"d": d.isoformat(), "z": m.group(1), "prio": prio, "bluf": bluf, "blufS": sentence_case(bluf), "title": f"The Wire · {d.strftime('%-d %B %Y')}", "url": pub_url(path),
             "items": items, "comment": comment[:4000], "src": src}
 
 
@@ -168,6 +195,9 @@ def main():
     for k in sorted(cache):
         if re.search(r"/(Library|GhostNet)/|Rapid Intelligence Products/.+\.pdf$|/Links/|Map SITREP Form/", k) and not re.search(r"\.(jpg|png)$", k, re.I):
             name = re.sub(r"\.(md|pdf)$", "", k.split("/")[-1]).replace("_", " ")
+            folder = k.split("/")[-2]
+            if "/Library/" in k and folder.startswith(name):
+                name = folder.replace(name, name + " ·", 1) if folder != name else name
             if k.endswith(".md") and any(x.startswith(k[:-3].rsplit("/", 1)[0]) and x.endswith(".pdf") for x in cache):
                 continue        # the PDF itself is listed
             lib.append({"t": name, "u": pub_url(k) if k.endswith(".md") else PUB + "/".join(urllib.parse.quote(s) for s in k.split("/")), "pdf": k.endswith(".pdf"),
