@@ -164,7 +164,7 @@ const M = {
     const host = $('#map'); host.innerHTML = '<div id="gmap" style="width:100%;height:100%"></div>';
     this.map = new Map($('#gmap'), {
       center: {lat: 48.5, lng: 36.6}, zoom: 7, mapTypeId: 'hybrid', backgroundColor: '#2b2f38',
-      disableDefaultUI: true, zoomControl: true, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
+      disableDefaultUI: true, zoomControl: matchMedia('(min-width: 901px)').matches, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
       zoomControlOptions: {position: google.maps.ControlPosition.RIGHT_BOTTOM},
       // one copy of the world, always filling the screen
       restriction: {latLngBounds: {north: 85, south: -85, west: -180, east: 180}, strictBounds: true},
@@ -943,8 +943,8 @@ function renderEU() {
 function govLine(o) {
   const h = o.hosP, g = o.hogP;
   if (!h) return `<span>${esc(o.hog || '—')}</span>${o.party ? `<span>·</span><span>${esc(o.party)}</span>` : ''}`;
-  const one = p => `<span class="${p.power ? 'pw' : ''}">${esc(SHORT(p.title))} ${esc(p.name)}${p.acting ? ' (acting)' : ''}</span>`;
-  return one(h) + (g && g.name !== h.name ? `<span>·</span>${one(g)}` : '');
+  const one = (p, pre = '') => `<span class="${p.power ? 'pw' : ''}">${pre}${esc(SHORT(p.title))} ${esc(p.name)}${p.acting ? ' (acting)' : ''}</span>`;
+  return one(h) + (g && g.name !== h.name ? one(g, '· ') : '');
 }
 function renderPol() {
   const P = POL.d, q = S.q.toLowerCase(), C = DEM.codes.map(c => ({c, o: P.countries[c]})).filter(r => r.o && (!q || (DEM[r.c].n + ' ' + r.o.hog + ' ' + r.o.party).toLowerCase().includes(q)));
@@ -1069,7 +1069,7 @@ function renderWorld() {
   setStats([[L.length, 'Briefing items'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).length, 'Incidents, 30d'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).reduce((s, a) => s + a.k, 0), 'Killed, 30d']]);
   $('#feedCount').innerHTML = S.newsPlace ? `<button class="linkbtn" id="clearPlace">${esc(((NEWS.places || []).find(p => p.k === S.newsPlace) || {}).name || 'Place')} · show all</button>` : 'Newest first';
   const pin = WIRE.reports && WIRE.reports[0] && !S.q && (f === 'all' || f === 'wire') ? wireCard(WIRE.reports[0], 'Latest Wire · BLUF') : '';
-  $('#feed').innerHTML = pin + (L.length ? '' : '') + (L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return o.x.kind === 'news' && o.x.img ? `<button class="item brief news${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><img class="thumb" src="${escU(o.x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="hide"><span><span class="t">${esc(o.x.t)}</span><span class="m"><span style="color:${o.col}">News</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}<span>·</span><span>${ago(o.at)}</span></span></span></button>` : `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' && o.x.kind !== 'wire' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
+  $('#feed').innerHTML = pin + (L.length ? '' : '') + (L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return o.x.kind === 'news' && o.x.img ? `<button class="item brief news has-thumb${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(o.x.t)}</span><span class="m"><span style="color:${o.col}">News</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}<span>·</span><span>${ago(o.at)}</span></span></span><img class="thumb" src="${escU(o.x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm"></button>` : `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' && o.x.kind !== 'wire' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
     : '<div class="empty">Nothing in this period.</div>');
 }
 function naControls() {
@@ -1330,8 +1330,8 @@ function awayOpen(force) {
   $('#awayBody').innerHTML = `<header><div><h2>While you were away</h2><p>Last here ${hrs < 1 ? 'under an hour' : hrs + ' hours'} ago · ${new Date(since).toLocaleString('en-GB', {weekday: 'short', hour: '2-digit', minute: '2-digit'})}</p></div><button class="iconbtn" id="awayX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="aw-top">${T.slice(0, 5).map(itemRow).join('') || '<p class="quiet">Nothing major since your last visit.</p>'}</div>
     ${sec('Ukraine', `${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground actions · since ${fmtDate(sinceDay)}`, by('ua').slice(0, 4), 'No new reports on the map.')}
-    ${sec('Iran & the Gulf', `${(INC.ir || []).filter(a => a.at && new Date(a.at) >= since).length} events logged`, by('ir').slice(0, 3), 'No new events logged.')}
-    ${(WIRE.reports || []).filter(r => new Date(r.at) >= since).length ? `<section><h3>S2 Wire<span>${(WIRE.reports || []).filter(r => new Date(r.at) >= since).length} new report(s)</span></h3>${(WIRE.reports || []).filter(r => new Date(r.at) >= since).slice(0, 3).map(r => wireCard(r, r.title)).join('')}</section>` : ''}
+    ${sec('Iran & the Gulf', (n => `${n} ${n === 1 ? 'event' : 'events'} logged`)((INC.ir || []).filter(a => a.at && new Date(a.at) >= since).length), by('ir').slice(0, 3), 'No new events logged.')}
+    ${(WIRE.reports || []).filter(r => new Date(r.at) >= since).length ? `<section><h3>S2 Wire<span>${(n => n + (n === 1 ? ' new report' : ' new reports'))((WIRE.reports || []).filter(r => new Date(r.at) >= since).length)}</span></h3>${(WIRE.reports || []).filter(r => new Date(r.at) >= since).slice(0, 3).map(r => wireCard(r, r.title)).join('')}</section>` : ''}
     ${sec('Incidents', `${(INC.w || []).filter(a => a.at && new Date(a.at) >= since).length} in Europe, the US and elsewhere`, by('inc').slice(0, 3), 'No new incidents logged.')}
     ${sec('News', '', by('news').slice(0, 4), 'No new urgent headlines.')}
     ${sec('North America', mk ? '' : '', by('na').slice(0, 4), 'No new orders or statements.')}${mk ? `<div class="mkrow">Markets since your last visit: ${mk}</div>` : ''}
@@ -1361,7 +1361,7 @@ function delta(cur, prev, unit = '', label = 'vs day before') {
   const d = cur - prev, cls = d > 0 ? 'up' : d < 0 ? 'down' : 'flat';
   return `<span class="kd ${cls}">${d > 0 ? '▲' : d < 0 ? '▼' : '•'} ${Math.abs(d).toLocaleString(undefined, {maximumFractionDigits: 1})}${unit} <em>${label}</em></span>`;
 }
-const card = (o) => `<div class="kc${o.tone ? ' t-' + o.tone : ''}"${o.open ? ` data-open="${o.open}"` : ''}${o.title ? ` title="${esc(o.title)}"` : ''}><span class="kl">${o.dot ? `<i style="background:${o.dot}"></i>` : ''}${esc(o.l)}</span><b class="kv">${o.v}${o.u ? `<sup>${o.u}</sup>` : ''}</b>${o.d || (o.s ? `<span class="kd flat"><em>${esc(o.s)}</em></span>` : '')}${o.viz || ''}</div>`;
+const card = (o) => `<div class="kc${o.tone ? ' t-' + o.tone : ''}"${o.open ? ` data-open="${o.open}"` : ''}${o.title ? ` title="${esc(o.title)}"` : ''}><span class="kl">${o.dot ? `<i style="background:${o.dot}"></i>` : ''}${esc(o.l)}</span><b class="kn">${o.v}${o.u ? `<sup>${o.u}</sup>` : ''}</b>${o.d || (o.s ? `<span class="kd flat"><em>${esc(o.s)}</em></span>` : '')}${o.viz || ''}</div>`;
 const group = (h, cards) => cards.length ? `<div class="kg"><div class="kgh">${esc(h)}</div><div class="kgc">${cards.join('')}</div></div>` : '';
 
 function kpiUA() {
@@ -1526,7 +1526,7 @@ $('#dFrom').max = $('#dTo').max = todayISO;
 
 /* ---------- layers & legend ---------- */
 function row(k, lbl, sw, ct, hint) {
-  return `<button class="lrow" data-k="${k}" aria-pressed="${!!S.layers[k]}" ${hint ? `title="${esc(hint)}"` : ''}>${sw}<span class="lbl">${lbl}</span><span class="ct">${ct}</span><span class="tg"></span></button>`;
+  return `<button class="lrow" data-k="${k}" aria-pressed="${lOn(k)}" ${hint ? `title="${esc(hint)}"` : ''}>${sw}<span class="lbl">${lbl}</span><span class="ct">${ct}</span><span class="tg"></span></button>`;
 }
 const imgSw = ic => ic ? `<img class="pinsw patch" src="${iconUri(ic)}" alt="">` : '<span class="pinsw"></span>';
 const OPEN = (() => { try { return JSON.parse(localStorage.getItem('vantage.sections') || '{}'); } catch (_) { return {}; } })();
@@ -1686,7 +1686,7 @@ $('#layerList').addEventListener('toggle', e => { const d = e.target.closest('de
 $('#layerList').addEventListener('click', e => { const pr = e.target.closest('[data-preset]'); if (pr) { applyPreset(pr.dataset.preset); return; } const b = e.target.closest('.lrow[data-k]'); if (b) toggleLayer(b.dataset.k); });
 $('#dock').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) toggleLayer(b.dataset.k); });
 function toggleLayer(k) {
-  S.layers[k] = !S.layers[k];
+  S.layers[k] = !lOn(k);
   try { localStorage.setItem('vantage.layers.v6', JSON.stringify(S.layers)); } catch (_) {}
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
@@ -1806,7 +1806,7 @@ function renderDetail(x) {
     x = {...x, l: lastLinks};
   } else if (x.kind === 'asylum') {
     tag = 'Census 2021';
-    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big" style="color:rgb(${ASY.color(x.wb).slice(0, 3).join(',')})">${x.wb.toFixed(1)}%</div><div class="dwk">of residents are White British</div></div><div class="srow"><div class="big sm">${Math.round(x.pop).toLocaleString()}</div><div class="dwk">residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length} by White British share</div></div></div>`;
+    hero = `<div class="dhero stat"><div class="dmon">${esc(x.n)}</div><div class="srow"><div class="big"><i class="key" style="background:rgb(${ASY.color(x.wb).slice(0, 3).join(',')})"></i>${x.wb.toFixed(1)}%</div><div class="dwk">of residents are White British</div></div><div class="srow"><div class="big sm">${Math.round(x.pop).toLocaleString()}</div><div class="dwk">residents · #${ASY.list.indexOf(orig) + 1} of ${ASY.list.length} by White British share</div></div></div>`;
     markLegend(x.wb);
     body = '';
     x = {...x, _bars: `<div class="dsec">Ethnic groups</div><div class="bars">${x.parts.map(([l, v, p]) => `<div class="bar"><span>${l}</span><b>${p.toFixed(1)}% · ${Math.round(v).toLocaleString()}</b><i style="width:${p}%"></i></div>`).join('')}</div>
@@ -1910,7 +1910,7 @@ function renderDetail(x) {
     body = x.d || '';
   }
   const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [];
-  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : ''; $('#dTag').textContent = tag;
+  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : x.kind === 'event' && REP[x.cat] ? `--tc:${REP[x.cat].c}` : ''; $('#dTag').textContent = tag;
   $('#dBody').innerHTML = `${hero}
     ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
     ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
