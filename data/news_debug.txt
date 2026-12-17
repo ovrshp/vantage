@@ -5,5 +5,5 @@ section /europe/: 49 links
 section /military-secrets/: 49 links
 afpost: 30 updates on the feed, 1 important
 live: 15 stories
-live: 4 added
-35 new articles, 249 kept, 242 placed on the map
+live: 3 added
+34 new articles, 252 kept, 245 placed on the map
