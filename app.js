@@ -164,7 +164,7 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id); else if (info.object && info.object.id !== undefined) select(info.object.id); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onClick: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
       onHover: info => { if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: 'Click for population and government'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.name + (info.object.lvl === 'country' ? '' : ', ' + info.object.iso), kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
@@ -259,6 +259,12 @@ const M = {
     }
     layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
+    { const sx = sel != null ? byId.get(sel) : null;
+      if (sx && Number.isFinite(sx.lat) && !['ctry', 'fed', 'region', 'zone', 'news', 'wirerep', 'brief', 'asylum', 'net', 'gps'].includes(sx.kind) && !(sx.kind === 'wire' && !sx.placed)) {
+        layers.push(new deck.ScatterplotLayer({id: 'sel-glow', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 30, getFillColor: [233, 196, 111, 46], stroked: false}));
+        layers.push(new deck.ScatterplotLayer({id: 'sel-ring', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 21, filled: false, stroked: true, getLineColor: [248, 222, 160, 255], getLineWidth: 2.4, lineWidthUnits: 'pixels'}));
+        layers.push(new deck.ScatterplotLayer({id: 'sel-ring2', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 26, filled: false, stroked: true, getLineColor: [248, 222, 160, 90], getLineWidth: 1, lineWidthUnits: 'pixels'}));
+      } }
     { const pr = l => !l ? 9 : l.id === 'geo-veil' ? 0 : l.id === 'geo-fill' ? 1 : /^geo-sel/.test(l.id) ? 2 : 3; layers.sort((a, b) => pr(a) - pr(b)); }
     if (S.layers.borders && this.borders) {
       const bl = [
@@ -278,7 +284,7 @@ const M = {
   renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
   restyle() { this.draw(); },
   render(f) { this.setPoints(f); },
-  flyTo(x) { if (x.kind === 'brief' || x.kind === 'wirerep' || (x.kind === 'wire' && !x.placed)) return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'wirerep') return; if (x.kind === 'wire') { if (!x.placed) return; this.map.panTo({lat: x.lat, lng: x.lng}); if (this.map.getZoom() > 6) this.map.setZoom(5); return; } if (x.kind === 'inc') { if (this.map.getZoom() < 6) setTimeout(() => this.map.setZoom(7), 300); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
+  flyTo(x) { if (x.kind === 'brief' || x.kind === 'wirerep' || (x.kind === 'wire' && !x.placed)) return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'wirerep') return; const zin = z => { if (this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); }; if (x.kind === 'wire') { if (!x.placed) return; zin(5.5); return; } if (x.kind === 'inc') { zin(8.5); return; } if (x.kind === 'ref') { zin(['cable', 'tx', 'pipe', 'mine'].includes(x.rk) ? 6.5 : 9.5); return; } if (x.kind === 'fire') { zin(9.5); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   setBasemap(b) {
     try { if (!this.map.mapTypes.get('vdark')) this.map.mapTypes.set('vdark', new google.maps.StyledMapType(DARK_STYLE, {name: 'Dark'})); } catch (_) {}
     this.map.setMapTypeId(b === 'sat' ? 'hybrid' : b === 'map' ? 'roadmap' : 'vdark');
@@ -506,7 +512,7 @@ function openLive(id, o) {
   if (id === 'aircraft') { LIVE.sel = o.hex; x = {id: -800002, kind: 'ac', lat: o.lat, lng: o.lon, a: o}; }
   if (id === 'net-dots') x = {id: -800003, kind: 'net', lat: o.lat, lng: o.lng, o};
   if (id === 'gps-cells') x = {id: -800004, kind: 'gps', lat: o.lat + .5, lng: o.lng + .5, o};
-  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) M.draw();
+  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) { M.draw(); if (x.kind === 'fire') M.flyTo(x); else M.map.panTo({lat: x.lat, lng: x.lng}); }
 }
 
 /* ---------- incidents: S2 Underground Common Intelligence Picture ---------- */
@@ -662,10 +668,10 @@ function refLayers(sel) {
 function refObj(id, o) {
   const P = (lng, lat) => ({lat, lng});
   switch (id) {
-    case 'ref-sites': return {...P(o[0], o[1]), rk: 'site', tag: 'Military site · Iran', n: o[4] || o[3], sub: [o[3], o[5]].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
-    case 'ref-infra': return {...P(o[0], o[1]), rk: 'site', tag: 'Gulf infrastructure', n: o[4] || o[3], sub: [o[3], o[6], o[5]].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
-    case 'ref-pla': return {...P(o[0], o[1]), rk: 'site', tag: 'China · PLA site', n: o[4] || o[3], sub: [o[3], o[5], o[6] ? o[6] + ' personnel' : ''].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
-    case 'ref-sau': return {...P(o[0], o[1]), rk: 'site', tag: 'Saudi Arabia · site', n: o[4] || o[3], sub: [o[3], o[5], o[6] ? o[6] + ' personnel' : ''].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
+    case 'ref-sites': return {...P(o[0], o[1]), ic: INC.ic ? s2Icon('sites', o[7]) : null, rk: 'site', tag: 'Military site · Iran', n: o[4] || o[3], sub: [o[3], o[5]].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
+    case 'ref-infra': return {...P(o[0], o[1]), ic: INC.ic ? s2Icon('infra', o[7]) : null, rk: 'site', tag: 'Gulf infrastructure', n: o[4] || o[3], sub: [o[3], o[6], o[5]].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
+    case 'ref-pla': return {...P(o[0], o[1]), ic: INC.ic ? s2Icon('pla', o[7]) : null, rk: 'site', tag: 'China · PLA site', n: o[4] || o[3], sub: [o[3], o[5], o[6] ? o[6] + ' personnel' : ''].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
+    case 'ref-sau': return {...P(o[0], o[1]), ic: INC.ic ? s2Icon('sau', o[7]) : null, rk: 'site', tag: 'Saudi Arabia · site', n: o[4] || o[3], sub: [o[3], o[5], o[6] ? o[6] + ' personnel' : ''].filter(Boolean).join(' · '), col: SITE_T[o[2]].hex, src: 's2'};
     case 'ref-landing': return {...P(o[0], o[1]), rk: 'landing', tag: 'Cable landing station', n: o[2], sub: o[3], col: '#7dd3fc', src: 'cable'};
     case 'ref-plants': return {...P(o[0], o[1]), rk: 'plant', tag: 'Power plant', n: o[2], sub: `${o[3]} · ${o[4].toLocaleString()} MW${o[5] ? ' · ' + o[5] : ''}`, col: fuelHex(o[3]), src: 'eia'};
     case 'ref-subs': return {...P(o[0], o[1]), rk: 'sub', tag: 'Substation', n: o[2] && !/^unknown/i.test(o[2]) ? o[2] : 'Substation', sub: `${o[3]} kV${o[4] ? ' · ' + o[4] : ''}`, col: voltHex(o[3]), src: 'hifld'};
@@ -673,7 +679,7 @@ function refObj(id, o) {
     case 'ref-cables': { o = o.c || o; const m = o.p[0][Math.floor(o.p[0].length / 2)]; return {...P(m[0], m[1]), rk: 'cable', tag: 'Submarine cable', n: o.n, sub: [o.y ? 'in service ' + o.y : '', o.km ? Math.round(o.km).toLocaleString() + ' km' : '', o.cap ? (/^\d+$/.test(o.cap) ? (+o.cap).toLocaleString() + ' Gbps' : o.cap) : ''].filter(Boolean).join(' · '), col: '#38bdf8', u: o.u, src: 'cable'}; }
     case 'ref-tx': { const m = o.p[Math.floor(o.p.length / 2)]; return {...P(m[0], m[1]), rk: 'tx', tag: 'Transmission line', n: `${o.v} kV line`, sub: o.o && !/^not available/i.test(o.o) ? o.o : '', col: voltHex(o.v), src: 'hifld'}; }
     case 'ref-pipes': case 'ref-gpipes': { const m = o.p[Math.floor(o.p.length / 2)]; return {...P(m[0], m[1]), rk: 'pipe', tag: id === 'ref-gpipes' ? 'Gulf / Caspian pipeline' : o.t === 'petro' ? 'Petroleum products pipeline' : 'Natural gas liquids pipeline', n: o.n || 'Pipeline', sub: o.s || '', col: '#fb7185', src: id === 'ref-gpipes' ? 's2' : 'hifld'}; }
-    case 'ref-mines': { const m = o.p[0]; return {...P(m[0], m[1]), rk: 'mine', tag: 'Reported minefield', n: o.n || 'IRGC Navy minefield', sub: 'S2 Underground estimate', col: '#ff483a', src: 's2'}; }
+    case 'ref-mines': { const m = o.p[0]; return {...P(m[0], m[1]), ic: INC.ic ? s2Icon('sites', 'Minefield') : null, rk: 'mine', tag: 'Reported minefield', n: o.n || 'IRGC Navy minefield', sub: 'S2 Underground estimate', col: '#ff483a', src: 's2'}; }
   }
   return null;
 }
@@ -682,7 +688,7 @@ const REF_SRC = {s2: ['S2 Underground CIP', 'https://www.arcgis.com/apps/mapview
 function openRef(id, o) {
   const r = refObj(id, o); if (!r) return;
   const x = {...r, id: -800010, kind: 'ref'};
-  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) M.draw();
+  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) { M.draw(); M.flyTo(x); }
 }
 
 /* ---------- world news (Disclose.tv headlines, placed by country) ---------- */
@@ -1781,7 +1787,7 @@ function renderDetail(x) {
     if (x.side && SIDE[x.side]) body = (body ? body + '\n\n' : '') + SIDE[x.side] + '.';
     if (x.date) {
       const d = new Date(x.date + 'T12:00:00'), ago = dayNum(todayISO) - x.dn;
-      hero = `<div class="dhero"><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${d.toLocaleDateString('en-GB', {weekday: 'long'})} · ${ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : ago + ' days ago'}</div></div></div>`;
+      hero = `<div class="dhero"><img class="dsym" src="${x.src === 'uacm' ? badgeUri(x.cat, glyphOf(x), x.side) : pinUri(x.cat, glyphOf(x))}" alt=""><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${d.toLocaleDateString('en-GB', {weekday: 'long'})} · ${ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : ago + ' days ago'}</div></div></div>`;
     } else hero = `<div class="dhero und"><div class="dday">Undated</div><div><div class="dwk">No date given on the source map</div></div></div>`;
   } else if (x.kind === 'unit') {
     tag = 'Unit';
@@ -1823,8 +1829,9 @@ function renderDetail(x) {
   } else if (x.kind === 'inc') {
     tag = x.t;
     const ago_ = x.dn !== null ? dayNum(todayISO) - x.dn : null;
-    hero = x.date ? `<div class="dhero"><div class="dday">${new Date(x.date + 'T12:00:00').getDate()}</div><div><div class="dmon">${new Date(x.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${REGION[x.r]} · ${ago_ === 0 ? 'today' : ago_ === 1 ? 'yesterday' : ago_ + ' days ago'}</div></div></div>`
-      : `<div class="dhero und"><div class="dday">Date unclear</div><div><div class="dwk">Entered as ${esc(fmtLong(x.dx))}, which hasn't happened yet: likely a typo at the source</div></div></div>`;
+    const icI = INC.ic ? (x._ic || s2Icon(x.s === 'dto' ? 'usk' : x.s, x.s === 'dto' ? 'ChemicalWeaponsAttack' : x.tr)) : null, icH = icI ? `<img class="dsym" src="${INC.ic.icons[icI[0]].u}" alt="">` : `<span class="dsym dot" style="background:${incT(x).hex}"></span>`;
+    hero = x.date ? `<div class="dhero">${icH}<div class="dday">${new Date(x.date + 'T12:00:00').getDate()}</div><div><div class="dmon">${new Date(x.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${REGION[x.r]} · ${ago_ === 0 ? 'today' : ago_ === 1 ? 'yesterday' : ago_ + ' days ago'}</div></div></div>`
+      : `<div class="dhero und">${icH}<div class="dday">Date unclear</div><div><div class="dwk">Entered as ${esc(fmtLong(x.dx))}, which hasn't happened yet: likely a typo at the source</div></div></div>`;
     title = x.n !== x.t ? x.n : ''; body = x.o && x.o.replace(/\.$/, '') !== x.n ? x.o : ''; if (x.nm && /^warning\b/i.test(x.nm)) body = (body ? body + '\n\n' : '') + 'UKMTO ' + x.nm.toLowerCase() + '.';
     const CL = {civilian: 'Civilians', friendly: 'Friendly', enemy: 'Enemy', neutral: 'Neutral', unknown: 'Unknown'};
     const cas = Object.entries(x.cas || {});
@@ -1834,7 +1841,7 @@ function renderDetail(x) {
   } else if (x.kind === 'wire' || x.kind === 'wirerep') {
     const r = x.kind === 'wire' ? x.rep : x, d = new Date(r.d + 'T12:00:00');
     tag = 'S2 Wire';
-    hero = `<div class="dhero"><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${esc(r.z)}Z · ${esc((r.prio || '').toLowerCase() || 'report')}${x.kind === 'wire' ? ' · ' + esc(x.place) : ''}</div></div></div>`;
+    hero = `<div class="dhero"><img class="dsym" src="${WIRE_ICON}" alt=""><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${esc(r.z)}Z · ${esc((r.prio || '').toLowerCase() || 'report')}${x.kind === 'wire' ? ' · ' + esc(x.place) : ''}</div></div></div>`;
     if (x.kind === 'wire') {
       title = x.place; body = x.text;
       x = {...x, l: [], img: [], _bars: (x.cmt ? `<div class="acmt"><span>Analyst comment</span>${esc(x.cmt).replace(/\n\n/g, '<br><br>')}</div>` : '')
@@ -1848,7 +1855,7 @@ function renderDetail(x) {
     }
   } else if (x.kind === 'ref') {
     tag = x.tag;
-    hero = `<div class="dhero"><span class="zbig" style="background:${x.col}"></span><div><div class="dmon">${esc(x.n || x.tag)}</div><div class="dwk">${esc(x.sub || '')}</div></div></div>`;
+    hero = `<div class="dhero">${x.ic && INC.ic ? `<img class="dsym" src="${INC.ic.icons[x.ic[0]].u}" alt="">` : `<span class="zbig" style="background:${x.col}"></span>`}<div><div class="dmon">${esc(x.n || x.tag)}</div><div class="dwk">${esc(x.sub || '')}</div></div></div>`;
     body = {site: x.src === 's2' ? 'Location and type as mapped by S2 Underground from open sources. Not independently verified.' : '', plant: 'Generating capacity from the US Energy Information Administration (EIA-860). Plants of 100 MW and more.', sub: 'Substations of 345 kV and above, from HIFLD public data.', tx: 'High-voltage lines of 345 kV and above, from HIFLD public data.', pipe: x.src === 's2' ? 'Existing and proposed pipelines around the Persian Gulf and Caspian Sea.' : 'From HIFLD public data. Routes are approximate at this zoom.', mil: 'Military installations, ranges and training areas reported by the Department of Defense (MIRTA). Pinned at the centre of the site.', cable: 'Route of a submarine telecommunications cable. Routes are schematic.', landing: 'Where a submarine cable comes ashore.', mine: 'Area S2 Underground marks as mined by the IRGC Navy. An estimate, not an official chart.'}[x.rk] || '';
     x = {...x, l: x.u ? [x.u] : [], img: []};
   } else if (x.kind === 'wx') {
@@ -1918,9 +1925,8 @@ function renderDetail(x) {
   if (x.kind === 'news' || x.kind === 'wirerep' || (x.kind === 'wire' && !x.placed)) $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
   document.querySelectorAll('#dBody [data-wire]').forEach(b => b.onclick = () => { const id = +b.dataset.wire; if (id) select(id, true); });
   document.querySelectorAll('#dBody [data-rel]').forEach(b => b.onclick = () => select(+b.dataset.rel, true));
-  document.body.classList.add('dopen');
 }
-function closeDetail() { LIVE.sel = null; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); document.body.classList.remove('dopen'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
+function closeDetail() { LIVE.sel = null; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
   if (S.theatre === 'iran') { const L = S.incList || [], i = L.findIndex(a => a.id === S.selected), n = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i) + d))]; if (n) select(n.id, true); return; }
   const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
