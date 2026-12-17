@@ -249,16 +249,13 @@ const M = {
     if (S.theatre === 'world' && S.layers.w_news && NEWS.places) {
       buildNewsPlaces(); const P = NEWS.places, act = S.newsPlace;
       const rad = d => 8 + Math.sqrt(d.n) * 2.6;
-      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 9, getFillColor: [255, 93, 79, 38], stroked: false}));
-      layers.push(new deck.ScatterplotLayer({id: 'news-halo', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 3, filled: false, stroked: true, getLineColor: [255, 255, 255, 70], getLineWidth: 1, lineWidthUnits: 'pixels'}));
+      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 8, getFillColor: [233, 196, 111, 34], stroked: false}));
+      layers.push(new deck.ScatterplotLayer({id: 'news-halo', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 3, filled: false, stroked: true, getLineColor: [233, 196, 111, 80], getLineWidth: 1, lineWidthUnits: 'pixels'}));
       layers.push(new deck.ScatterplotLayer({id: 'news-dots', data: P, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: rad,
-        getFillColor: d => d.k === act ? [255, 93, 79, 255] : [24, 27, 35, 225], stroked: true, getLineColor: [255, 106, 92, 255], getLineWidth: 2.2, lineWidthUnits: 'pixels',
-        autoHighlight: true, highlightColor: [255, 120, 105, 120], updateTriggers: {getFillColor: act}}));
-      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: d => d.n >= 10 ? 11.5 : 11, getColor: [255, 255, 255, 255],
-        fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto'}));
-      if (this.zoom >= 4) layers.push(new deck.TextLayer({id: 'news-label', data: P.filter(p => p.lvl !== 'country' || this.zoom >= 5), getPosition: d => [d.lng, d.lat], getText: d => d.name,
-        getSize: 11.5, getColor: [255, 236, 232, 255], fontWeight: 600, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', getPixelOffset: d => [0, rad(d) + 13],
-        background: true, getBackgroundColor: [18, 21, 28, 200], backgroundPadding: [6, 3, 6, 3], getBorderColor: [255, 255, 255, 40], getBorderWidth: 1}));
+        getFillColor: d => d.k === act ? [233, 196, 111, 255] : [17, 34, 66, 235], stroked: true, getLineColor: [233, 196, 111, 255], getLineWidth: 2, lineWidthUnits: 'pixels',
+        autoHighlight: true, highlightColor: [233, 196, 111, 90], updateTriggers: {getFillColor: act}}));
+      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: d => d.n >= 10 ? 11.5 : 11,
+        getColor: d => d.k === act ? [17, 34, 66, 255] : [248, 226, 170, 255], fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', updateTriggers: {getColor: act}}));
     }
     layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
@@ -1081,7 +1078,7 @@ function geoLayers(sel) {
     const isSel = d => DEM[d.code] && DEM[d.code].id === sel;
     if (tint) out.push(new deck.PolygonLayer({id: 'geo-veil', data: [{p: [[-180, -85], [180, -85], [180, 85], [-180, 85]]}], getPolygon: d => d.p, getFillColor: [6, 9, 14, S.basemap === 'sat' ? 95 : 35], stroked: false, pickable: false}));
     out.push(new deck.PolygonLayer({id: 'geo-fill', data: GEO.cp, pickable: true, getPolygon: d => d.rings, getFillColor: fill,
-      getLineColor: [255, 255, 255, tint ? 95 : 0], getLineWidth: tint ? .7 : 0, lineWidthUnits: 'pixels', autoHighlight: true, highlightColor: [255, 255, 255, tint ? 40 : 28],
+      getLineColor: [255, 255, 255, tint ? 95 : 0], getLineWidth: tint ? .7 : 0, lineWidthUnits: 'pixels', autoHighlight: false,
       transitions: {getFillColor: {duration: 450}}, updateTriggers: {getFillColor: [pol, k, y, tint], getLineColor: tint, getLineWidth: tint}}));
     const selP = GEO.cp.filter(isSel);
     if (selP.length) {
@@ -1603,7 +1600,7 @@ function renderLayers() {
     const c = k => (INC.w || []).filter(a => a.c === k).length;
     $('#layerList').innerHTML = presetBar() + '<div class="custhead">Customize</div>' + section('wmap', 'On the map',
       row('w_ctry', 'Colour countries', multi(['#b3262e', '#f39a3a', '#e8ecef', '#1f9e8a']), (DEM.codes || []).length || '', 'Shade Europe, the US and Canada by the measure picked in the Countries tab. Off: countries stay clickable without colour')
-      + row('w_news', 'News by place', dot('#ff5d4f'), (NEWS.places || []).length || '', 'Headlines pinned to the place they name; click a dot to filter the briefing')
+      + row('w_news', 'News by place', `<span class="pinsw"><i class="sdot" style="background:#112242;box-shadow:0 0 0 2px #e9c46f"></i></span>`, (NEWS.places || []).length || '', 'Headlines pinned to the place they name; click a dot to filter the briefing')
       + row('w_wire', 'S2 Wire reports', `<img class="pinsw" src="${WIRE_ICON}" alt="">`, wireOnMap().length || '', 'One pin per place S2 reported on in the last 7 days: the latest paragraph and analyst comment')
       + row('w_inc', 'Incidents', dot('#ff483a'), (INC.w || []).length || '', 'Attacks, violent crime and unrest in Europe, the US and elsewhere, logged by S2 Underground')
       + row('na_bwt', 'US–Canada border waits', dot('#34c759'), (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
@@ -1748,6 +1745,32 @@ function markLegend(r) {
   m.hidden = false; m.style.left = p + '%'; m.querySelector('b').textContent = r.toFixed(1);
 }
 const URLS = s => (s.match(/https?:\/\/[^\s<>"']+/g) || []).slice(0, 3);
+/* the detail panel has room for context: related items around the one you opened */
+const kmBetween = (a, b) => { const R_ = 6371, dLa = (b.lat - a.lat) * Math.PI / 180, dLo = (b.lng - a.lng) * Math.PI / 180, q = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLo / 2) ** 2; return 2 * R_ * Math.asin(Math.sqrt(q)); };
+function relRow(y, col, meta) { return `<button class="rel" data-rel="${y.id}"><i style="background:${col}"></i><span><b>${esc(itemTitle(y))}</b><small>${esc(meta)}</small></span></button>`; }
+function relatedHTML(x) {
+  let rows = [], head = '';
+  const T = dayNum(todayISO);
+  if (x.kind === 'news' && x.places && x.places[0]) {
+    const p = x.places[0], k = p.k || p.iso;
+    rows = (NEWS.items || []).filter(n => n.id !== x.id && n.places.some(q => (q.k || q.iso) === k)).slice(0, 6).map(n => relRow(n, '#e9c46f', ago(n.at || n.seen)));
+    head = 'More about ' + p.name;
+  } else if (x.kind === 'inc') {
+    const pool = x.r === 'ir' ? INC.ir : INC.w, near = (pool || []).filter(y => y.id !== x.id && y.dn != null && y.dn > T - 45 && kmBetween(x, y) < (x.r === 'ir' ? 60 : 80));
+    rows = near.slice(0, 6).map(y => relRow(y, incT(y).hex, `${fmtDate(y.date)} · ${y.t} · ${Math.round(kmBetween(x, y))} km away`));
+    head = 'Nearby, last 45 days';
+  } else if (x.kind === 'wire') {
+    rows = (WIRE.items || []).filter(y => y.id !== x.id && y.place.toLowerCase() === x.place.toLowerCase()).slice(0, 5).map(y => relRow(y, '#e9c46f', y.rep.title));
+    head = 'Earlier Wire on ' + x.place;
+  } else if (x.kind === 'event') {
+    rows = events.filter(y => y.id !== x.id && y.dn != null && x.dn != null && Math.abs(y.dn - x.dn) <= 7 && kmBetween(x, y) < 20).sort((a, b) => b.dn - a.dn).slice(0, 6).map(y => relRow(y, REP[y.cat].c, `${fmtDate(y.date)} · ${catLabel(y)} · ${Math.round(kmBetween(x, y))} km`));
+    head = 'Nearby that week';
+  } else if (x.kind === 'brief') {
+    rows = (NA.brief || []).filter(y => y.id !== x.id && y.src_ === x.src_).slice(0, 5).map(y => relRow(y, BRIEF_SRC[y.src_].c, ago(y.at)));
+    head = 'Also from ' + BRIEF_SRC[x.src_].lbl;
+  }
+  return rows.length ? `<div class="dsec">${esc(head)}</div><div class="rels">${rows.join('')}</div>` : '';
+}
 function renderDetail(x) {
   const orig = x;
   const src = SRC[x.src] || SRC.main;
@@ -1878,6 +1901,7 @@ function renderDetail(x) {
     ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
     ${x._bars || ''}
     ${links.length ? srcCard(links[0]) + links.slice(1).map(u => srcCard(u, true)).join('') : ''}
+    ${relatedHTML(orig)}
     ${imgs.length ? `<div class="dimgs">${imgs.map(s => `<img src="${esc(s)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>` : ''}
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
@@ -1886,15 +1910,17 @@ function renderDetail(x) {
       ${x._chips != null ? x._chips : x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'wire' || x.kind === 'wirerep' ? `<a class="chip" href="https://publish.obsidian.md/s2underground" target="_blank" rel="noopener">S2 GhostNotes</a>` : x.kind === 'inc' ? `<a class="chip" href="${REF_SRC.s2[1]}" target="_blank" rel="noopener">S2 Underground CIP</a>` : x.kind === 'ref' ? `<a class="chip" href="${REF_SRC[x.src][1]}" target="_blank" rel="noopener">${esc(REF_SRC[x.src][0])}</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
   // long text folds to a few lines with a toggle, so the card stays compact
-  document.querySelectorAll('#dBody p.ddesc').forEach(dd => { if (dd.textContent.length > 300 && !dd.querySelector('small')) { dd.classList.add('clamp'); const b = document.createElement('button'); b.className = 'more'; b.textContent = 'Show more'; b.onclick = () => { const c = dd.classList.toggle('clamp'); b.textContent = c ? 'Show more' : 'Show less'; }; dd.after(b); } });
+  document.querySelectorAll('#dBody p.ddesc').forEach(dd => { if (dd.textContent.length > 1100 && !dd.querySelector('small')) { dd.classList.add('clamp'); const b = document.createElement('button'); b.className = 'more'; b.textContent = 'Show more'; b.onclick = () => { const c = dd.classList.toggle('clamp'); b.textContent = c ? 'Show more' : 'Show less'; }; dd.after(b); } });
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
   $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || (x.kind === 'inc' && S.theatre === 'iran') ? 'visible' : 'hidden';
   if (x.kind === 'news' || x.kind === 'wirerep' || (x.kind === 'wire' && !x.placed)) $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
   document.querySelectorAll('#dBody [data-wire]').forEach(b => b.onclick = () => { const id = +b.dataset.wire; if (id) select(id, true); });
+  document.querySelectorAll('#dBody [data-rel]').forEach(b => b.onclick = () => select(+b.dataset.rel, true));
+  document.body.classList.add('dopen');
 }
-function closeDetail() { LIVE.sel = null; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
+function closeDetail() { LIVE.sel = null; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); document.body.classList.remove('dopen'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
   if (S.theatre === 'iran') { const L = S.incList || [], i = L.findIndex(a => a.id === S.selected), n = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i) + d))]; if (n) select(n.id, true); return; }
   const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
