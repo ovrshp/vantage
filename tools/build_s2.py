@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""S2 Underground Common Intelligence Picture (CC BY-NC-SA 4.0) and public infrastructure layers.
+
+  python tools/build_s2.py        -> data/s2.js        incidents (every 30 minutes)
+  python tools/build_s2.py ref    -> data/ref-*.json   reference layers (weekly)
+
+Privacy rules applied here, before anything reaches the site:
+  * street addresses are never copied; US incident points are rounded to ~100 m
+  * suspect names and photos are never copied, and a suspect's name is removed from the notes
+  * listings of organisations, meeting places, "safehouses" and protest sites are not collected
+"""
+import datetime, io, json, re, sys, time, urllib.parse, urllib.request, zipfile
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent.parent / "data"
+UA = {"User-Agent": "Mozilla/5.0 (Vantage geomonitor; +https://ovrshp.github.io/vantage/)", "Referer": "https://www.arcgis.com/"}
+S2 = "https://services.arcgis.com/OeCRCKr7XFYQNdyJ/arcgis/rest/services/"
+TODAY = datetime.datetime.now(datetime.timezone.utc).date()
+
+
+def get(url, tries=4):
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90).read()
+        except Exception as e:
+            if i == tries - 1:
+                raise
+            print("retry", url[:90], e)
+            time.sleep(4 * (i + 1))
+
+
+def query(layer, where="1=1", fields="*", geom=True, offset=None, prec=5, page=2000):
+    """All features of an ArcGIS feature layer, in WGS84."""
+    out, start = [], 0
+    while True:
+        p = {"where": where, "outFields": fields, "returnGeometry": "true" if geom else "false", "outSR": 4326,
+             "orderByFields": "OBJECTID", "resultOffset": start, "resultRecordCount": page, "geometryPrecision": prec, "f": "json"}
+        if offset:
+            p["maxAllowableOffset"] = offset
+        j = json.loads(get(layer + "/query?" + urllib.parse.urlencode(p)))
+        if "error" in j:
+            raise RuntimeError(f"{layer}: {j['error']}")
+        fs = j.get("features", [])
+        out += fs
+        if not fs or not (j.get("exceededTransferLimit") or len(fs) == page):
+            return out
+        start += len(fs)
+
+
+def txt(v, n=600):
+    if v is None:
+        return ""
+    v = re.sub(r"<[^>]+>", " ", str(v)).replace("&nbsp;", " ").replace("&amp;", "&")
+    return re.sub(r"\s+", " ", v).strip()[:n]
+
+
+def links(a, keys):
+    out = []
+    for k in keys:
+        for u in re.findall(r"https?://[^\s<>\"']+", str(a.get(k) or "")):
+            u = u.rstrip(".,)")
+            if u not in out:
+                out.append(u)
+    return out[:4]
+
+
+def num(v):
+    try:
+        return max(0, int(v or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def words(s):
+    """USAKineticStrike -> USA Kinetic Strike"""
+    s = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", str(s or "").strip())
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def pt(f, dec):
+    g = f.get("geometry") or {}
+    x, y = g.get("x"), g.get("y")
+    if x is None or y is None or (abs(x) < 1e-6 and abs(y) < 1e-6) or abs(y) > 85:
+        return None
+    return round(y, dec), round(x, dec)
+
+
+def date_of(v):
+    if v in (None, ""):
+        return None, None
+    d = datetime.datetime.fromtimestamp(v / 1000, datetime.timezone.utc).date() if isinstance(v, (int, float)) else None
+    if d is None:
+        return None, None
+    if d > TODAY + datetime.timedelta(days=1):       # typed in the future: keep it, but don't trust it
+        return None, d.isoformat()
+    return d.isoformat(), None
+
+
+# ---------------- incidents ----------------
+NOT_INCIDENT = re.compile(r"site$|staging|biolab|falseflag|safehouse|observationpost|trainingfacility|encampment|patrol|support|ukrainewarstrike", re.I)
+
+IR_CAT = [("us", r"^USA(Kinetic|.*Strike)"), ("missile", r"Ballistic|Missile"), ("ship", r"Merchant|Tanker|Vessel(Sunk|Struck)"),
+          ("drone", r"FPV|Drone|ATGM|Shahed"), ("loss", r"Downed|Warship|USVSunk|Struck$|Sunk$"), ("naval", r"Mine|Interdiction|Seiz|Board")]
+W_CAT = [("shooting", r"small ?arms|shoot|sniper|gun"), ("stabbing", r"stab|knife|machete"), ("bomb", r"ied|bomb|explos|incend|grenade|chemical"),
+         ("arson", r"arson|fire"), ("ramming", r"ramming|vehicle"), ("riot", r"riot|loot|mob|takeover|unrest|brawl"),
+         ("strike", r"strike|missile|drone|vessel|war|plane|aircraft"), ("sabotage", r"sabotage|vandal|cable"),
+         ("violence", r"killing|murder|assault|attack|kidnap|traffick|hostage")]
+NICE = {"USAKineticStrike": "US strike", "IranianBallisticMissileStrike": "Iranian ballistic missile strike", "MerchantVesselSunk": "Merchant vessel sunk",
+        "MerchantVesselStruck": "Merchant vessel struck", "FPVDroneStrike": "FPV drone strike", "IranWarshipStruck": "Iranian warship struck",
+        "AmericanAircraftDowned": "US aircraft downed", "IranianMinelaying": "Iranian mine-laying", "USAMaritimeInterdiction": "US maritime interdiction",
+        "ATGMStrike": "Anti-tank missile strike", "USAUSVSunk": "US uncrewed vessel sunk", "DownedIranianAircraft": "Iranian aircraft downed",
+        "IsolatedPersonnel": "Isolated personnel", "SmallArmsAttack": "Small-arms attack", "MassFightMobIncident": "Mass fight / mob incident",
+        "StreetTakeover": "Street takeover", "VehicleRammingAttack": "Vehicle-ramming attack", "MassStabbing": "Mass stabbing", "ActiveShooter": "Active shooter",
+        "CivilianPlaneCrash": "Civilian plane crash", "ChemicalWeaponsAttack": "Chemical attack"}
+
+
+def cat(t, table):
+    for k, rx in table:
+        if re.search(rx, t, re.I):
+            return k
+    return "other"
+
+
+def scrub(text, names):
+    for nm in names:
+        parts = [p for p in re.split(r"[\s,]+", nm) if len(p) > 2]
+        for p in sorted(set([nm] + parts), key=len, reverse=True):
+            text = re.sub(r"\b" + re.escape(p) + r"\b", "the suspect", text, flags=re.I)
+    return re.sub(r"(the suspect)(\s+the suspect)+", r"\1", text)
+
+
+def incident(a, f, src, region, tkey, dec, notes_keys, link_keys, title_key=None, names=()):
+    t_raw = str(a.get(tkey) or "").strip()
+    if not t_raw or NOT_INCIDENT.search(t_raw.replace(" ", "")):
+        return None
+    p = pt(f, dec)
+    if not p:
+        return None
+    d, dx = date_of(a.get("Date"))
+    notes = " · ".join(x for x in (txt(a.get(k)) for k in notes_keys) if x)
+    if names:
+        notes = scrub(notes, names)
+    killed = {k[:-6].lower(): num(a.get(k)) for k in a if k.endswith("Killed") or k == "UknownKilled"}
+    wounded = {k[:-7].lower(): num(a.get(k)) for k in a if k.endswith("Wounded")}
+    cas = {g: [killed.get(g, 0) + (killed.get("uknown", 0) if g == "unknown" else 0), wounded.get(g, 0)] for g in ("civilian", "friendly", "enemy", "neutral", "unknown")}
+    cas = {g: v for g, v in cas.items() if v[0] or v[1]}
+    x = {"s": src, "r": region, "d": d, "t": NICE.get(t_raw.replace(" ", ""), words(t_raw)), "c": cat(t_raw, IR_CAT if region == "ir" else W_CAT),
+         "lat": p[0], "lng": p[1], "u": links(a, link_keys)}
+    if dx:
+        x["dx"] = dx
+    mo = txt(a.get("AttackMotive") or "", 80)
+    if mo and mo.lower() not in ("null", "unknown", "none"):
+        x["m"] = mo
+    if title_key and txt(a.get(title_key), 120):
+        x["n"] = txt(a.get(title_key), 120)
+    if notes:
+        x["o"] = notes[:700]
+    if cas:
+        x["cas"] = cas
+    if txt(a.get("ReportCredit"), 60):
+        x["by"] = txt(a.get("ReportCredit"), 60)
+    return x
+
+
+def build_incidents():
+    items = []
+    feeds = [
+        ("Iran_Kinetic_Events/FeatureServer/3", "irk", "ir", "IncidentType", 4, ("Description", "Notes"), ("Research1", "Research2", "Research3"), "IncidentName"),
+        ("Kinetic_Activity_Tracker_Europe/FeatureServer/22", "euk", "eu", "AttackType", 4, ("Notes",), ("Research", "Research2"), None),
+        ("KineticActivitiesTrackerOCONUS/FeatureServer/21", "ock", "oc", "AttackType", 4, ("Notes",), ("Research", "Research2"), None),
+        ("Domestic_Terrorism_Tracker/FeatureServer/1", "usk", "us", "AttackType", 3, ("Notes",), ("Research", "Research2", "Research3", "Research4"), None),
+    ]
+    for path, src, region, tkey, dec, nk, lk, title in feeds:
+        n0 = len(items)
+        for f in query(S2 + path):
+            x = incident(f["attributes"], f, src, region, tkey, dec, nk, lk, title)
+            if x:
+                items.append(x)
+        print(f"{src}: {len(items) - n0}")
+    # Cultural Crime Tracker: suspect names and photos dropped, names scrubbed from the notes
+    n0 = len(items)
+    for f in query(S2 + "Cultural_Crime_Tracker/FeatureServer/20"):
+        a = f["attributes"]
+        names = [n for n in re.split(r"\s*(?:,|;|/|\band\b|&)\s*", str(a.get("SuspectName") or "")) if n.strip() and n.strip().lower() not in ("unknown", "0")]
+        x = incident({**a, "AttackType": a.get("CrimeType")}, f, "cct", "us", "AttackType", 3, ("Notes",), ("Research1", "Research2"), None, names)
+        if x:
+            items.append(x)
+    print(f"cct: {len(items) - n0}")
+    items.sort(key=lambda x: (x["d"] or "0000"), reverse=True)
+    out = {"source": "S2 Underground Common Intelligence Picture", "license": "CC BY-NC-SA 4.0",
+           "home": "https://www.arcgis.com/apps/mapviewer/index.html?webmap=204a59b01f4443cd96718796fd102c00",
+           "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items}
+    f = OUT / "s2.js"
+    if f.exists():
+        try:
+            prev = json.loads(f.read_text("utf-8")[len("window.GEO_S2="):].rstrip().rstrip(";"))
+            if prev.get("items") == items:
+                return print("no change")
+        except Exception:
+            pass
+    f.write_text("window.GEO_S2=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
+    print(len(items), "incidents")
+
+
+# ---------------- reference layers ----------------
+def paths(f, dec):
+    g = f.get("geometry") or {}
+    out = []
+    for p in g.get("paths") or g.get("rings") or []:
+        q = []
+        for x, y in p:
+            c = [round(x, dec), round(y, dec)]
+            if not q or q[-1] != c:
+                q.append(c)
+        if len(q) >= 2:
+            out.append(q)
+    return out
+
+
+def centre(f):
+    rings = (f.get("geometry") or {}).get("rings") or []
+    if not rings:
+        return None
+    r = max(rings, key=len)
+    xs, ys = [p[0] for p in r], [p[1] for p in r]
+    return round(sum(ys) / len(ys), 4), round(sum(xs) / len(xs), 4)
+
+
+def site_rows(path, kmap, extra=()):
+    rows = []
+    for f in query(S2 + path):
+        a, p = f["attributes"], pt(f, 4)
+        t = str(a.get("InstallationType") or "").strip()
+        if not p or not t or NOT_INCIDENT.search(t):
+            continue
+        rows.append([p[1], p[0], cat(t, kmap), words(t), txt(a.get("InstallationName"), 90), txt(a.get("OperationalStatus"), 30)] + [txt(a.get(k), 200) for k in extra])
+    return rows
+
+
+SITE_CAT = [("nuclear", r"nuclear|enrich|reactor|centrifuge"), ("missile", r"missile|silo|icbm|launch"), ("air", r"air(base|field|craft|port)|hangar|helipad"),
+            ("ad", r"sam|aaa|radar|air ?defen"), ("naval", r"port|harbo|naval|pier|sub"), ("bunker", r"bunker|tunnel|underground"),
+            ("ammo", r"ammo|munition|depot|storage"), ("energy", r"petrol|oil|gas|refin|dam|power|desal|rig"), ("ground", r"gun|base|barrack|operating|garrison|hq|command")]
+
+
+def kml_polys(raw):
+    if raw[:2] == b"PK":
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        raw = z.read(next(n for n in z.namelist() if n.lower().endswith(".kml")))
+    s = raw.decode("utf-8", "ignore")
+    out = []
+    for pm in re.findall(r"<Placemark[\s\S]*?</Placemark>", s):
+        name = txt((re.search(r"<name>([\s\S]*?)</name>", pm) or [None, ""])[1], 80)
+        for c in re.findall(r"<coordinates>([\s\S]*?)</coordinates>", pm):
+            pts = [[round(float(v.split(",")[0]), 4), round(float(v.split(",")[1]), 4)] for v in c.split() if v.count(",") >= 1]
+            if len(pts) >= 2:
+                out.append({"n": name, "p": pts})
+    return out
+
+
+def build_ref():
+    # Iran & Gulf
+    iran = {"sites": site_rows("Iran_Common_Intelligence_Picture/FeatureServer/2", SITE_CAT)}
+    iran["infra"] = site_rows("Persian_Gulf_Critical_Infrastructure/FeatureServer/22", SITE_CAT, ("FacilityOwner",))
+    pl = query("https://services.arcgis.com/jDGuO8tYggdCCnUJ/arcgis/rest/services/Persian_Gulf_and_Caspian_Sea_Existing_and_Proposed_Gas_and_Oil_Pipelines/FeatureServer/0", offset=0.005, prec=3)
+    iran["pipes"] = []
+    for f in pl:
+        a = f["attributes"]
+        nm = next((txt(a[k], 80) for k in a if re.search(r"name", k, re.I) and a[k]), "")
+        st = next((txt(a[k], 30) for k in a if re.search(r"status|exist|propos", k, re.I) and a[k]), "")
+        for p in paths(f, 3):
+            iran["pipes"].append({"n": nm, "s": st, "p": p})
+    try:
+        iran["mines"] = kml_polys(get("https://www.arcgis.com/sharing/rest/content/items/a3bcdd64dea34da18ad8f3bbf9255a4f/data"))
+    except Exception as e:
+        print("minefield:", e)
+        iran["mines"] = []
+    # World
+    world = {"pla": site_rows("China_PLA_Centers_of_Gravity/FeatureServer/0", SITE_CAT, ("Personnel",)),
+             "sau": site_rows("Saudi_Arabia_Centers_of_Gravity/FeatureServer/0", SITE_CAT, ("Personnel",))}
+    CAB = "https://services.arcgis.com/bDAhvQYMG4WL8O5o/arcgis/rest/services/Global_Submarine_Cable_Map/FeatureServer/"
+    world["cables"] = []
+    for f in query(CAB + "1", offset=0.02, prec=2):
+        a = f["attributes"]
+        ps = paths(f, 2)
+        if ps:
+            world["cables"].append({"n": txt(a.get("Name"), 90), "cap": txt(a.get("Capacity_G"), 30), "km": a.get("Distance_K"), "y": txt(a.get("InService"), 12),
+                                    "u": txt(a.get("URL1"), 200), "p": ps})
+    world["landing"] = [[p[1], p[0], txt(a.get("Name"), 80), txt(a.get("Country"), 40)] for f in query(CAB + "0") for a, p in [(f["attributes"], pt(f, 3))] if p]
+    # United States (public federal datasets: EIA, HIFLD, DoD MIRTA)
+    us = {}
+    PP = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/"
+    us["plants"] = [[p[1], p[0], txt(a.get("Plant_Name"), 80), txt(a.get("PrimSource"), 30), round(a.get("Total_MW") or 0), txt(a.get("Utility_Na"), 80), txt(a.get("State"), 20)]
+                    for f in query(PP + "Power_Plants_in_the_US/FeatureServer/0", "Total_MW>=100", "Plant_Name,PrimSource,Total_MW,Utility_Na,State")
+                    for a, p in [(f["attributes"], pt(f, 3))] if p]
+    us["tx"] = [{"v": int(a.get("VOLTAGE") or 0), "o": txt(a.get("OWNER"), 60), "p": p}
+                for f in query(PP + "US_Electric_Power_Transmission_Lines/FeatureServer/0", "VOLTAGE>=345", "VOLTAGE,OWNER", offset=0.01, prec=3)
+                for a in [f["attributes"]] for p in paths(f, 3)]
+    us["subs"] = [[p[1], p[0], txt(a.get("NAME"), 60), int(a.get("MAX_VOLT") or 0), txt(a.get("STATE"), 4)]
+                  for f in query("https://services6.arcgis.com/OO2s4OoyCZkYJ6oE/arcgis/rest/services/Substations/FeatureServer/0", "MAX_VOLT>=345", "NAME,MAX_VOLT,STATE")
+                  for a, p in [(f["attributes"], pt(f, 3))] if p]
+    us["pipes"] = [{"t": "petro", "n": txt(a.get("Pipename") or a.get("Opername"), 60), "p": p}
+                   for f in query(PP + "Petroleum_Products_Pipelines_1/FeatureServer/0", offset=0.01, prec=3) for a in [f["attributes"]] for p in paths(f, 3)]
+    us["pipes"] += [{"t": "ngl", "n": txt(a.get("OperatorNa"), 60), "p": p}
+                    for f in query("https://services2.arcgis.com/LYMgRMwHfrWWEg3s/arcgis/rest/services/HIFLD_US_Natural_Gas_Liquid_Pipelines/FeatureServer/0", offset=0.03, prec=2)
+                    for a in [f["attributes"]] for p in paths(f, 2) if len(p) >= 2]
+    us["mil"] = [[c[1], c[0], txt(a.get("SITENAME") or a.get("FEATURENAME"), 90), txt(a.get("SITEREPORTINGCOMPONENT"), 30), txt(a.get("STATENAMECODE"), 20), txt(a.get("SITEOPERATIONALSTATUS"), 20)]
+                 for f in query(PP + "MIRTA_Polygons_A_view/FeatureServer/0", offset=0.01, prec=3) for a, c in [(f["attributes"], centre(f))] if c]
+    built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for name, d in (("iran", iran), ("world", world), ("us", us)):
+        d["built"] = built
+        s = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+        (OUT / f"ref-{name}.json").write_text(s, "utf-8")
+        print(f"ref-{name}.json", f"{len(s) / 1e6:.2f} MB", {k: len(v) for k, v in d.items() if isinstance(v, list)})
+
+
+if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    build_ref() if sys.argv[1:] == ["ref"] else build_incidents()
