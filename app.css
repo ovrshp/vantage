@@ -1078,3 +1078,27 @@ body:not([data-theatre=world]) #dock .wonly-btn{display:none}
 #detail .dhero .dsym{flex:none;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 #detail .dhero .dsym.dot{width:18px;height:18px;border-radius:50%;margin:0 6px;box-shadow:0 0 0 3px rgba(255,255,255,.15)}
 #detail .dhero.und .dsym{margin-right:2px}
+
+/* ===== v32: one visual language — gold accent, consistent selection, focus and motion ===== */
+:root{--gold:#e9c46f;--gold2:#f6dfa3;--gold-a:rgba(233,196,111,.16)}
+/* country card: flag beside the name */
+#detail .dctry{display:flex;align-items:center;gap:12px}
+#detail .dflag{flex:none;width:44px;height:33px;object-fit:cover;border-radius:7px;box-shadow:0 0 0 1px rgba(255,255,255,.25),0 6px 16px -6px rgba(0,0,0,.6)}
+/* switches, chips, tabs and selection all use the gold accent */
+.lrow[aria-pressed=true] .tg{background:linear-gradient(180deg,#f3d58c,#c99a45)!important}
+.mets button.on,.chips button.on{color:#1a1408!important;background:linear-gradient(180deg,#f6dfa3,#ddb462)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 8px -2px rgba(233,196,111,.5)!important}
+.item.sel{background:linear-gradient(90deg,var(--gold-a),rgba(255,255,255,.04) 70%)!important;box-shadow:inset 2px 0 0 var(--gold)!important}
+.item:hover{background:rgba(255,255,255,.05)}
+.ptabs button.on,.ptabs button[aria-selected=true]{color:#fff}
+.ptabs button.on::after,.ptabs button[aria-selected=true]::after{background:var(--gold)!important}
+.rgrp button.on{color:var(--gold2)!important}
+#dock button.on svg{filter:drop-shadow(0 0 5px rgba(233,196,111,.45))}
+.tbmid .seg.theatre button.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(233,196,111,.35)!important}
+.linkbtn{color:var(--gold)!important}
+/* scrollbars */
+#feed,#paneLayers,#dBody,.pane{scrollbar-color:rgba(233,196,111,.28) transparent}
+/* keyboard users can see where they are */
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:10px}
+button:focus:not(:focus-visible){outline:none}
+/* respect reduced-motion settings */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}}
