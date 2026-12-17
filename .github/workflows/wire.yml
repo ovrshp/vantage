@@ -1,0 +1,26 @@
+name: The Wire (S2 Underground daily report)
+on:
+  push:
+    paths: ["tools/build_wire.py", ".github/workflows/wire.yml"]
+  schedule:
+    - cron: "17 */2 * * *"   # every 2 hours
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: wire, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Collect reports
+        run: python tools/build_wire.py
+      - name: Commit if changed
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          [ -f data/wire.js ] && git add data/wire.js
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "The Wire $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi
