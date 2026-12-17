@@ -1030,6 +1030,12 @@ function demLegend() {
   const L = $('#demLegend'); if (!L) return;
   if (econOn()) {
     L.hidden = !ECON.d; if (L.hidden) return;
+    if (EMET[S.emet].cat) {
+      const T = TRUST.d, cnt = {ok: 0, some: 0, strong: 0}; let nr = 0;
+      for (const c of ECON.codes) { const o = tOf(c); if (o && o.b) cnt[o.b]++; else nr++; }
+      L.innerHTML = `<div class="lt">Can the GDP growth figures be trusted?</div><div class="ally">${Object.entries(TBADGE).map(([b, t]) => `<span><i style="background:${t.c}"></i>${t.l} <b>${cnt[b]}</b></span>`).join('')}<span><i style="background:#3a404b"></i>Not rated <b>${nr}</b></span></div><div class="la">${T ? `Night lights vs reported growth, ${T.per[0]}–${T.per[3]} · V-Dem · World Bank SPI` : 'Not available right now'}</div>`;
+      return;
+    }
     const m = EMET[S.emet], st = m.stops, lo = st[0][0], hi = st[st.length - 1][0], pct = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)), y = econYear();
     const x = byId.get(S.selected), v = x && x.kind === 'ctry' ? evAt(x.code, S.emet, y) : null;
     L.innerHTML = `<div class="lt">${esc(m.long)} · ${esc(m.unit)} · ${y}${yStat(y) ? ' · ' + yStat(y) : ''}</div>
@@ -1054,12 +1060,12 @@ function demLegend() {
 }
 
 /* ---------- economy: IMF World Economic Outlook for every country, US Treasury for the US ---------- */
-const ECON = {}, CT = {};   // CT: countries outside the demographics set, clickable for their economy
+const ECON = {}, CT = {}, TRUST = {};   // CT: countries outside the demographics set, clickable for their economy; TRUST: the GDP credibility check
 let econP = null;
 const ctryObj = c => DEM[c] || CT[c];
 S.lens = (() => { try { return localStorage.getItem('northstar.lens') === 'econ' ? 'econ' : 'events'; } catch (_) { return 'events'; } })();
 S.emet = 'gdp'; S.eyear = null; S.lensPrev = null;
-try { const e = localStorage.getItem('northstar.emet'); if (e && ['gdp', 'bal', 'debt', 'cpi', 'unemp'].includes(e)) S.emet = e; } catch (_) {}
+try { const e = localStorage.getItem('northstar.emet'); if (e && ['gdp', 'bal', 'debt', 'cpi', 'unemp', 'trust'].includes(e)) S.emet = e; } catch (_) {}
 const econOn = () => S.theatre === 'world' && S.lens === 'econ';
 // orange reads as strain, blue as healthy, the pale middle as normal: an orange/blue pair stays clear with colour blindness
 const DIV = ['#6e3417', '#a35a2c', '#d39a6b', '#ece6da', '#a9c6d6', '#6f9cbc', '#3f6e9c', '#26466f'];
@@ -1076,12 +1082,19 @@ const EMET = {
     desc: 'How much consumer prices rose over the year, on average.'},
   unemp: {lbl: 'Unemployment', long: 'Unemployment', unit: '% of the labour force', fmt: v => v.toFixed(1) + '%', sort: -1, stops: SEQ([2, 4, 6, 8, 11, 15, 22, 30], ['#a9c6d6', ...WARM]),
     desc: 'People without a job who are looking for one, as a share of everyone working or looking. National definitions differ; where the IMF has no figure the World Bank\'s ILO estimate is used.'},
+  trust: {lbl: 'GDP trust', long: 'How far reported growth can be trusted', unit: 'night lights, political checks, statistics office', fmt: v => TBADGE[['ok', 'some', 'strong'][Math.round(v)]].l, sort: -1, cat: true,
+    stops: SEQ([0, 1, 2], ['#6f9cbc', '#d8a878', '#a35a2c']),
+    desc: 'A credibility check, not a verdict. It compares each country\'s reported GDP growth since 2013 with the growth of its night lights seen from space, against what democracies report for the same light growth, and weighs in political checks (V-Dem) and the strength of the statistics office (World Bank). Light tracks factories, homes and roads better than finance or software, so a doubt is a reason to look closer, not proof of fake numbers.'},
 };
+// GDP trust badge: label, colour (blue = consistent, orange = doubts, the same colour-blind-safe pair as the other measures)
+const TBADGE = {ok: {l: 'Consistent', c: '#6f9cbc', v: 0}, some: {l: 'Some doubts', c: '#d8a878', v: 1}, strong: {l: 'Strong doubts', c: '#a35a2c', v: 2}};
+const tOf = c => (TRUST.d && TRUST.d.countries[c]) || null;
+const trustV = c => { const o = tOf(c); return o && o.b ? TBADGE[o.b].v : null; };
 const ESRC = {imf: 'IMF', wb: 'World Bank'};
 const inkOf = (stops, v) => ramp(stops, v).map(x => Math.round(x + (255 - x) * .42));
 function loadEcon() {
-  if (!econP) econP = Promise.all([loadScript('data/econ.js?' + BUST()), loadGeo()]).then(() => {
-    const d = window.GEO_ECON; ECON.d = d; ECON.s = {};
+  if (!econP) econP = Promise.all([loadScript('data/econ.js?' + BUST()), loadScript('data/trust.js?' + BUST()).catch(() => null), loadGeo()]).then(() => {
+    const d = window.GEO_ECON; ECON.d = d; ECON.s = {}; TRUST.d = window.GEO_TRUST || null;
     for (const [c, o] of Object.entries(d.countries)) {
       const s = {};
       for (const [k, a] of Object.entries(o.s)) { if (!a) continue; const m = {}; a.slice(1).forEach((v, i) => { if (v != null) m[a[0] + i] = v; }); s[k] = m; }
@@ -1100,7 +1113,7 @@ function loadEcon() {
   return econP;
 }
 const eS = (c, k) => (ECON.s && ECON.s[c] && ECON.s[c][k]) || {};
-const evAt = (c, k, y) => { const v = eS(c, k)[y]; return v == null ? null : v; };
+const evAt = (c, k, y) => { if (k === 'trust') return trustV(c); const v = eS(c, k)[y]; return v == null ? null : v; };
 const econYear = () => { const Y = ECON.d ? ECON.d.year : new Date().getFullYear(); return Math.max(2000, Math.min(Y + 1, S.eyear ?? Y)); };
 const yStat = y => !ECON.d ? '' : y > ECON.d.year ? 'IMF projection' : y === ECON.d.year ? 'IMF estimate' : '';
 const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
@@ -1110,6 +1123,7 @@ const EXTRA_STATS = {
   debt: vs => [[vs.filter(v => v > 100).length, 'Debt over 100%'], [vs.filter(v => v > 60).length, 'Over 60%']],
   cpi: vs => [[vs.filter(v => v > 10).length, 'Above 10%'], [vs.filter(v => v <= 3).length, 'At 3% or less']],
   unemp: vs => [[vs.filter(v => v > 10).length, 'Above 10%'], [vs.filter(v => v < 5).length, 'Below 5%']],
+  trust: vs => [[vs.filter(v => v === 1).length, 'Some doubts'], [vs.filter(v => v === 0).length, 'Consistent']],
 };
 function renderEcon() {
   $('#feedTitle').textContent = 'Briefing';
@@ -1117,6 +1131,7 @@ function renderEcon() {
   if (!ECON.d) { loadEcon(); $('#feed').innerHTML = '<div class="empty">Loading IMF figures…</div>'; setStats([['–', ''], ['–', ''], ['–', '']]); return; }
   if (ready) M.draw();
   const k = S.emet, m = EMET[k], y = econYear(), q = S.q.toLowerCase();
+  if (m.cat) return renderTrustList(q);
   const all = ECON.codes.map(c => ({c, v: evAt(c, k, y)})).filter(r => r.v != null);
   const vs = all.map(r => r.v), md = median(vs);
   setStats([[md != null ? m.fmt(md) : '–', 'Median country'], ...EXTRA_STATS[k](vs)]);
@@ -1129,15 +1144,30 @@ function renderEcon() {
   }).join('') + `<div class="lnote">${esc(m.desc)} Source: IMF World Economic Outlook${ECON.d.weo ? ', ' + esc(ECON.d.weo) : ''}, through its DataMapper; World Bank where the IMF has no series. ${y >= ECON.d.year ? `${y} figures are ${y > ECON.d.year ? 'IMF projections' : 'IMF estimates'}, not final official results.` : ''}</div>`;
   demLegend();
 }
+// the GDP trust list: strongest doubts first, then by how far reported growth runs ahead of the lights
+function renderTrustList(q) {
+  const m = EMET.trust, T = TRUST.d;
+  if (!T) { setStats([['–', ''], ['–', ''], ['–', '']]); $('#feedCount').textContent = ''; $('#feed').innerHTML = '<div class="empty">The GDP trust check is not available right now.</div>'; demLegend(); return; }
+  const all = ECON.codes.map(c => ({c, v: trustV(c), o: tOf(c)})).filter(r => r.v != null), vs = all.map(r => r.v);
+  setStats([[vs.filter(v => v === 2).length, 'Strong doubts'], ...EXTRA_STATS.trust(vs)]);
+  $('#feedCount').textContent = `growth ${T.per[0]}–${T.per[3]} · not a verdict`;
+  const rows = all.filter(r => !q || ctryName(r.c).toLowerCase().includes(q)).sort((a, b) => b.v - a.v || b.o.gap - a.o.gap);
+  $('#feed').innerHTML = rows.map((r, i) => {
+    const x = ctryObj(r.c); if (!x) return '';
+    const b = TBADGE[r.o.b], g = r.o.gap;
+    return `<button class="item ctry${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="wd rank"><b>${i + 1}</b></span><span><span class="t">${esc(ctryName(r.c))}<span class="val" style="color:${b.c}">${b.l}</span></span><span class="m"><span>${Math.abs(g) < .5 ? 'growth in line with its lights' : `growth ${Math.abs(g).toFixed(1)} pts a year ${g > 0 ? 'above' : 'below'} what its lights suggest`}</span></span></span></button>`;
+  }).join('') + `<div class="lnote">${esc(m.desc)} Sources: VIIRS night lights (Earth Observation Group, summed by country by T. Hotham), V-Dem ${esc(T.vdem || '')}, World Bank Statistical Performance Indicators ${T.spiYear || ''}, IMF real GDP growth. Method after Martinez (2022). ${ECON.codes.length - all.length} countries are not rated: too little light to compare, or no growth series.</div>`;
+  demLegend();
+}
 function econControls() {
   const box = $('#euCtl'); if (!box) return;
   box.hidden = !(S.theatre === 'world' && S.pane === 'countries'); if (box.hidden) return;
   const Y = ECON.d ? ECON.d.year : null, y = econYear();
-  const sig = ['econ', S.emet, !!ECON.d].join('|');
+  const cat = EMET[S.emet].cat, sig = ['econ', S.emet, !!ECON.d].join('|');
   if (box.dataset.sig === sig) { const r = $('#eyR'), l = $('#eyL'), n = $('#eyN'), b = $('#eyPlay'); if (r && document.activeElement !== r) r.value = y; if (l) l.textContent = y; if (n) n.textContent = yStat(y) || 'Reported'; if (b) b.textContent = S.eplaying ? '❚❚' : '▶'; return; }
   box.dataset.sig = sig;
   box.innerHTML = `<div class="mets" id="eMets">${Object.entries(EMET).map(([k, m]) => `<button data-e="${k}" class="${k === S.emet ? 'on' : ''}">${m.lbl}</button>`).join('')}</div>`
-    + (Y ? `<div class="yr"><button id="eyPlay" title="Play through the years">${S.eplaying ? '❚❚' : '▶'}</button><input type="range" id="eyR" min="2000" max="${Y + 1}" step="1" value="${y}" aria-label="Year"><b id="eyL">${y}</b></div><div class="eyn" id="eyN">${yStat(y) || 'Reported'}</div>` : '');
+    + (Y && !cat ? `<div class="yr"><button id="eyPlay" title="Play through the years">${S.eplaying ? '❚❚' : '▶'}</button><input type="range" id="eyR" min="2000" max="${Y + 1}" step="1" value="${y}" aria-label="Year"><b id="eyL">${y}</b></div><div class="eyn" id="eyN">${yStat(y) || 'Reported'}</div>` : '');
 }
 let eyT = null;
 function eyPlay(on) {
@@ -1157,7 +1187,7 @@ function setLens(l) {
 }
 document.addEventListener('click', e => {
   const lb = e.target.closest('#lens button'); if (lb) { if (lb.dataset.l !== S.lens) setLens(lb.dataset.l); return; }
-  const eb = e.target.closest('#eMets button'); if (eb) { S.emet = eb.dataset.e; try { localStorage.setItem('northstar.emet', S.emet); } catch (_) {} refresh(); return; }
+  const eb = e.target.closest('#eMets button'); if (eb) { S.emet = eb.dataset.e; if (EMET[S.emet].cat) eyPlay(false); try { localStorage.setItem('northstar.emet', S.emet); } catch (_) {} refresh(); return; }
   if (e.target.closest('#eyPlay')) eyPlay(!S.eplaying);
 });
 document.body.dataset.lens = S.lens;
@@ -1208,7 +1238,7 @@ function econHTML(c) {
   const usd = eLatest(c, 'usd'), pc = eLatest(c, 'pc');
   const tiles = `<div class="wxgrid egrid">${tile('gdp')}${tile('bal')}${tile('debt')}${tile('cpi')}${tile('unemp')}${usd ? eTile('Size of the economy', fmtUSDbn(usd.v), `${pc ? '$' + Math.round(pc.v).toLocaleString() + ' a person · ' : ''}${usd.y}`) : eTile('Size of the economy', '—', 'not published')}</div>`;
   const pct = v => sgn(v) + '', from = Y - 14;
-  let charts = `<div class="dsec">Real GDP growth (% a year)</div>${yearBars(c, 'gdp', from, Y + 1, pct)}${src.gdp === 'wb' ? '<div class="srcl">World Bank: the IMF has no current series for this country</div>' : ''}`;
+  let charts = `<div class="dsec">Real GDP growth (% a year)</div>${yearBars(c, 'gdp', from, Y + 1, pct)}${src.gdp === 'wb' ? '<div class="srcl">World Bank: the IMF has no current series for this country</div>' : ''}` + trustHTML(c);
   if (Object.keys(eS(c, 'bal')).length) charts += `<div class="dsec">Government budget balance (% of GDP)</div>${yearBars(c, 'bal', from, Y + 1, pct)}<div class="lk"><span><i style="background:#6f9cbc"></i>Surplus</span><span><i style="background:#d39a6b"></i>Deficit, borrowed</span></div>`;
   const debt = eS(c, 'debt');
   if (Object.keys(debt).length) charts += `<div class="dsec">Government debt (% of GDP)</div>` + lineChart([{s: Object.fromEntries(Object.entries(debt).filter(([y]) => +y >= Y - 25 && +y <= Y + 1)), c: '#c9824f', n: 'Debt'}], {floor0: true, proj: Y + 1, at: Y, fmt: v => v.toFixed(0) + '%', aria: 'Government debt as a share of GDP'});
@@ -1217,6 +1247,41 @@ function econHTML(c) {
     + `<div class="lk"><span><i style="background:#e9a560"></i>Inflation</span><span><i style="background:#7fb3d9"></i>Unemployment${src.unemp === 'wb' ? ' (World Bank / ILO estimate)' : ''}</span></div>`;
   const rel = relHTML(src.gdp === 'wb' ? 'mixed' : 'good', `IMF World Economic Outlook${ECON.d.weo ? ', ' + ECON.d.weo : ''}: built from each government's own statistics and reviewed by IMF staff, the standard reference for comparing countries. ${Y} is an IMF estimate and later years are projections; earlier years can also be estimates where official data are late. The figures are only as good as the national statistics behind them.`);
   return head + tiles + charts + `<p class="ddesc">Shaded years are IMF projections. Hover or tap a chart for each year.</p>` + rel + (c === 'US' ? usFiscalHTML() : '');
+}
+// GDP trust: reported growth against night lights, political checks and the statistics office
+const REGIME = ['Closed autocracy', 'Electoral autocracy', 'Electoral democracy', 'Liberal democracy'];
+const DSS = v => v >= 1 ? 'follows the IMF\'s SDDS data standard' : v >= .5 ? 'follows the IMF\'s basic e-GDDS standard' : v === 0 ? 'no IMF data standard' : '';
+const ah = (u, t) => `<a href="${escU(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+function trustSummary(c, o, T) {
+  const n = esc(ctryName(c)), aut = o.aut && o.aut[1] && o.aut[0] * 2 >= o.aut[1], spiLow = o.spi && o.spi[0] < T.spiLow;
+  if (!o.b) return o.nr === 'small' ? `${n} gives off too little night light, or is too small, for the light comparison to mean much, so it is not rated.` : `There is no full growth series for ${n} to set against its night lights, so it is not rated.`;
+  const cmp = `From ${T.per[0]}–${T.per[1]} to ${T.per[2]}–${T.per[3]} its night lights grew about ${sgn(o.gl)} a year. Democracies with that much light growth reported about ${sgn(o.exp)} a year in GDP growth; ${n} reported ${sgn(o.gy)}.`;
+  if (o.b === 'ok') return o.gap <= -T.t[0] ? `${cmp} Reported growth is lower than the lights suggest, which is not a sign of exaggeration.${spiLow ? ' The statistics office is weak, so all its figures carry wide margins.' : ''}`
+    : `${cmp} That is in line with what the lights suggest${o.gap >= T.t[0] ? ', within the range democracies show,' : ''} and nothing else here raises a flag.${spiLow ? ' The statistics office is weak, though, so its figures carry wide margins.' : ''}`;
+  const parts = [`${cmp} That is ${o.gap.toFixed(1)} points a year more than the lights account for${o.gap >= T.t[1] ? ', a bigger gap than almost any democracy shows' : ', more than 9 in 10 democracies show'}.`];
+  if (aut) parts.push('It has been ruled mostly as an autocracy since 2013, where Martinez (2022) found reported growth runs ahead of the lights the most.');
+  if (spiLow) parts.push(`Its statistics office scores ${o.spi[0].toFixed(0)} of 100 with the World Bank, among the weakest.`);
+  if (!aut && !spiLow) parts.push('With free elections and a strong statistics office, a gap like this more often reflects what GDP counts, such as multinational profits, finance or shipping that light does not show, than numbers being dressed up.');
+  return parts.join(' ');
+}
+function trustHTML(c) {
+  const T = TRUST.d, o = T && T.countries[c]; if (!o) return '';
+  const b = o.b ? TBADGE[o.b] : null, aut = o.aut && o.aut[1] ? o.aut : null;
+  let h = `<div class="dsec">Can the growth figures be trusted?<span class="tbadge" style="--tc:${b ? b.c : '#7d8590'}"><i></i>${b ? b.l : 'Not rated'}</span></div><p class="ddesc">${trustSummary(c, o, T)}</p>`;
+  if (o.l && o.g) {
+    // what democracies' experience says GDP would be from this country's lights: the reference line applied year by year
+    const ser = a => Object.fromEntries(a.slice(1).map((v, i) => [a[0] + i, v])), y0 = o.l[0];
+    const ex = Object.fromEntries(o.l.slice(1).map((v, i) => [y0 + i, Math.round(1000 * Math.exp(T.ref.a / 100 * i + T.ref.slope * Math.log(v / 100))) / 10]));
+    h += lineChart([{s: ser(o.g), c: '#7fb3d9', n: 'Reported'}, {s: ex, c: '#e9a560', n: 'Lights suggest'}], {at: T.per[3], fmt: v => v.toFixed(0), aria: 'Reported real GDP against the GDP its night lights suggest, 2013 = 100'})
+      + `<div class="lk"><span><i style="background:#7fb3d9"></i>Reported real GDP</span><span><i style="background:#e9a560"></i>What its night lights suggest</span><span>${y0} = 100</span></div>`;
+  }
+  const rows = [];
+  if (o.gap != null) rows.push(anaRow('Growth vs night lights', `${o.gap >= 0 ? '+' : '−'}${Math.abs(o.gap).toFixed(1)} pts a year`, `reported ${sgn(o.gy)} a year · lights ${sgn(o.gl)} a year, which in democracies goes with ${sgn(o.exp)}`));
+  if (o.reg) rows.push(anaRow('Political checks', REGIME[o.reg[0]], `V-Dem, ${o.reg[1]}${aut ? ` · autocratic in ${aut[0]} of ${aut[1]} years since ${T.per[0]}` : ''}`));
+  if (o.spi) rows.push(anaRow('Statistics office', `${o.spi[0].toFixed(0)} / 100`, `World Bank score, ${o.spi[1]}${DSS(o.dss) ? ' · ' + DSS(o.dss) : ''}`));
+  if (rows.length) h += `<div class="anag tkv">${rows.join('')}</div>`;
+  h += `<div class="srcl">${ah('https://doi.org/' + T.lights.doi, 'Night lights: VIIRS VNL V2 (EOG), by country')} · ${ah('https://v-dem.net/data/the-v-dem-dataset/', 'V-Dem ' + (T.vdem || ''))} · ${ah('https://www.worldbank.org/en/programs/statistical-performance-indicators', 'World Bank SPI')} · ${ah('https://doi.org/10.1086/720458', 'method: Martinez 2022')}</div>`;
+  return h + relHTML('mixed', 'Indicative. Night lights are a rough, independent proxy for activity: they track factories, homes and roads better than services, finance or software, and they count gas flares. The check can say growth looks out of line with the lights; it cannot prove the figures are false.');
 }
 // the US federal budget month by month, straight from the Treasury's Monthly Treasury Statement
 function usFiscalHTML() {
@@ -1255,6 +1320,11 @@ function econAnalysis(c, rows, notes) {
     notes.push(b.v < 0 ? `The government spends more than it collects and borrows the difference: ${Math.abs(b.v).toFixed(1)}% of GDP in ${b.y}${d && d10 != null ? `. Its debt has gone from ${d10.toFixed(0)}% to ${d.v.toFixed(0)}% of GDP since ${d.y - 10}` : ''}.`
       : `The government collects more than it spends: a surplus of ${b.v.toFixed(1)}% of GDP in ${b.y}.`);
     if (g && g.v > 0 && b.v <= -3 && Math.abs(b.v) > g.v) notes.push(`Yearly borrowing (${Math.abs(b.v).toFixed(1)}% of GDP) is larger than real growth (${g.v.toFixed(1)}%). Growth that leans on deficits this large is harder to sustain, so read the headline growth figure with the deficit in mind.`);
+  }
+  const t = tOf(c);
+  if (t && t.b) {
+    rows.push(anaRow('GDP trust check', TBADGE[t.b].l, `growth ${t.gap >= 0 ? '+' : '−'}${Math.abs(t.gap).toFixed(1)} pts a year vs what night lights suggest, ${TRUST.d.per[0]}–${TRUST.d.per[3]}`));
+    if (t.b !== 'ok') notes.push(`Read the growth figures with care: ${t.b === 'strong' ? 'several independent checks' : 'an independent check'} ${t.b === 'strong' ? 'disagree' : 'disagrees'} with them. See "Can the growth figures be trusted?" below.`);
   }
   if (p && p.v >= 10) notes.push(`Prices are rising fast: ${p.v.toFixed(1)}% a year in ${p.y}, which eats into wages and savings and flatters growth measured in money terms.`);
 }
@@ -1359,7 +1429,7 @@ function geoLayers(sel) {
       out.push(new deck.PolygonLayer({id: 'geo-sel-glow', data: selP, getPolygon: d => d.rings, filled: false, stroked: true, getLineColor: [255, 255, 255, 55], getLineWidth: 7, lineWidthUnits: 'pixels', lineJointRounded: true}));
       out.push(new deck.PolygonLayer({id: 'geo-sel', data: selP, getPolygon: d => d.rings, filled: true, getFillColor: [255, 255, 255, 22], stroked: true, getLineColor: [255, 255, 255, 240], getLineWidth: 1.8, lineWidthUnits: 'pixels', lineJointRounded: true}));
     }
-    if (tint && M.zoom >= (econ ? 4.5 : 3.5)) out.push(new deck.TextLayer({id: 'geo-val', data: econ ? ECON.codes.filter(c => GEO.centre[c] && evAt(c, k, y) != null) : DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
+    if (tint && M.zoom >= (econ ? 4.5 : 3.5) && !(econ && m.cat)) out.push(new deck.TextLayer({id: 'geo-val', data: econ ? ECON.codes.filter(c => GEO.centre[c] && evAt(c, k, y) != null) : DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
       getText: c => econ ? m.fmt(evAt(c, k, y)) : pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
       fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [econ, !!pol, k, y]}}));
   }
@@ -1384,6 +1454,7 @@ function geoPick(id, o) {
 function geoTip(id, o) {
   const x = geoPick(id, o); if (!x) return null;
   if (x.kind === 'ctry') {
+    if (econOn() && ECON.d && EMET[S.emet].cat) { const o = tOf(x.code); return {n: x.n, kind: 'live', sub: o && o.b ? `GDP trust: ${TBADGE[o.b].l}${o.gap >= .5 ? ` · growth ${o.gap.toFixed(1)} pts a year above its lights` : ''}` : 'GDP trust: not rated'}; }
     if (econOn()) { if (!ECON.d) return {n: x.n, kind: 'live', sub: 'Loading IMF figures…'}; const m = EMET[S.emet], y = econYear(), v = evAt(x.code, S.emet, y); return {n: x.n, kind: 'live', sub: v != null ? `${m.long}: ${m.fmt(v)} (${y}${yStat(y) ? ', ' + yStat(y) : ''})` : `No IMF figure for ${y}`}; }
     if (!DEM.d || !DEM.d.data[x.code]) return {n: x.n, kind: 'live', sub: 'Click for the economy'};
     if (S.euMode === 'pol') { const p = POL.d.countries[x.code] || {}; const h = p.hosP, g = p.hogP; return {n: x.n, kind: 'live', sub: h ? [SHORT(h.title) + ' ' + h.name, g && g.name !== h.name ? SHORT(g.title) + ' ' + g.name : ''].filter(Boolean).join(' · ') : [p.hog, p.party].filter(Boolean).join(' · ') || 'No data'}; }

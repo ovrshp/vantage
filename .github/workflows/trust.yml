@@ -1,0 +1,29 @@
+name: GDP trust
+on:
+  push:
+    paths: ["tools/build_trust.py", ".github/workflows/trust.yml"]
+  schedule:
+    - cron: "41 15 * * 1"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: trust, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install pycountry pyreadr
+      - name: Collect
+        run: python tools/build_trust.py && cat data/trust_debug.txt
+      - name: Commit if changed
+        if: always()
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          for f in data/trust.js; do [ -f "$f" ] && git add "$f"; done
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "GDP trust $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi
