@@ -1236,7 +1236,7 @@ function econHTML(c) {
   const src = o.src || {};
   const tile = k => { const m = EMET[k], l = eLatest(c, k); if (!l) return eTile(m.long, '—', 'not published'); return eTile(m.lbl === 'Debt' ? 'Government debt' : m.lbl === 'Growth' ? 'Real GDP growth' : m.lbl, m.fmt(l.v), `${l.y}${yStat(l.y) ? ' · estimate' : ''}${src[k] === 'wb' ? ' · World Bank' : ''}`, inkOf(m.stops, l.v)); };
   const usd = eLatest(c, 'usd'), pc = eLatest(c, 'pc');
-  const tiles = `<div class="wxgrid egrid">${tile('gdp')}${tile('bal')}${tile('debt')}${tile('cpi')}${tile('unemp')}${usd ? eTile('Size of the economy', fmtUSDbn(usd.v), `${pc ? '$' + Math.round(pc.v).toLocaleString() + ' a person · ' : ''}${usd.y}`) : eTile('Size of the economy', '—', 'not published')}</div>`;
+  const tiles = `<div class="wxgrid egrid">${tile('gdp')}${tile('bal')}${tile('debt')}${tile('cpi')}${tile('unemp')}${usd ? eTile('Economy size', fmtUSDbn(usd.v).replace(' trillion', ' tn').replace(' billion', ' bn'), `${pc ? '$' + Math.round(pc.v).toLocaleString() + ' a person' : usd.y}`) : eTile('Economy size', '—', 'not published')}</div>`;
   const pct = v => sgn(v) + '', from = Y - 14;
   let charts = `<div class="dsec">Real GDP growth (% a year)</div>${yearBars(c, 'gdp', from, Y + 1, pct)}${src.gdp === 'wb' ? '<div class="srcl">World Bank: the IMF has no current series for this country</div>' : ''}` + trustHTML(c);
   if (Object.keys(eS(c, 'bal')).length) charts += `<div class="dsec">Government budget balance (% of GDP)</div>${yearBars(c, 'bal', from, Y + 1, pct)}<div class="lk"><span><i style="background:#6f9cbc"></i>Surplus</span><span><i style="background:#d39a6b"></i>Deficit, borrowed</span></div>`;
@@ -1244,44 +1244,40 @@ function econHTML(c) {
   if (Object.keys(debt).length) charts += `<div class="dsec">Government debt (% of GDP)</div>` + lineChart([{s: Object.fromEntries(Object.entries(debt).filter(([y]) => +y >= Y - 25 && +y <= Y + 1)), c: '#c9824f', n: 'Debt'}], {floor0: true, proj: Y + 1, at: Y, fmt: v => v.toFixed(0) + '%', aria: 'Government debt as a share of GDP'});
   const cpi = eS(c, 'cpi'), un = eS(c, 'unemp'), win = s2 => Object.fromEntries(Object.entries(s2).filter(([y]) => +y >= Y - 20 && +y <= Y + 1));
   if (Object.keys(cpi).length || Object.keys(un).length) charts += `<div class="dsec">Inflation and unemployment (%)</div>` + lineChart([{s: win(cpi), c: '#e9a560', n: 'Inflation'}, {s: win(un), c: '#7fb3d9', n: 'Unemployment'}], {zero: true, proj: Y + 1, at: Y, fmt: v => v.toFixed(1) + '%', aria: 'Inflation and unemployment by year'})
-    + `<div class="lk"><span><i style="background:#e9a560"></i>Inflation</span><span><i style="background:#7fb3d9"></i>Unemployment${src.unemp === 'wb' ? ' (World Bank / ILO estimate)' : ''}</span></div>`;
-  const rel = relHTML(src.gdp === 'wb' ? 'mixed' : 'good', `IMF World Economic Outlook${ECON.d.weo ? ', ' + ECON.d.weo : ''}: built from each government's own statistics and reviewed by IMF staff, the standard reference for comparing countries. ${Y} is an IMF estimate and later years are projections; earlier years can also be estimates where official data are late. The figures are only as good as the national statistics behind them.`);
-  return head + tiles + charts + `<p class="ddesc">Shaded years are IMF projections. Hover or tap a chart for each year.</p>` + rel + (c === 'US' ? usFiscalHTML() : '');
+    + (src.unemp === 'wb' ? '<div class="srcl">Unemployment: World Bank / ILO estimate</div>' : '');
+  const rel = relHTML(src.gdp === 'wb' ? 'mixed' : 'good', `IMF WEO, from national statistics. ${Y} is an estimate; shaded years are forecasts.`);
+  return head + tiles + charts + rel + (c === 'US' ? usFiscalHTML() : '');
 }
 // GDP trust: reported growth against night lights, political checks and the statistics office
 const REGIME = ['Closed autocracy', 'Electoral autocracy', 'Electoral democracy', 'Liberal democracy'];
 const DSS = v => v >= 1 ? 'follows the IMF\'s SDDS data standard' : v >= .5 ? 'follows the IMF\'s basic e-GDDS standard' : v === 0 ? 'no IMF data standard' : '';
 const ah = (u, t) => `<a href="${escU(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
-function trustSummary(c, o, T) {
-  const n = esc(ctryName(c)), aut = o.aut && o.aut[1] && o.aut[0] * 2 >= o.aut[1], spiLow = o.spi && o.spi[0] < T.spiLow;
-  if (!o.b) return o.nr === 'small' ? `${n} gives off too little night light, or is too small, for the light comparison to mean much, so it is not rated.` : `There is no full growth series for ${n} to set against its night lights, so it is not rated.`;
-  const cmp = `From ${T.per[0]}–${T.per[1]} to ${T.per[2]}–${T.per[3]} its night lights grew about ${sgn(o.gl)} a year. Democracies with that much light growth reported about ${sgn(o.exp)} a year in GDP growth; ${n} reported ${sgn(o.gy)}.`;
-  if (o.b === 'ok') return o.gap <= -T.t[0] ? `${cmp} Reported growth is lower than the lights suggest, which is not a sign of exaggeration.${spiLow ? ' The statistics office is weak, so all its figures carry wide margins.' : ''}`
-    : `${cmp} That is in line with what the lights suggest${o.gap >= T.t[0] ? ', within the range democracies show,' : ''} and nothing else here raises a flag.${spiLow ? ' The statistics office is weak, though, so its figures carry wide margins.' : ''}`;
-  const parts = [`${cmp} That is ${o.gap.toFixed(1)} points a year more than the lights account for${o.gap >= T.t[1] ? ', a bigger gap than almost any democracy shows' : ', more than 9 in 10 democracies show'}.`];
-  if (aut) parts.push('It has been ruled mostly as an autocracy since 2013, where Martinez (2022) found reported growth runs ahead of the lights the most.');
-  if (spiLow) parts.push(`Its statistics office scores ${o.spi[0].toFixed(0)} of 100 with the World Bank, among the weakest.`);
-  if (!aut && !spiLow) parts.push('With free elections and a strong statistics office, a gap like this more often reflects what GDP counts, such as multinational profits, finance or shipping that light does not show, than numbers being dressed up.');
-  return parts.join(' ');
+function trustLine(o, T) {
+  if (!o.b) return o.nr === 'small' ? 'Too small or too dim to compare with night lights.' : 'No full growth series to compare.';
+  if (o.b === 'ok') return o.gap <= -T.t[0] ? 'Reported growth is below what its night lights suggest.' : 'Reported growth matches what its night lights suggest.';
+  const aut = o.aut && o.aut[1] && o.aut[0] * 2 >= o.aut[1], weak = o.spi && o.spi[0] < T.spiLow;
+  return `Reported growth runs ${o.gap.toFixed(1)} pts a year ahead of its night lights.${!aut && !weak ? ' In a strong democracy this usually means finance or multinationals, not spin.' : ''}`;
 }
 function trustHTML(c) {
   const T = TRUST.d, o = T && T.countries[c]; if (!o) return '';
-  const b = o.b ? TBADGE[o.b] : null, aut = o.aut && o.aut[1] ? o.aut : null;
-  let h = `<div class="dsec">Can the growth figures be trusted?<span class="tbadge" style="--tc:${b ? b.c : '#7d8590'}"><i></i>${b ? b.l : 'Not rated'}</span></div><p class="ddesc">${trustSummary(c, o, T)}</p>`;
+  const b = o.b ? TBADGE[o.b] : null, aut = o.aut && o.aut[1] && o.aut[0] * 2 >= o.aut[1], why = o.why || [];
+  let h = `<div class="dsec">Can the growth figures be trusted?<span class="tbadge" style="--tc:${b ? b.c : '#7d8590'}"><i></i>${b ? b.l : 'Not rated'}</span></div><p class="tline">${esc(trustLine(o, T))}</p>`;
   if (o.l && o.g) {
     // what democracies' experience says GDP would be from this country's lights: the reference line applied year by year
     const ser = a => Object.fromEntries(a.slice(1).map((v, i) => [a[0] + i, v])), y0 = o.l[0];
     const ex = Object.fromEntries(o.l.slice(1).map((v, i) => [y0 + i, Math.round(1000 * Math.exp(T.ref.a / 100 * i + T.ref.slope * Math.log(v / 100))) / 10]));
-    h += lineChart([{s: ser(o.g), c: '#7fb3d9', n: 'Reported'}, {s: ex, c: '#e9a560', n: 'Lights suggest'}], {at: T.per[3], fmt: v => v.toFixed(0), aria: 'Reported real GDP against the GDP its night lights suggest, 2013 = 100'})
-      + `<div class="lk"><span><i style="background:#7fb3d9"></i>Reported real GDP</span><span><i style="background:#e9a560"></i>What its night lights suggest</span><span>${y0} = 100</span></div>`;
+    h += lineChart([{s: ser(o.g), c: '#7fb3d9', n: 'Reported GDP'}, {s: ex, c: '#e9a560', n: 'Lights suggest'}], {at: T.per[3], fmt: v => v.toFixed(0), aria: 'Reported real GDP against the GDP its night lights suggest, 2013 = 100'});
   }
-  const rows = [];
-  if (o.gap != null) rows.push(anaRow('Growth vs night lights', `${o.gap >= 0 ? '+' : '−'}${Math.abs(o.gap).toFixed(1)} pts a year`, `reported ${sgn(o.gy)} a year · lights ${sgn(o.gl)} a year, which in democracies goes with ${sgn(o.exp)}`));
-  if (o.reg) rows.push(anaRow('Political checks', REGIME[o.reg[0]], `V-Dem, ${o.reg[1]}${aut ? ` · autocratic in ${aut[0]} of ${aut[1]} years since ${T.per[0]}` : ''}`));
-  if (o.spi) rows.push(anaRow('Statistics office', `${o.spi[0].toFixed(0)} / 100`, `World Bank score, ${o.spi[1]}${DSS(o.dss) ? ' · ' + DSS(o.dss) : ''}`));
-  if (rows.length) h += `<div class="anag tkv">${rows.join('')}</div>`;
-  h += `<div class="srcl">${ah('https://doi.org/' + T.lights.doi, 'Night lights: VIIRS VNL V2 (EOG), by country')} · ${ah('https://v-dem.net/data/the-v-dem-dataset/', 'V-Dem ' + (T.vdem || ''))} · ${ah('https://www.worldbank.org/en/programs/statistical-performance-indicators', 'World Bank SPI')} · ${ah('https://doi.org/10.1086/720458', 'method: Martinez 2022')}</div>`;
-  return h + relHTML('mixed', 'Indicative. Night lights are a rough, independent proxy for activity: they track factories, homes and roads better than services, finance or software, and they count gas flares. The check can say growth looks out of line with the lights; it cannot prove the figures are false.');
+  // the three signals: orange when it counts against the figures, blue when it does not
+  const sig = (bad, lbl, v, sub, tip) => `<div class="tsig${bad ? ' bad' : ''}" title="${esc(tip)}"><span><i></i>${esc(lbl)}</span><b>${v}</b><small>${esc(sub)}</small></div>`;
+  const tiles = [
+    o.gap != null ? sig(why.includes('gap1') || why.includes('gap2'), 'Night lights', `${o.gap >= 0 ? '+' : '−'}${Math.abs(o.gap).toFixed(1)}`, 'pts a year gap', `Reported ${sgn(o.gy)} a year; lights ${sgn(o.gl)} a year, which in democracies goes with ${sgn(o.exp)}`) : sig(false, 'Night lights', '—', 'not compared', ''),
+    o.reg ? sig(aut, 'Checks', o.reg[0] <= 1 ? 'Autocracy' : 'Democracy', `${['closed', 'electoral', 'electoral', 'liberal'][o.reg[0]]} · V-Dem`, aut ? `Autocratic in ${o.aut[0]} of ${o.aut[1]} years since ${T.per[0]}` : '') : sig(false, 'Checks', '—', 'no V-Dem rating', ''),
+    o.spi ? sig(o.spi[0] < T.spiLow, 'Statistics', `${o.spi[0].toFixed(0)}<small>/100</small>`, `World Bank ${o.spi[1]}`, DSS(o.dss)) : sig(false, 'Statistics', '—', 'no World Bank score', ''),
+  ];
+  h += `<div class="tsigs">${tiles.join('')}</div>`;
+  h += `<div class="srcl">${ah('https://doi.org/' + T.lights.doi, 'VIIRS lights')} · ${ah('https://v-dem.net/data/the-v-dem-dataset/', 'V-Dem')} · ${ah('https://www.worldbank.org/en/programs/statistical-performance-indicators', 'World Bank SPI')} · ${ah('https://doi.org/10.1086/720458', 'method')}</div>`;
+  return h + relHTML('mixed', 'Indicative: lights miss services and finance. A flag, not proof.');
 }
 // the US federal budget month by month, straight from the Treasury's Monthly Treasury Statement
 function usFiscalHTML() {
@@ -1299,34 +1295,24 @@ function usFiscalHTML() {
   return `<div class="dsec">US federal budget, month by month ($ billion)</div>${sbarChart(E, {aria: 'US federal deficit or surplus by month'})}<div class="kv">${rows.join('')}</div>`
     + (fys.length ? `<div class="dsec">Deficit by fiscal year ($ billion)</div>${sbarChart(fys, {aria: 'US federal deficit by fiscal year'})}` : '')
     + `<div class="srcl">US Treasury, Monthly Treasury Statement to ${esc(fmtLong(mts.asOf))}${u.debt ? ` · Debt to the Penny, ${esc(fmtLong(u.debt.asOf))}` : ''}</div>`
-    + relHTML('high', 'Actual cash the federal government collected and spent, reported by the US Treasury every month. Federal only: state and local budgets, which the IMF figures above include, are not in it.');
+    + relHTML('high', 'US Treasury, monthly: federal cash only, not states.');
 }
 // key numbers and plain-language notes for the Analysis block
 function econAnalysis(c, rows, notes) {
   if (!ECON.d || !ECON.s[c]) return;
-  const Y = ECON.d.year, g = eLatest(c, 'gdp'), b = eLatest(c, 'bal'), d = eLatest(c, 'debt'), p = eLatest(c, 'cpi');
+  const g = eLatest(c, 'gdp'), b = eLatest(c, 'bal'), d = eLatest(c, 'debt'), p = eLatest(c, 'cpi'), t = tOf(c);
   if (g) {
     const past = [], s = eS(c, 'gdp'); for (let y = g.y - 10; y < g.y; y++) if (s[y] != null) past.push(s[y]);
     const avg = past.length >= 5 ? past.reduce((t, v) => t + v, 0) / past.length : null;
-    rows.push(anaRow('Real GDP growth', sgn(g.v), `${g.y}${yStat(g.y) ? ' · ' + yStat(g.y) : ''}${avg != null ? ` · 10-year average ${sgn(avg)}` : ''}`));
-    notes.push(g.v < 0 ? `The economy is shrinking: output is ${Math.abs(g.v).toFixed(1)}% smaller in ${g.y} than the year before.` : `The economy is growing by about ${g.v.toFixed(1)}% in ${g.y}${avg != null ? `, ${g.v > avg + .5 ? 'faster than' : g.v < avg - .5 ? 'slower than' : 'close to'} its ${avg.toFixed(1)}% average of the ten years before` : ''}.`);
+    notes.push(g.v < 0 ? `Shrinking ${Math.abs(g.v).toFixed(1)}% in ${g.y}.` : `Growing ${g.v.toFixed(1)}% in ${g.y}${avg != null ? `, ${g.v > avg + .5 ? 'above' : g.v < avg - .5 ? 'below' : 'near'} its ${avg.toFixed(1)}% ten-year average` : ''}.`);
   }
   if (b) {
-    const s = eS(c, 'bal'); let y0 = b.y; while (s[y0 - 1] != null && (s[y0 - 1] < 0) === (b.v < 0)) y0--;
-    const first = Math.min(...Object.keys(s).map(Number));
-    rows.push(anaRow('Budget balance', sgn(b.v), `% of GDP · ${b.y} · ${y0 === b.y ? `first ${b.v < 0 ? 'deficit' : 'surplus'} after a ${b.v < 0 ? 'surplus' : 'deficit'}` : `${b.v < 0 ? 'deficit' : 'surplus'} every year since ${y0}${y0 === first ? ', when the IMF series starts' : ''}`}`));
     const ds = eS(c, 'debt'), d10 = d && ds[d.y - 10] != null ? ds[d.y - 10] : null;
-    if (d) rows.push(anaRow('Government debt', d.v.toFixed(0) + '%', `of GDP · ${d.y}${d10 != null ? ` · ${d10.toFixed(0)}% in ${d.y - 10}` : ''}`));
-    notes.push(b.v < 0 ? `The government spends more than it collects and borrows the difference: ${Math.abs(b.v).toFixed(1)}% of GDP in ${b.y}${d && d10 != null ? `. Its debt has gone from ${d10.toFixed(0)}% to ${d.v.toFixed(0)}% of GDP since ${d.y - 10}` : ''}.`
-      : `The government collects more than it spends: a surplus of ${b.v.toFixed(1)}% of GDP in ${b.y}.`);
-    if (g && g.v > 0 && b.v <= -3 && Math.abs(b.v) > g.v) notes.push(`Yearly borrowing (${Math.abs(b.v).toFixed(1)}% of GDP) is larger than real growth (${g.v.toFixed(1)}%). Growth that leans on deficits this large is harder to sustain, so read the headline growth figure with the deficit in mind.`);
+    notes.push(b.v < 0 ? `Borrows ${Math.abs(b.v).toFixed(1)}% of GDP a year${d ? `; debt ${d.v.toFixed(0)}% of GDP${d10 != null ? ` (${d10.toFixed(0)}% in ${d.y - 10})` : ''}` : ''}.` : `Budget surplus of ${b.v.toFixed(1)}% of GDP.`);
+    if (g && g.v > 0 && b.v <= -3 && Math.abs(b.v) > g.v) notes.push('Borrowing outpaces growth: hard to sustain.');
   }
-  const t = tOf(c);
-  if (t && t.b) {
-    rows.push(anaRow('GDP trust check', TBADGE[t.b].l, `growth ${t.gap >= 0 ? '+' : '−'}${Math.abs(t.gap).toFixed(1)} pts a year vs what night lights suggest, ${TRUST.d.per[0]}–${TRUST.d.per[3]}`));
-    if (t.b !== 'ok') notes.push(`Read the growth figures with care: ${t.b === 'strong' ? 'several independent checks' : 'an independent check'} ${t.b === 'strong' ? 'disagree' : 'disagrees'} with them. See "Can the growth figures be trusted?" below.`);
-  }
-  if (p && p.v >= 10) notes.push(`Prices are rising fast: ${p.v.toFixed(1)}% a year in ${p.y}, which eats into wages and savings and flatters growth measured in money terms.`);
+  if (p && p.v >= 10) notes.push(`Inflation ${p.v.toFixed(0)}%: eats wages and inflates money-terms growth.`);
+  if (t && t.b && t.b !== 'ok') notes.push(`GDP figures: ${TBADGE[t.b].l.toLowerCase()} (see the trust check).`);
 }
 
 /* ---------- North America ---------- */
@@ -1467,9 +1453,9 @@ function geoTip(id, o) {
 }
 /* ---------- analysis: context, numbers and a reliability label for the detail panel ---------- */
 const REL = {high: ['High', '#5fd38d'], good: ['Good', '#a3d977'], mixed: ['Mixed', '#f7c84a'], low: ['Unverified', '#ff8a7a']};
-const relHTML = (lvl, why) => { const [l, c] = REL[lvl]; return `<div class="relbl" style="--rc:${c}"><b><i></i>Source reliability · ${l}</b><span>${esc(why)}</span></div>`; };
-const anaRow = (k, v, s) => `<div><span>${esc(k)}</span><b>${v}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`;
-const anaBox = (rows, notes, rel) => (rows.length || notes.length || rel) ? `<div class="dsec">Analysis</div><div class="ana">${rows.length ? `<div class="anag">${rows.join('')}</div>` : ''}${notes.map(n => `<p>${n}</p>`).join('')}${rel || ''}</div>` : '';
+const relHTML = (lvl, why) => { const [l, c] = REL[lvl]; return `<div class="relbl" style="--rc:${c}"><b><i></i>${l}</b><span>${esc(why)}</span></div>`; };
+const anaRow = (k, v, s) => `<div${s ? ` title="${esc(s)}"` : ''}><b>${v}</b><span>${esc(k)}</span>${s ? `<small>${esc(s)}</small>` : ''}</div>`;
+const anaBox = (rows, notes, rel) => (rows.length || notes.length || rel) ? `<div class="dsec">Analysis</div><div class="ana">${rows.length ? `<div class="anag">${rows.join('')}</div>` : ''}${notes.length ? `<ul class="anan">${notes.slice(0, 4).map(n => `<li>${n}</li>`).join('')}</ul>` : ''}${rel || ''}</div>` : '';
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many || one + 's'}`;
 const pctChg = (a, b) => b ? Math.round((a - b) / b * 100) : null;
 // shortest distance in km from a point to the estimated front line
@@ -1483,96 +1469,92 @@ function frontKm(p) {
   return best;
 }
 const STRIKE_WHY = {
-  drone: 'Drone strikes cover both short-range FPV drones hitting vehicles and positions near the front, and long-range one-way attack drones (Shahed/Geran type or Ukrainian equivalents) aimed at depots, refineries and power sites far behind it.',
-  missile: 'Missile strikes use cruise or ballistic missiles. They usually target infrastructure, airfields, command posts and cities well beyond the front, and often come in waves with drones to wear down air defence.',
-  bomb: 'Glide bombs are heavy aerial bombs fitted with wings and guidance, dropped by aircraft from behind the front. They are Russia\'s main tool for flattening defended towns within about 40–70 km of the line.',
-  artillery: 'Artillery strikes are tube or rocket artillery fire. They reach roughly 20–40 km, so they cluster close to the front line.',
-  blast: 'An explosion or strike reported without a clear weapon type.'};
-const CAT_WHY = {ground: 'Ground actions are captures, advances, assaults and positions changing hands: the moves that actually shift the front line.', other: 'General reports: sightings, aftermath footage, equipment losses and other items that are not a strike or a ground move.'};
-const PRIO_WHY = {flash: 'FLASH is S2\'s highest priority: an event that changes the picture right now.', immediate: 'IMMEDIATE: significant and time-sensitive.', priority: 'PRIORITY: important developments worth reading today.', routine: 'ROUTINE: the regular situation update.'};
+  drone: 'Drone strike: FPV near the front, or long-range attack drones deep behind it.',
+  missile: 'Missile strike: usually infrastructure, airfields or cities far from the front.',
+  bomb: 'Glide bomb: dropped from aircraft, hits towns 40–70 km from the line.',
+  artillery: 'Artillery: reaches 20–40 km, so it clusters at the front.',
+  blast: 'Explosion reported, weapon unclear.'};
+const CAT_WHY = {ground: 'Ground action: the moves that shift the front line.', other: 'General report: sightings, aftermath or losses.'};
+const PRIO_WHY = {flash: 'FLASH: changes the picture right now.', immediate: 'IMMEDIATE: significant and time-sensitive.', priority: 'PRIORITY: worth reading today.', routine: 'ROUTINE: regular update.'};
 function analysisHTML(x) {
   const rows = [], notes = []; let rel = '';
   const T = dayNum(todayISO);
   if (x.kind === 'event') {
     const fk = frontKm(x);
-    if (fk != null) rows.push(anaRow('From the front line', fk < 1 ? 'on the line' : Math.round(fk) + ' km', fk > 120 ? 'deep strike: far from the fighting' : fk > 40 ? 'in the rear, within glide-bomb and long-range drone reach' : 'in the combat zone'));
+    if (fk != null) rows.push(anaRow('From the front', fk < 1 ? 'On it' : Math.round(fk) + ' km', fk > 120 ? 'deep strike' : fk > 40 ? 'rear, in glide-bomb reach' : 'combat zone'));
     const near = events.filter(y => y.id !== x.id && y.dn != null && kmBetween(x, y) < 20), n30 = near.filter(y => y.dn > T - 30), a7 = near.filter(y => y.dn > T - 7).length, b7 = near.filter(y => y.dn <= T - 7 && y.dn > T - 14).length;
-    rows.push(anaRow('Reports within 20 km, 30 days', n30.length.toLocaleString(), `${n30.filter(y => y.cat === 'strike').length} strikes · ${n30.filter(y => y.cat === 'ground').length} ground actions`));
-    rows.push(anaRow('Last 7 days vs the 7 before', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? 'activity here is rising' : b7 > a7 * 1.5 && b7 >= 3 ? 'activity here is easing' : 'about steady'));
+    rows.push(anaRow('Within 20 km', n30.length.toLocaleString(), `30 days · ${n30.filter(y => y.cat === 'strike').length} strikes`));
+    rows.push(anaRow('7 days vs prior', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? '▲ rising' : b7 > a7 * 1.5 && b7 >= 3 ? '▼ easing' : 'steady'));
     notes.push(esc(x.cat === 'strike' ? STRIKE_WHY[x.st || 'blast'] : CAT_WHY[x.cat] || ''));
-    if (x.side) notes.push(x.side === 'ru' ? 'The geolocation team places this on ground Russia holds, so it is most likely a Ukrainian strike or attack.' : 'The geolocation team places this on ground Ukraine holds, so it is most likely a Russian strike or attack.');
+    if (x.side) notes.push(x.side === 'ru' ? 'Most likely a Ukrainian strike.' : 'Most likely a Russian strike.');
     const social = (x.l || []).every(u => /(^|\.)(x|twitter|t|telegram|youtube|facebook|instagram|tiktok)\.(com|me)/.test(domain(u)));
-    rel = x.src === 'uacm' ? relHTML('good', 'Geolocated: the UA Control Map team matched the footage to this exact spot. Where it happened is solid; what happened rests on the footage and whoever posted it.')
-      : relHTML(social ? 'low' : 'mixed', social ? 'Mapped by hand from a single social-media post. Not independently confirmed; treat it as a lead until others report it.' : 'Mapped by hand from the linked report. Check the source before relying on details.');
+    rel = x.src === 'uacm' ? relHTML('good', 'Geolocated by UA Control Map: the place is solid, the rest rests on the footage.')
+      : relHTML(social ? 'low' : 'mixed', social ? 'One social-media post, unconfirmed: treat as a lead.' : 'Mapped by hand from the linked report.');
   } else if (x.kind === 'inc') {
     const t = incT(x), same = (INC.items || []).filter(y => y.c === x.c && y.r === x.r && y.id !== x.id);
     const s30 = same.filter(y => y.dn != null && y.dn > T - 30), near = (INC.items || []).filter(y => y.id !== x.id && kmBetween(x, y) < 50);
     rows.push(anaRow(`${t.lbl}, ${REGION[x.r]}, 30 days`, s30.length.toLocaleString(), s30.length ? `${s30.reduce((s, y) => s + (y.k || 0), 0)} killed in those` : 'none logged'));
-    rows.push(anaRow('Other incidents within 50 km', near.length.toLocaleString(), near.length ? 'all time in this tracker' : 'nothing else logged nearby'));
+    rows.push(anaRow('Others within 50 km', near.length.toLocaleString(), 'all time'));
     const a7 = same.filter(y => y.dn != null && y.dn > T - 7).length, b7 = same.filter(y => y.dn != null && y.dn <= T - 7 && y.dn > T - 14).length;
-    rows.push(anaRow('Same kind, last 7 days vs the 7 before', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? 'picking up' : b7 > a7 * 1.5 && b7 >= 3 ? 'easing off' : 'about steady'));
-    if (x.nm && /^warning\b/i.test(x.nm)) notes.push('UKMTO (UK Maritime Trade Operations) is the Royal Navy\'s shipping-safety desk for the Gulf and Red Sea. Its warnings are reliable on the fact that something happened to a ship; who did it is usually provisional at first.');
-    if (x.r === 'ir') notes.push('Iran & Gulf incidents are tied to the Iran conflict: strikes on or by Iran and its partners, attacks on shipping, and losses on either side.');
-    if (x.dn == null) notes.push('The date at the source is in the future, which is almost always a typo. Order and timing should be treated with care.');
-    rel = relHTML('low', 'Logged by hand by S2 Underground volunteers from open sources, often a single post or local news item. Useful for spotting patterns; confirm individual events elsewhere.');
+    rows.push(anaRow('Same kind, this week vs last', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? '▲ picking up' : b7 > a7 * 1.5 && b7 >= 3 ? '▼ easing' : 'about steady'));
+    if (x.nm && /^warning\b/i.test(x.nm)) notes.push('UKMTO (Royal Navy shipping desk): the incident is solid, blame is provisional.');
+    if (x.r === 'ir') notes.push('Part of the Iran conflict: strikes, shipping attacks and losses.');
+    if (x.dn == null) notes.push('Source date is in the future, likely a typo.');
+    rel = relHTML('low', 'Volunteer log from open sources: good for patterns, confirm single events.');
   } else if (x.kind === 'news') {
     const ks = (x.places || []).map(p => p.k || p.iso), wk = (NEWS.items || []).filter(y => y.id !== x.id && y.dn != null && y.dn > T - 7 && y.places.some(p => ks.includes(p.k || p.iso)));
-    if (ks.length) rows.push(anaRow('Other stories on these places, 7 days', wk.length.toLocaleString(), (x.places || []).slice(0, 3).map(p => p.name).join(', ')));
+    if (ks.length) rows.push(anaRow('Same places', wk.length.toLocaleString(), '7 days · ' + (x.places || []).slice(0, 3).map(p => p.name).join(', ')));
     rows.push(anaRow('Published', ago(x.at || x.seen) || '—', x.src === 'afpost' ? 'via AF Post' : 'via Disclose.tv'));
     // is this part of a running story? find the most specific name in the headline that other recent stories share
     const recent = (NEWS.items || []).filter(y => y.id !== x.id && y.dn != null && y.dn > T - 7), words = [...new Set((x.n || '').match(/\b[A-Z][\w'’-]{3,}\b/g) || [])].filter(w => !/^(The|This|That|With|From|After|Over|Says|Will|What|When|Breaking|News|Report|Reports)$/.test(w));
     const hits = words.map(w => ({w, ys: recent.filter(y => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(y.n || ''))})).filter(h => h.ys.length && h.ys.length < Math.max(6, recent.length * .25)).sort((a, b) => b.ys.length - a.ys.length);
     if (hits[0]) { const h = hits[0], first = h.ys.reduce((m, y) => Math.min(m, new Date(y.at || y.seen).getTime() || Infinity), new Date(x.at || x.seen).getTime() || Infinity);
-      rows.push(anaRow(`Other headlines on “${h.w}”, 7 days`, h.ys.length.toLocaleString(), `following since ${ago(new Date(first).toISOString())}`));
-      notes.push(h.ys.length >= 3 ? `A developing story: ${plural(h.ys.length, 'other headline')} this week name ${esc(h.w)}. Read them together for the fuller picture; the first report is often the least accurate.` : `${esc(h.w)} has come up in ${plural(h.ys.length, 'other headline')} this week.`); }
-    else notes.push('No other headline this week shares its key names, so this looks like a single report rather than a running story.');
-    rel = relHTML('mixed', `${x.src === 'afpost' ? 'AF Post' : 'Disclose.tv'} is a fast-moving aggregator with its own editorial slant. Headlines are often accurate but framed; open the original reporting before you rely on it.`);
+      rows.push(anaRow(`“${h.w}”`, h.ys.length.toLocaleString(), `7 days · since ${ago(new Date(first).toISOString())}`));
+      notes.push(h.ys.length >= 3 ? `Developing story: ${plural(h.ys.length, 'other headline')} on ${esc(h.w)} this week.` : ''); }
+    else notes.push('A single report, not a running story.');
+    rel = relHTML('mixed', `${x.src === 'afpost' ? 'AF Post' : 'Disclose.tv'}: fast aggregator with a slant. Check the original.`);
   } else if (x.kind === 'brief') {
-    if (x.eo) notes.push(`Executive Order ${esc(x.eo)} is a directive signed by the President that tells federal agencies how to act. It carries the force of law within the executive branch, but can be challenged in court or overturned by Congress or a later president.`);
-    else if (x.src_ === 'fr') notes.push('The Federal Register is the official daily journal of the US government. A document published here is formally in effect from its stated date.');
-    rel = relHTML('high', `Official primary source: published by ${BRIEF_SRC[x.src_].lbl} itself. It tells you exactly what was said or signed, though not how it will play out.`);
+    if (x.eo) notes.push(`Executive Order ${esc(x.eo)}: binding on federal agencies; courts or Congress can undo it.`);
+    else if (x.src_ === 'fr') notes.push('Federal Register: in force from its stated date.');
+    rel = relHTML('high', `Official: published by ${BRIEF_SRC[x.src_].lbl} itself.`);
   } else if (x.kind === 'wire' || x.kind === 'wirerep') {
     const r = x.kind === 'wire' ? x.rep : x, p = (r.prio || '').toLowerCase();
     if (PRIO_WHY[p]) notes.push(esc(PRIO_WHY[p]));
     if (x.kind === 'wire') { const same = (WIRE.items || []).filter(y => y.place === x.place && y.id !== x.id); rows.push(anaRow(`Earlier Wire items on ${x.place}`, same.length.toLocaleString(), same[0] ? 'latest ' + fmtDate(same[0].date) : '')); }
-    rel = relHTML('mixed', 'S2 Underground\'s analyst summary of open reporting. Good for the big picture; it includes their judgement, so separate the facts from the commentary.');
+    rel = relHTML('mixed', 'S2 Underground analysts: facts mixed with their judgement.');
   } else if (x.kind === 'fire') {
     const F = LIVE.fires || [], near = F.filter(f => Math.abs(f.lat - x.lat) < .15 && Math.abs(f.lng - x.lng) < .2).length - 1;
-    rows.push(anaRow('Other detections within ~15 km', Math.max(0, near).toLocaleString(), 'last 48 hours'));
-    notes.push(x.frp >= 50 ? 'This is a strong heat signature. At this size near industrial sites it often means a large fire after a strike.' : 'A modest heat signature, typical of field, forest or small industrial fires.');
-    rel = relHTML('high', 'Measured by NASA satellite sensors. Very reliable that heat was there at that time; it says nothing about the cause.');
+    rows.push(anaRow('Within 15 km, 48 h', Math.max(0, near).toLocaleString(), 'other detections'));
+    notes.push(x.frp >= 50 ? 'Strong heat: near industry, often a fire after a strike.' : 'Modest heat: typical of field or forest fires.');
+    rel = relHTML('high', 'NASA satellite: the heat is certain, the cause is not.');
   } else if (x.kind === 'ctry') {
     const c = x.code, hasDem = !!(DEM.d && DEM.d.data[c]), hasEcon = !!(ECON.d && ECON.s[c]), P = POL.d && POL.d.countries[c];
-    if (econOn()) econAnalysis(c, rows, notes);
+    const eco = [], dem = [];
+    econAnalysis(c, rows, eco);
     if (hasDem) {
-    const n = DEM.codes.length, rank = (k, yv) => { const vs = DEM.codes.map(cc => valAt(cc, k, yv)).filter(Boolean).map(v => v.v).sort((a, b) => b - a); return vs.indexOf(valAt(c, k, yv).v) + 1; };
-    const f = latestOf(series(c, 'tfr'));
-    if (f) { const s = series(c, 'tfr'), y10 = Object.keys(s).map(Number).filter(y => y <= +f.y - 10).pop(), below = Object.keys(s).map(Number).sort().find(y => s[y] < 2.1 && Object.keys(s).map(Number).filter(z => z > y).every(z => s[z] < 2.1));
-      rows.push(anaRow('Fertility rate', f.v.toFixed(2), `${f.y} · #${rank('tfr', +f.y)} of ${n}${y10 ? ` · ${f.v > s[y10] ? 'up' : 'down'} from ${s[y10].toFixed(2)} in ${y10}` : ''}`));
-      notes.push(f.v < 2.1 ? `Women here have about ${f.v.toFixed(1)} children on average, below the 2.1 that keeps a population stable without migration${below ? `, and it has stayed below that since ${below}` : ''}. ${f.v < 1.5 ? 'At this level each generation is roughly a third smaller than the one before.' : ''}` : 'Fertility is at or above replacement level, so births alone keep the population roughly stable.'); }
-    const m = latestOf(series(c, 'mb')); if (m) rows.push(anaRow('Immigrant background', m.v.toFixed(1) + '%', `aged 15–74 · ${m.y} · #${rank('mb', +m.y)} of ${DEM.codes.filter(cc => valAt(cc, 'mb', +m.y)).length}`));
-    const na = latestOf(series(c, 'natr')), mi = latestOf(series(c, 'netmr'));
-    if (na && mi) { rows.push(anaRow('Births minus deaths / net migration', `${na.v > 0 ? '+' : ''}${na.v.toFixed(1)} / ${mi.v > 0 ? '+' : ''}${mi.v.toFixed(1)}`, `per 1,000 residents · ${mi.y}`));
-      notes.push(na.v < 0 && mi.v > 0 ? `Deaths outnumber births, so ${mi.v > -na.v ? 'the population still grows only because of migration' : 'migration slows the decline but does not stop it'}.` : na.v < 0 ? 'Deaths outnumber births and more people leave than arrive: the population is shrinking on both counts.' : mi.v > 0 ? 'Both more births than deaths and net arrivals add to the population.' : 'Births still outnumber deaths, but more people leave than arrive.'); }
-    const o = latestOf(series(c, 'old')); if (o) rows.push(anaRow('Aged 65 and over', o.v.toFixed(1) + '%', o.y));
+      const f = latestOf(series(c, 'tfr'));
+      if (f) { const s = series(c, 'tfr'), below = Object.keys(s).map(Number).sort().find(y => s[y] < 2.1 && Object.keys(s).map(Number).filter(z => z > y).every(z => s[z] < 2.1));
+        dem.push(f.v < 2.1 ? `${f.v.toFixed(1)} children per woman, below the 2.1 replacement level${below ? ' since ' + below : ''}.` : `${f.v.toFixed(1)} children per woman: births keep the population stable.`); }
+      const na = latestOf(series(c, 'natr')), mi = latestOf(series(c, 'netmr'));
+      if (na && mi) dem.push(na.v < 0 && mi.v > 0 ? (mi.v > -na.v ? 'More deaths than births: it grows only through migration.' : 'More deaths than births; migration only slows the decline.') : na.v < 0 ? 'Shrinking: more deaths than births, more leaving than arriving.' : mi.v > 0 ? 'Growing from both births and migration.' : 'More births than deaths, but more leave than arrive.');
     }
-    if (!econOn()) econAnalysis(c, rows, notes);
-    const why = [hasDem ? 'Population figures are official statistics (Eurostat, the UN Population Division).' : '', hasEcon ? `Economic figures are the IMF's${ECON.d.weo ? ' ' + ECON.d.weo : ''} World Economic Outlook, built on the government's own statistics; the current and later years are IMF estimates and projections.` : '',
-      P ? 'Who governs and documented ties come from Wikidata and Wikipedia, checked every 6 hours: good, but can lag a change of government by a few days.' : ''].filter(Boolean).join(' ');
-    if (why) rel = relHTML(hasEcon ? 'good' : 'high', why);
+    rows.length = 0;
+    notes.push(...(econOn() ? [...eco, ...dem] : [...dem, ...eco]));
+    const why = [hasEcon ? `IMF WEO${ECON.d.weo ? ' ' + ECON.d.weo : ''}` : '', hasDem ? 'Eurostat / UN' : '', P ? 'Wikidata (6-hourly)' : ''].filter(Boolean).join(' · ');
+    if (why) rel = relHTML(hasEcon ? 'good' : 'high', 'Official statistics: ' + why + '.');
   } else if (x.kind === 'asylum') {
     const all = ASY.all || [], tot = all.reduce((s, f) => s + (f.pop || 0), 0), avg = tot ? all.reduce((s, f) => s + (f.pop || 0) * f.wb, 0) / tot : null;
     if (avg != null) rows.push(anaRow('vs England & Wales', `${(x.wb - avg > 0 ? '+' : '') + (x.wb - avg).toFixed(1)} pts`, `national share ${avg.toFixed(1)}%`));
     const big = [...(x.parts || [])].filter(p => p[0] !== 'White British').sort((a, b) => b[2] - a[2])[0];
     if (big) rows.push(anaRow('Largest other group', `${big[0]}`, `${big[2].toFixed(1)}% of residents`));
     notes.push(x.wb < 50 ? 'White British residents are a minority in this council area.' : x.wb < avg ? 'More diverse than England and Wales as a whole.' : 'Less diverse than England and Wales as a whole.');
-    rel = relHTML('high', 'Census 2021, Office for National Statistics: a full count of residents on 21 March 2021, with ethnicity self-reported.');
+    rel = relHTML('high', 'Census 2021 (ONS): a full count, ethnicity self-reported.');
   } else if (x.kind === 'ref') {
-    rel = x.src === 's2' ? relHTML('mixed', 'Mapped by S2 Underground from open sources and satellite imagery. Usually right on location; type and status can be dated.') : relHTML('high', 'From official US government datasets (EIA, HIFLD, Department of Defense).');
+    rel = x.src === 's2' ? relHTML('mixed', 'S2 Underground mapping: location good, status may be dated.') : relHTML('high', 'Official US datasets (EIA, HIFLD, DoD).');
   } else if (x.kind === 'unit') {
-    rel = relHTML('mixed', 'Last known position as mapped from open sources. Units move often, so treat this as where it was last seen, not where it is now.');
+    rel = relHTML('mixed', 'Last seen here, from open sources: units move.');
   } else if (x.kind === 'zone') {
-    rel = relHTML('good', 'Territory control as drawn on the source map from geolocated footage. The line moves daily and lags the real situation by a few days.');
+    rel = relHTML('good', 'Drawn from geolocated footage: lags reality by a few days.');
   }
   return anaBox(rows, notes.filter(Boolean), rel);
 }
@@ -1685,7 +1667,7 @@ function ctryDetail(x) {
     + chartCard('Births minus deaths vs net migration (per 1,000)', 'natr', c, lineChart([{s: series(c, 'natr'), c: '#38a872', n: 'Natural'}, {s: series(c, 'netmr'), c: '#3d8bd6', n: 'Migration'}], {zero: true, fmt: v => (v > 0 ? '+' : '') + v.toFixed(1), aria: 'Natural change and net migration per 1,000 residents'}) + '<div class="lk"><span><i style="background:#38a872"></i>Births minus deaths</span><span><i style="background:#3d8bd6"></i>Net migration</span></div>', v => (v > 0 ? '+' : '') + v.toFixed(1))
     + (Object.keys(series(c, 'old')).length ? chartCard('Aged 65 and over (%)', 'old', c, lineChart([{s: series(c, 'old'), c: '#3d8bd6', n: '65+'}], {fmt: v => v.toFixed(1) + '%', aria: 'Share of residents aged 65 and over'}), v => v.toFixed(1) + '%') : '');
   const eco = econHTML(c), eo = ECON.d && ECON.d.countries[c];
-  return {tag: 'Country', hero, bars: (econOn() ? eco + pol : pol + eco) + charts + (hasDem ? '<p class="ddesc">Official statistics only: Eurostat for EU and EFTA countries, the UN Population Division (via the World Bank) elsewhere. Hover or tap a chart for each year’s figures.</p>' : ''),
+  return {tag: 'Country', hero, bars: (econOn() ? eco + pol : pol + eco) + charts ,
     chips: `${eo && eo.a3 ? `<a class="chip" href="https://www.imf.org/external/datamapper/profile/${encodeURIComponent(eo.a3)}" target="_blank" rel="noopener">IMF country data</a>` : ''}${c === 'US' ? '<a class="chip" href="https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/" target="_blank" rel="noopener">US Treasury</a>' : ''}${hasDem ? '<a class="chip" href="https://ec.europa.eu/eurostat/databrowser/view/demo_find/default/table" target="_blank" rel="noopener">Eurostat</a>' : ''}${boss && boss.wiki ? `<a class="chip" href="${escU(boss.wiki)}" target="_blank" rel="noopener">${esc(boss.name)} on Wikipedia</a>` : ''}`};
 }
 const fmtLong = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
@@ -2305,13 +2287,13 @@ function renderDetail(x) {
     markLegend(x.wb);
     body = '';
     x = {...x, _bars: `<div class="dsec">Ethnic groups</div><div class="bars">${x.parts.map(([l, v, p]) => `<div class="bar"><span>${l}</span><b>${p.toFixed(1)}% · ${Math.round(v).toLocaleString()}</b><i style="width:${p}%"></i></div>`).join('')}</div>
-      <p class="ddesc">Census 2021 (21 March 2021), ONS table TS021 Ethnic group. Covers England and Wales; Scotland and Northern Ireland ran separate censuses with different categories.</p>`};
+      <div class="srcl">Census 2021 · ONS TS021 · England and Wales</div>`};
   } else if (x.kind === 'fire') {
     tag = 'Heat detected';
     const d = new Date(x.at), hrs = Math.round((Date.now() - d) / 36e5);
     hero = `<div class="dhero"><div class="dday">${d.getUTCDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'})}</div><div class="dwk">${d.toISOString().slice(11, 16)} UTC · ${hrs < 1 ? 'within the hour' : hrs + ' h ago'}</div></div></div>`;
     title = `${x.frp} MW fire radiative power`;
-    body = `Satellite ${x.sat === 'N' ? 'Suomi NPP' : x.sat === '1' || x.sat === 'N20' ? 'NOAA-20' : x.sat === 'N21' ? 'NOAA-21' : x.sat} (VIIRS) detected unusual heat here during a ${x.dn_ === 'N' ? 'night' : 'day'} pass, ${x.conf === 'h' ? 'high' : 'nominal'} confidence. Big readings near refineries, depots or power plants often mean a strike; small ones are usually field or forest fires.`;
+    body = `${x.sat === 'N' ? 'Suomi NPP' : x.sat === '1' || x.sat === 'N20' ? 'NOAA-20' : x.sat === 'N21' ? 'NOAA-21' : x.sat} satellite (VIIRS), ${x.dn_ === 'N' ? 'night' : 'day'} pass, ${x.conf === 'h' ? 'high' : 'nominal'} confidence.`;
   } else if (x.kind === 'ac') {
     const a = x.a, mil = isMil(a);
     tag = mil ? 'Military aircraft' : 'Aircraft';
