@@ -919,3 +919,5 @@ body[data-theatre=news] .ptabs [data-p=layers]{display:none}
 .kpi.can-l .karr.l,.kpi.can-r .karr.r{display:flex}
 .kc{min-width:124px}
 body:not([data-theatre=world]) #dock .wonly-btn{display:none}
+@media (max-width:900px){.kpi{display:none}}
+@media (max-width:1500px){body:has(#detail.open) .kpi{display:none}}
