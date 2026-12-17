@@ -255,14 +255,8 @@ const M = {
     }
     if (S.theatre === 'world' && S.layers.w_news && NEWS.places) {
       buildNewsPlaces(); const P = newsPins(), act = S.newsPlace;
-      const rad = d => 10 + Math.sqrt(d.n) * 2.4;
-      layers.push(new deck.ScatterplotLayer({id: 'news-glow', data: P, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: d => rad(d) + 7, getFillColor: [233, 196, 111, 30], stroked: false}));
-      layers.push(new deck.ScatterplotLayer({id: 'news-dots', data: P, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: rad,
-        getFillColor: d => d.k === act ? [233, 196, 111, 255] : [10, 20, 40, 245], stroked: true, getLineColor: [233, 196, 111, 255], getLineWidth: 2, lineWidthUnits: 'pixels',
-        autoHighlight: true, highlightColor: [233, 196, 111, 90], updateTriggers: {getFillColor: act}}));
-      layers.push(new deck.TextLayer({id: 'news-count', data: P, getPosition: d => [d.lng, d.lat], getText: d => String(d.n), getSize: d => d.n >= 100 ? 11.5 : 13,
-        getColor: d => d.k === act ? [10, 20, 40, 255] : [255, 255, 255, 255], fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', characterSet: '0123456789',
-        fontSettings: {sdf: true, fontSize: 64, buffer: 6}, outlineWidth: 1.5, outlineColor: [10, 20, 40, 255], getTextAnchor: 'middle', getAlignmentBaseline: 'center', updateTriggers: {getColor: act}}));
+      layers.push(new deck.IconLayer({id: 'news-dots', data: P, pickable: true, sizeUnits: 'pixels', getPosition: d => [d.lng, d.lat],
+        getIcon: d => newsPinIcon(d.n, d.k === act), getSize: d => newsPinIcon(d.n, d.k === act).height / NP_SCALE, updateTriggers: {getIcon: act, getSize: act}}));
     }
     layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
@@ -889,6 +883,25 @@ const FLAGS = new Map();
 function preloadFlags(codes) {
   const run = () => { for (const c of codes) { if (!/^[A-Z]{2}$/.test(c) || FLAGS.has(c)) continue; const im = new Image(); im.src = `flags/${c.toLowerCase()}.svg`; im.decode().catch(() => {}); FLAGS.set(c, im); } };
   (window.requestIdleCallback || (f => setTimeout(f, 300)))(run, {timeout: 1500});
+}
+// news pins: a rounded badge drawn once per count, in the style of Apple Maps clusters (gradient fill, white ring, soft shadow)
+const NP_SCALE = 2, NP_CACHE = new Map();
+function newsPinIcon(n, on) {
+  const key = n + (on ? 'a' : ''); if (NP_CACHE.has(key)) return NP_CACHE.get(key);
+  const label = n > 999 ? Math.round(n / 1000) + 'k' : String(n), d = Math.min(50, 24 + Math.sqrt(n) * 3.4) + (label.length > 2 ? 4 : 0), pad = 7, sz = d + pad * 2;
+  const cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(sz * NP_SCALE); const g = cv.getContext('2d'); g.scale(NP_SCALE, NP_SCALE);
+  const c = sz / 2, r = d / 2;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8; g.shadowOffsetY = 2.5; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.restore();
+  const gr = g.createLinearGradient(0, c - r, 0, c + r);
+  if (on) { gr.addColorStop(0, '#ffe7a6'); gr.addColorStop(1, '#e2b04f'); } else { gr.addColorStop(0, '#ff7a6b'); gr.addColorStop(1, '#e5372f'); }
+  g.beginPath(); g.arc(c, c, r - 2.25, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+  const sh = g.createLinearGradient(0, c - r, 0, c); sh.addColorStop(0, 'rgba(255,255,255,.28)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+  g.beginPath(); g.ellipse(c, c - r * .38, r * .72, r * .5, 0, 0, Math.PI * 2); g.fillStyle = sh; g.fill();
+  g.fillStyle = on ? '#2a1d05' : '#fff'; g.font = `600 ${label.length > 2 ? 11.5 : 13}px -apple-system,"SF Pro Text",Geist,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (!on) { g.shadowColor = 'rgba(120,10,5,.35)'; g.shadowBlur = 1.5; g.shadowOffsetY = .5; }
+  g.fillText(label, c, c + .5);
+  const ic = {url: cv.toDataURL(), id: 'np' + key, width: cv.width, height: cv.height, anchorY: cv.height / 2};
+  NP_CACHE.set(key, ic); return ic;
 }
 function loadDem() {
   if (!demP) demP = Promise.all([loadScript('data/demog.js?' + BUST()), loadScript('data/politics.js?' + BUST()), loadGeo()]).then(() => {
