@@ -1219,8 +1219,10 @@ function sbarChart(E, opt = {}) {
   }
   if (hi === lo) hi = lo + 1;
   // a round step that gives about three gridlines, and an axis that starts and ends on it
-  const st0 = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(st0)), st = [1, 2, 2.5, 5, 10].map(k => k * mag).find(x => x >= st0) || st0;
-  lo = Math.floor(lo / st - 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
+  // of the round steps that give two to five gridline gaps, the one whose axis wastes the least room
+  const mag = 10 ** Math.floor(Math.log10((hi - lo) / 3)), n = x => Math.ceil(hi / x - 1e-9) - Math.floor(lo / x + 1e-9);
+  const st = [.5, 1, 2, 2.5, 5, 10, 20].map(k => k * mag).filter(x => n(x) >= 2 && n(x) <= 5).sort((a, b) => n(a) * a - n(b) * b || Math.abs(n(a) - 3.5) - Math.abs(n(b) - 3.5))[0] || mag;
+  lo = Math.floor(lo / st + 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
   const ticks = []; for (let v = lo; v <= hi + st * 1e-6; v += st) ticks.push(+v.toFixed(10));
   const Y = v => T + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - T - B), slot = (W - L - R) / E.length;
   const bw = Math.max(2, Math.min(18, slot >= 10 ? slot - 3 : slot * .72)), every = Math.ceil(E.length / 7), tick = opt.tick || (i => i % every === 0 && (E.length - 1 - i) * slot >= 30);
@@ -1264,10 +1266,10 @@ function yearHist(c, k, to, fmt) {
   // the long-run average counts reported years only, not the IMF's estimate or projections
   const rep = ys.filter(y => y < ECON.d.year), mean = rep.length >= 10 ? {v: rep.reduce((t, y) => t + s[y], 0) / rep.length, a: rep[0], b: rep[rep.length - 1]} : null;
   const span = to - from, step = span > 30 ? 10 : span > 14 ? 5 : 2;
-  const tick = i => { const y = from + i; return y % step === 0 && y - from >= step * .4 && to - y >= step * .4 || i === 0; };
+  const px = 318 / (span + 1), tick = i => i === 0 || ((from + i) % step === 0 && i * px >= 26 && (span - i) * px >= 30);
   return {html: sbarChart(E, {avg, clip: true, tick, aria: (EMET[k] ? EMET[k].long : '') + ` by year, ${from} to ${to}`}), mean};
 }
-const histHead = (t, h, fmt) => `<div class="dsec">${t}${h.mean ? `<span class="dval"><small>${h.mean.a}–${h.mean.b} avg ${esc(fmt(h.mean.v))}</small></span>` : ''}</div>`;
+const histHead = (t, h, fmt) => `<div class="dsec">${t}${h.mean ? `<span class="dval" title="Average of every reported year, ${h.mean.a} to ${h.mean.b}"><small>avg ${esc(fmt(h.mean.v))} since ${h.mean.a}</small></span>` : ''}</div>`;
 const raKey = `<span><i class="rak"></i>${AVG_N}-year average</span>`;
 const eTile = (lbl, v, sub, col) => `<div><span>${esc(lbl)}</span><b${col ? ` style="color:rgb(${col})"` : ''}>${v}</b><small>${sub}</small></div>`;
 function econHTML(c) {
@@ -1282,7 +1284,7 @@ function econHTML(c) {
   const pct = v => sgn(v) + '', hg = yearHist(c, 'gdp', Y + 1, pct);
   let charts = histHead('Real GDP growth (% a year)', hg, pct) + hg.html + `<div class="lk"><span><i style="background:#6f9cbc"></i>Grew</span><span><i style="background:#d39a6b"></i>Shrank</span>${raKey}</div>`
     + (src.gdp === 'wb' ? '<div class="srcl">World Bank: the IMF has no current series for this country</div>' : '') + trustHTML(c);
-  if (Object.keys(eS(c, 'bal')).length) { const hb = yearHist(c, 'bal', Y + 1, pct); charts += histHead('Government budget balance (% of GDP)', hb, pct) + hb.html + `<div class="lk"><span><i style="background:#6f9cbc"></i>Surplus</span><span><i style="background:#d39a6b"></i>Deficit, borrowed</span>${raKey}</div>`; }
+  if (Object.keys(eS(c, 'bal')).length) { const hb = yearHist(c, 'bal', Y + 1, pct); charts += histHead('Budget balance (% of GDP)', hb, pct) + hb.html + `<div class="lk"><span><i style="background:#6f9cbc"></i>Surplus</span><span><i style="background:#d39a6b"></i>Deficit, borrowed</span>${raKey}</div>`; }
   const debt = eS(c, 'debt');
   if (Object.keys(debt).length) charts += `<div class="dsec">Government debt (% of GDP)</div>` + lineChart([{s: Object.fromEntries(Object.entries(debt).filter(([y]) => +y >= Y - 25 && +y <= Y + 1)), c: '#c9824f', n: 'Debt'}], {floor0: true, proj: Y + 1, at: Y, fmt: v => v.toFixed(0) + '%', aria: 'Government debt as a share of GDP'});
   const cpi = eS(c, 'cpi'), un = eS(c, 'unemp'), win = s2 => Object.fromEntries(Object.entries(s2).filter(([y]) => +y >= Y - 20 && +y <= Y + 1));
