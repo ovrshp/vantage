@@ -5,6 +5,8 @@ const CFG = window.VANTAGE_CONFIG || {};
 const D = window.GEO_DATA;
 const ICONS = window.GEO_ICONS || {};
 const $ = s => document.querySelector(s);
+// the app font (same stack as --sans in app.css), for text drawn on canvas and by deck.gl
+const FONT = '"Alte Haas Grotesk","Helvetica Neue",Helvetica,Arial,sans-serif';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // links and images from outside sources: only http(s) (or our own files) ever reach an href/src
 const safeUrl = u => { try { const x = new URL(String(u || ''), location.href); return /^https?:$/.test(x.protocol) ? x.href : '#'; } catch (_) { return '#'; } };
@@ -213,7 +215,7 @@ const M = {
         filled: true, getFillColor: d => d.id === sel ? [...GOLD, 70] : [...GOLD, 22], stroked: true, getLineColor: [...GOLD, 255], getLineWidth: d => d.id === sel ? 3.5 : 2.2, lineWidthUnits: 'pixels',
         updateTriggers: {getFillColor: sel, getLineWidth: sel}}),
       L.belt && this.zoom >= 6.5 && new deck.TextLayer({id: 'belt-label', data: BELT, getPosition: d => [d.lng, d.lat], getText: d => d.n.toUpperCase(),
-        getSize: 12, getColor: [...GOLD, 255], fontWeight: 700, fontFamily: 'Geist, system-ui, sans-serif', getPixelOffset: [0, -26], characterSet: 'auto',
+        getSize: 12, getColor: [...GOLD, 255], fontWeight: 700, fontFamily: FONT, getPixelOffset: [0, -26], characterSet: 'auto',
         outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}),
       L.front && new deck.PathLayer({id: 'front-glow', data: D.front || [], getPath: d => d.c, getColor: [255, 70, 60, 70], getWidth: 9, widthUnits: 'pixels', capRounded: true, jointRounded: true}),
       L.front && new deck.PathLayer({id: 'front', data: D.front || [], getPath: d => d.c, getColor: [255, 72, 58, 255], getWidth: 2.6, widthUnits: 'pixels', capRounded: true, jointRounded: true, pickable: true}),
@@ -901,7 +903,7 @@ function newsPinIcon(n, on) {
   g.beginPath(); g.arc(c, c, r - 2.25, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
   const sh = g.createLinearGradient(0, c - r, 0, c); sh.addColorStop(0, 'rgba(255,255,255,.28)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
   g.beginPath(); g.ellipse(c, c - r * .38, r * .72, r * .5, 0, 0, Math.PI * 2); g.fillStyle = sh; g.fill();
-  g.fillStyle = on ? '#2a1d05' : '#fff'; g.font = `600 ${label.length > 2 ? 11.5 : 13}px -apple-system,"SF Pro Text",Geist,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = on ? '#2a1d05' : '#fff'; g.font = `600 ${label.length > 2 ? 11.5 : 13}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (!on) { g.shadowColor = 'rgba(120,10,5,.35)'; g.shadowBlur = 1.5; g.shadowOffsetY = .5; }
   g.fillText(label, c, c + .5);
   const ic = {url: cv.toDataURL(), id: 'np' + key, width: cv.width, height: cv.height, anchorY: cv.height / 2};
@@ -1417,7 +1419,7 @@ function geoLayers(sel) {
     }
     if (tint && M.zoom >= (econ ? 4.5 : 3.5) && !(econ && m.cat)) out.push(new deck.TextLayer({id: 'geo-val', data: econ ? ECON.codes.filter(c => GEO.centre[c] && evAt(c, k, y) != null) : DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
       getText: c => econ ? m.fmt(evAt(c, k, y)) : pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
-      fontFamily: 'Geist, system-ui, sans-serif', characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [econ, !!pol, k, y]}}));
+      fontFamily: FONT, characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [econ, !!pol, k, y]}}));
   }
   if ((S.theatre === 'na' || S.theatre === 'world') && GEO.rp && NA.d) {
     if (false) out.push(new deck.PolygonLayer({id: 'reg-fill', data: GEO.rp, pickable: true, getPolygon: d => d.rings,
@@ -2474,7 +2476,10 @@ if (S.layers.archive) loadArchive();
 if (S.theatre === 'uk') loadAsylum();
 // (news now lives in the World view)
 if (S.theatre === 'iran') loadInc();
+// map text (pin counts, labels) is drawn once into canvases, so wait for the font first (at most 2 s)
+const fontsP = Promise.race([Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 13px "Alte Haas Grotesk"`))), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
 loadGoogle()
+  .then(() => fontsP)
   .then(() => M.init())
   .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([incP, wireP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
