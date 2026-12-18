@@ -1,9 +1,9 @@
 feed /feed.xml: <HTTPError 404: 'Not Found'>
-feed /rss.xml: <HTTPError 404: 'Not Found'>
+feed /rss.xml: TimeoutError('The read operation timed out')
 section /war/: 49 links
 section /europe/: 49 links
 section /military-secrets/: 49 links
 afpost: 30 updates on the feed, 3 important
 live: 15 stories
-live: 2 added
-36 new articles, 278 kept, 272 placed on the map
+live: 1 added
+34 new articles, 279 kept, 273 placed on the map
