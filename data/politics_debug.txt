@@ -1,6 +1,5 @@
-2026-12-18T13:18:20Z
+2026-12-18T19:10:31Z
 P297: 133 rows
-retry 1: HTTP Error 429: Too Many Requests
 P297 office holders: 86 rows
 memberships: 1843 rows
 P300: 101 rows
