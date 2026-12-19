@@ -18,9 +18,11 @@ document.addEventListener('error', e => { const t = e.target; if (!(t instanceof
 const DAY = 864e5;
 const CAT_LABEL = {strike: 'Strike', ground: 'Ground action', other: 'Report'};
 const STRIKE_LABEL = {drone: 'Drone strike', missile: 'Missile strike', bomb: 'Glide bomb', artillery: 'Artillery', blast: 'Strike'};
+// the self-proclaimed republics held since 2014 get their flag in the detail panel (flags/dpr.svg, flags/lpr.svg)
+const ZFLAG = new Set(['dpr', 'lpr']);
 const ZONE_G = {
-  ru: {lbl: 'Russian-controlled', desc: 'Ground the source map marks as held by Russian forces.'},
-  occ2014: {lbl: 'Occupied since 2014', desc: 'Areas held by Russian-backed forces before the 2022 invasion (the so-called DPR and LPR).'},
+  ru: {lbl: 'Russian-controlled', desc: 'Ground Russian forces have taken since the full-scale invasion of February 2022.'},
+  occ2014: {lbl: 'Occupied since 2014', desc: 'Held by Russia or Russian-backed forces since 2014, before the full-scale invasion: Crimea and the self-proclaimed DPR and LPR.'},
   ua: {lbl: 'Ukrainian-controlled', desc: 'Ground the source map marks as held by Ukrainian forces, including recaptured areas.'},
   contested: {lbl: 'Contested / infiltration', desc: 'Grey zones, infiltration areas and disputed claims, such as Russian MoD claims that DeepState does not confirm.'},
   site: {lbl: 'Sites & facilities', desc: 'Outlines of specific facilities, such as bases and power plants.'},
@@ -1601,7 +1603,11 @@ function analysisHTML(x) {
   } else if (x.kind === 'unit') {
     rel = relHTML('mixed', 'Last seen here, from open sources: units move.');
   } else if (x.kind === 'zone') {
-    rel = relHTML('good', 'Drawn from geolocated footage: lags reality by a few days.');
+    if (ZFLAG.has(x.flag)) {
+      rows.push(anaRow('Held since', '2014', 'before the full-scale invasion'), anaRow('Recognised by', 'Russia', 'and a few of its allies'));
+      notes.push('Russia claims to have annexed it in September 2022; the UN General Assembly rejected the claim (resolution ES-11/4).');
+      rel = relHTML('high', 'The 23 February 2022 line of contact, as mapped by DeepStateMap.');
+    } else rel = relHTML('good', x.g === 'occ2014' ? 'Held since 2014: a settled line, not a moving front.' : 'Drawn from geolocated footage: lags reality by a few days.');
   }
   return anaBox(rows, notes.filter(Boolean), rel);
 }
@@ -2428,8 +2434,13 @@ function renderDetail(x) {
     body = 'One of the four fortified cities on Ukraine\'s main defensive line in Donetsk oblast: Sloviansk, Kramatorsk, Druzhkivka and Kostiantynivka. Highlighted by Vantage because these are major objectives; the outline is not from the source map.';
   } else if (x.kind === 'zone') {
     const G = ZONE_G[x.g]; tag = 'Territory';
-    hero = `<div class="dhero"><span class="zbig" style="background:${x.col}"></span><div><div class="dmon">${esc(G.lbl)}</div><div class="dwk">${esc(x.region)} sector</div></div></div>`;
-    title = x.n; body = G.desc;
+    if (ZFLAG.has(x.flag)) {  // the DPR and LPR: their own flag, framed as self-proclaimed and unrecognised
+      hero = `<div class="dhero stat"><div class="dctry"><img class="dflag" src="flags/${x.flag}.svg" alt="" decoding="sync" data-hide-on-error><div class="dmon">${esc(x.n)}</div></div><div class="dwk">Self-proclaimed · not recognised by Ukraine or the UN</div></div>`;
+      body = 'The ground it held on 23 February 2022, the day before the full-scale invasion. Russian-held ground beyond this line was taken after that.';
+    } else {
+      hero = `<div class="dhero"><span class="zbig" style="background:${x.col}"></span><div><div class="dmon">${esc(G.lbl)}</div><div class="dwk">${esc(x.region)} sector</div></div></div>`;
+      title = x.n; body = G.desc;
+    }
   } else {
     tag = x.type || 'Place';
     hero = `<div class="dhero">${x.ic ? `<img src="${iconUri(x.ic)}" height="48" alt="">` : ''}<div><div class="dmon">${esc(x.n)}</div><div class="dwk">${esc(x.type)}${x.date ? ' · ' + fmtDate(x.date) : ''}</div></div></div>`;
