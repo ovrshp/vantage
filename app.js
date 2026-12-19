@@ -1202,33 +1202,77 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const monthLbl = (ym, long) => { const [y, m] = ym.split('-').map(Number); return long ? new Date(y, m - 1, 15).toLocaleDateString('en-GB', {month: 'long', year: 'numeric'}) : MONTHS[m - 1]; };
 // latest figure up to a year, with the year it is for
 function eLatest(c, k, upTo) { const s = eS(c, k), Y = upTo ?? (ECON.d ? ECON.d.year : 0); for (let y = Y; y >= Y - 5; y--) if (s[y] != null) return {y, v: s[y]}; return null; }
-// signed bar chart: bars above and below zero, IMF projections drawn lighter in a shaded band, a readout on hover or tap
+// signed bar chart: bars above and below zero, IMF projections drawn lighter in a shaded band, a readout on hover or tap.
+// E: [{lbl, v, proj, r}], v may be null for a year with no figure. Options for long histories:
+//   avg: [v|null per entry] draws a rolling-average line over the bars (dashed through the forecast);
+//   clip: an axis that ignores rare extreme years (a war, a collapse) so the rest stays readable; those bars run
+//         to the edge with a notch, and the readout still gives the true figure;
+//   tick: entry index -> true where an x label goes (default: about seven labels evenly spaced).
 function sbarChart(E, opt = {}) {
-  if (!E.length) return '<div class="nochart">No figures published</div>';
+  const vs = E.filter(e => e.v != null).map(e => e.v);
+  if (!vs.length) return '<div class="nochart">No figures published</div>';
   const W = 360, H = 138, L = 34, R = 8, T = 10, B = 20;
-  let lo = Math.min(0, ...E.map(e => e.v)), hi = Math.max(0, ...E.map(e => e.v)); if (hi === lo) hi = lo + 1;
+  let lo = Math.min(0, ...vs), hi = Math.max(0, ...vs);
+  if (opt.clip && vs.length >= 12) {
+    // the 90th-percentile size of a year sets the scale; anything past about twice that is off the chart
+    const ab = vs.map(Math.abs).sort((x, y) => x - y), cap = Math.max(ab[Math.floor(ab.length * .9)] * 2.2, 4);
+    if (hi > cap * 1.15) hi = cap; if (lo < -cap * 1.15) lo = -cap;
+    if (opt.avg) for (const v of opt.avg) if (v != null) { hi = Math.max(hi, v); lo = Math.min(lo, v); }
+  }
+  if (hi === lo) hi = lo + 1;
   // a round step that gives about three gridlines, and an axis that starts and ends on it
-  const st0 = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(st0)), st = [1, 2, 2.5, 5, 10].map(k => k * mag).find(x => x >= st0) || st0;
-  lo = Math.floor(lo / st - 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
+  // of the round steps that give two to five gridline gaps, the one whose axis wastes the least room
+  const mag = 10 ** Math.floor(Math.log10((hi - lo) / 3)), n = x => Math.ceil(hi / x - 1e-9) - Math.floor(lo / x + 1e-9);
+  const st = [.5, 1, 2, 2.5, 5, 10, 20].map(k => k * mag).filter(x => n(x) >= 2 && n(x) <= 5).sort((a, b) => n(a) * a - n(b) * b || Math.abs(n(a) - 3.5) - Math.abs(n(b) - 3.5))[0] || mag;
+  lo = Math.floor(lo / st + 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
   const ticks = []; for (let v = lo; v <= hi + st * 1e-6; v += st) ticks.push(+v.toFixed(10));
-  const Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B), slot = (W - L - R) / E.length, bw = Math.max(3, Math.min(18, slot - 3)), every = Math.ceil(E.length / 7);
+  const Y = v => T + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - T - B), slot = (W - L - R) / E.length;
+  const bw = Math.max(2, Math.min(18, slot >= 10 ? slot - 3 : slot * .72)), every = Math.ceil(E.length / 7), tick = opt.tick || (i => i % every === 0 && (E.length - 1 - i) * slot >= 30);
   let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 3).toFixed(1)}">${fmtTick(v)}</text>`).join('');
   const pj = E.findIndex(e => e.proj);
   if (pj >= 0) g += `<rect class="pjz" x="${(L + pj * slot).toFixed(1)}" y="${T}" width="${((E.length - pj) * slot).toFixed(1)}" height="${H - T - B}"/><text class="pjl" x="${(W - R - 3).toFixed(1)}" y="${Y(0) > T + 16 ? T + 9 : H - B - 5}" text-anchor="end">forecast</text>`;
-  let last = -1; E.forEach((e, i) => { if (!e.proj) last = i; });
+  let last = -1; E.forEach((e, i) => { if (!e.proj && e.v != null) last = i; });
   g += E.map((e, i) => {
-    const x = L + i * slot + (slot - bw) / 2, y0 = Y(0), yv = Y(e.v), top = Math.min(y0, yv), h = Math.max(1, Math.abs(y0 - yv));
-    const lab = (i % every === 0 && (E.length - 1 - i) * slot >= 30) || i === E.length - 1;
-    return `<g class="hb${i === last ? ' on' : ''}" data-r="${esc(e.r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/><rect class="b${e.proj ? ' pj' : ''}" style="fill:${e.v < 0 ? (opt.neg || '#d39a6b') : (opt.pos || '#6f9cbc')}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2"/>${lab ? `<text class="xl" x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${esc(e.lbl)}</text>` : ''}</g>`;
+    const x = L + i * slot + (slot - bw) / 2, lab = tick(i) || i === E.length - 1;
+    let bar = '';
+    if (e.v != null) {
+      const y0 = Y(0), yv = Y(e.v), top = Math.min(y0, yv), h = Math.max(1, Math.abs(y0 - yv)), col = e.v < 0 ? (opt.neg || '#d39a6b') : (opt.pos || '#6f9cbc');
+      bar = `<rect class="b${e.proj ? ' pj' : ''}" style="fill:${col}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(2, bw / 3).toFixed(1)}"/>`;
+      // off the scale: a notch cut across the end of the bar
+      if (e.v > hi || e.v < lo) { const ye = e.v > hi ? T + 5 : H - B - 5; bar += `<path class="cut" d="M${(x - 1.5).toFixed(1)},${(ye + 2).toFixed(1)}L${(x + bw + 1.5).toFixed(1)},${(ye - 2).toFixed(1)}"/>`; }
+    }
+    return `<g class="hb${i === last ? ' on' : ''}" data-r="${esc(e.r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/>${bar}${lab ? `<text class="xl" x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${esc(e.lbl)}</text>` : ''}</g>`;
   }).join('');
+  if (opt.avg) {
+    // one path for reported years, a dashed one from the last reported year into the forecast
+    const pt = i => `${(L + i * slot + slot / 2).toFixed(1)},${Y(opt.avg[i]).toFixed(1)}`, seg = (a, b) => { let d = '', pen = false; for (let i = a; i <= b; i++) { if (opt.avg[i] == null) { pen = false; continue; } d += (pen ? 'L' : 'M') + pt(i); pen = true; } return d; };
+    const cut = pj >= 0 ? pj - 1 : E.length - 1, d1 = seg(0, cut), d2 = pj >= 0 ? seg(Math.max(0, pj - 1), E.length - 1) : '';
+    if (d1) g += `<path class="ra" d="${d1}"/>`; if (d2) g += `<path class="ra pj" d="${d2}"/>`;
+  }
   const d = (E[last] || E[E.length - 1]).r;
   return `<div class="chart"><svg class="lc bcx" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || 'Bar chart')}">${g}</svg><div class="lcr" data-d="${esc(d)}">${d}</div></div>`;
 }
-function yearBars(c, k, from, to, fmt, pos, neg) {
-  const s = eS(c, k), E = [];
-  for (let y = from; y <= to; y++) if (s[y] != null) E.push({lbl: String(y), v: s[y], proj: y > ECON.d.year, r: `<b>${y}</b> ${esc(fmt(s[y]))}${yStat(y) ? ' · ' + yStat(y) : ''}`});
-  return sbarChart(E, {pos, neg, aria: EMET[k] ? EMET[k].long + ' by year' : ''});
+// a series year by year from its first figure (1980 at the earliest, as the IMF's history goes) to next year's projection,
+// with a 5-year rolling average to show the trend and the long-run average for the section heading
+const AVG_N = 5;
+function yearHist(c, k, to, fmt) {
+  const s = eS(c, k), ys = Object.keys(s).map(Number).filter(y => y <= to);
+  if (!ys.length) return {html: '<div class="nochart">No figures published</div>', mean: null};
+  const from = Math.min(...ys), E = [], avg = [];
+  for (let y = from; y <= to; y++) {
+    const w = []; for (let j = y - AVG_N + 1; j <= y; j++) if (s[j] != null) w.push(s[j]);
+    const a = w.length >= AVG_N - 1 ? w.reduce((t, v) => t + v, 0) / w.length : null, v = s[y] ?? null;
+    avg.push(a);
+    E.push({lbl: String(y), v, proj: y > ECON.d.year, r: `<b>${y}</b> ${v != null ? esc(fmt(v)) : 'no figure'}${a != null ? `<span class="ra-r">${AVG_N}-yr avg ${esc(fmt(a))}</span>` : ''}${yStat(y) ? `<span class="ra-r">${yStat(y)}</span>` : ''}`});
+  }
+  // the long-run average counts reported years only, not the IMF's estimate or projections
+  const rep = ys.filter(y => y < ECON.d.year), mean = rep.length >= 10 ? {v: rep.reduce((t, y) => t + s[y], 0) / rep.length, a: rep[0], b: rep[rep.length - 1]} : null;
+  const span = to - from, step = span > 30 ? 10 : span > 14 ? 5 : 2;
+  const px = 318 / (span + 1), tick = i => i === 0 || ((from + i) % step === 0 && i * px >= 26 && (span - i) * px >= 30);
+  return {html: sbarChart(E, {avg, clip: true, tick, aria: (EMET[k] ? EMET[k].long : '') + ` by year, ${from} to ${to}`}), mean};
 }
+const histHead = (t, h, fmt) => `<div class="dsec">${t}${h.mean ? `<span class="dval" title="Average of every reported year, ${h.mean.a} to ${h.mean.b}"><small>avg ${esc(fmt(h.mean.v))} since ${h.mean.a}</small></span>` : ''}</div>`;
+const raKey = `<span><i class="rak"></i>${AVG_N}-year average</span>`;
 const eTile = (lbl, v, sub, col) => `<div><span>${esc(lbl)}</span><b${col ? ` style="color:rgb(${col})"` : ''}>${v}</b><small>${sub}</small></div>`;
 function econHTML(c) {
   const head = `<div class="dsec">Economy${ECON.d && ECON.d.weo ? `<span class="dval"><small>IMF · ${esc(ECON.d.weo)}</small></span>` : ''}</div>`;
@@ -1239,9 +1283,10 @@ function econHTML(c) {
   const tile = k => { const m = EMET[k], l = eLatest(c, k); if (!l) return eTile(m.long, '—', 'not published'); return eTile(m.lbl === 'Debt' ? 'Government debt' : m.lbl === 'Growth' ? 'Real GDP growth' : m.lbl, m.fmt(l.v), `${l.y}${yStat(l.y) ? ' · estimate' : ''}${src[k] === 'wb' ? ' · World Bank' : ''}`, inkOf(m.stops, l.v)); };
   const usd = eLatest(c, 'usd'), pc = eLatest(c, 'pc');
   const tiles = `<div class="wxgrid egrid">${tile('gdp')}${tile('bal')}${tile('debt')}${tile('cpi')}${tile('unemp')}${usd ? eTile('Economy size', fmtUSDbn(usd.v).replace(' trillion', ' tn').replace(' billion', ' bn'), `${pc ? '$' + Math.round(pc.v).toLocaleString() + ' a person' : usd.y}`) : eTile('Economy size', '—', 'not published')}</div>`;
-  const pct = v => sgn(v) + '', from = Y - 14;
-  let charts = `<div class="dsec">Real GDP growth (% a year)</div>${yearBars(c, 'gdp', from, Y + 1, pct)}${src.gdp === 'wb' ? '<div class="srcl">World Bank: the IMF has no current series for this country</div>' : ''}` + trustHTML(c);
-  if (Object.keys(eS(c, 'bal')).length) charts += `<div class="dsec">Government budget balance (% of GDP)</div>${yearBars(c, 'bal', from, Y + 1, pct)}<div class="lk"><span><i style="background:#6f9cbc"></i>Surplus</span><span><i style="background:#d39a6b"></i>Deficit, borrowed</span></div>`;
+  const pct = v => sgn(v) + '', hg = yearHist(c, 'gdp', Y + 1, pct);
+  let charts = histHead('Real GDP growth (% a year)', hg, pct) + hg.html + `<div class="lk"><span><i style="background:#6f9cbc"></i>Grew</span><span><i style="background:#d39a6b"></i>Shrank</span>${raKey}</div>`
+    + (src.gdp === 'wb' ? '<div class="srcl">World Bank: the IMF has no current series for this country</div>' : '') + trustHTML(c);
+  if (Object.keys(eS(c, 'bal')).length) { const hb = yearHist(c, 'bal', Y + 1, pct); charts += histHead('Budget balance (% of GDP)', hb, pct) + hb.html + `<div class="lk"><span><i style="background:#6f9cbc"></i>Surplus</span><span><i style="background:#d39a6b"></i>Deficit, borrowed</span>${raKey}</div>`; }
   const debt = eS(c, 'debt');
   if (Object.keys(debt).length) charts += `<div class="dsec">Government debt (% of GDP)</div>` + lineChart([{s: Object.fromEntries(Object.entries(debt).filter(([y]) => +y >= Y - 25 && +y <= Y + 1)), c: '#c9824f', n: 'Debt'}], {floor0: true, proj: Y + 1, at: Y, fmt: v => v.toFixed(0) + '%', aria: 'Government debt as a share of GDP'});
   const cpi = eS(c, 'cpi'), un = eS(c, 'unemp'), win = s2 => Object.fromEntries(Object.entries(s2).filter(([y]) => +y >= Y - 20 && +y <= Y + 1));
@@ -1719,6 +1764,8 @@ const itemRow = o => `<button class="ti" data-open="${o.x.id}"><i style="backgro
 const chartRead = e => { const c = e.target.closest && e.target.closest('.chart'); if (!c) return; const h = e.target.closest('.hx,.hb'); if (!h) return; c.querySelectorAll('.hx.on,.hb.on').forEach(n => n.classList.remove('on')); h.classList.add('on'); c.querySelector('.lcr').innerHTML = h.dataset.r; };
 $('#dBody').addEventListener('pointerover', chartRead);
 $('#dBody').addEventListener('pointerdown', chartRead);
+// a finger dragged sideways across a bar chart scrubs through the years (long histories have thin bars)
+$('#dBody').addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || !e.target.closest || !e.target.closest('.bcx')) return; const h = document.elementFromPoint(e.clientX, e.clientY); if (h && h.closest('.hb')) chartRead({target: h}); });
 $('#dBody').addEventListener('pointerout', e => { if (e.pointerType === 'touch') return; const c = e.target.closest && e.target.closest('.chart'); if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return; c.querySelectorAll('.hx.on,.hb.on').forEach(n => n.classList.remove('on')); const l = c.querySelector('.hb:last-of-type'); if (l) l.classList.add('on'); const r = c.querySelector('.lcr'); r.innerHTML = r.dataset.d; });
 document.addEventListener('click', e => { const w = e.target.closest('.wirecard[data-id]'); if (w) { select(+w.dataset.id, true); if (w.closest('#away')) awayClose(); return; } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { if (b.closest('#away')) awayClose(); openItem(+b.dataset.open); } });
