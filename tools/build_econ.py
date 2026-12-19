@@ -16,6 +16,9 @@ import pycountry
 LOG = []
 NOW = datetime.datetime.now(datetime.timezone.utc)
 Y0, Y1 = 2000, NOW.year + 2           # years kept: enough history for a chart, plus two years of projections
+# growth and the budget balance keep everything the IMF has (its WEO history starts in 1980), so the
+# country panel can chart the full trend; the other series stay from 2000 to keep the file small
+HIST = {"gdp": 1980, "bal": 1980}
 
 def get(url, tries=3):
     for i in range(tries):
@@ -47,7 +50,7 @@ IND = {
 C = {}   # iso2 -> {"s": {key: {year: value}}, "src": {key: "imf"|"wb"}}
 A3 = {}  # iso2 -> the IMF's three-letter code, for links to its country pages
 def put(c, key, y, v, src, dec):
-    if v is None or not (Y0 <= y <= Y1): return
+    if v is None or not (HIST.get(key, Y0) <= y <= Y1): return
     d = C.setdefault(c, {"s": {}, "src": {}})
     d["s"].setdefault(key, {})[y] = round(float(v), dec)
     d["src"][key] = src
@@ -80,7 +83,7 @@ for key, (imf, _, dec) in IND.items():
 # ---------- World Bank: fill only what the IMF leaves empty ----------
 for key, (_, wb, dec) in IND.items():
     if not wb: continue
-    j = get(f"https://api.worldbank.org/v2/country/all/indicator/{wb}?format=json&date={Y0}:{NOW.year}&per_page=20000")
+    j = get(f"https://api.worldbank.org/v2/country/all/indicator/{wb}?format=json&date={HIST.get(key, Y0)}:{NOW.year}&per_page=20000")
     rows = j[1] if j and len(j) > 1 and j[1] else []
     fresh = {}
     for x in rows:
