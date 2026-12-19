@@ -217,7 +217,7 @@ const M = {
         filled: true, getFillColor: d => d.id === sel ? [...GOLD, 70] : [...GOLD, 22], stroked: true, getLineColor: [...GOLD, 255], getLineWidth: d => d.id === sel ? 3.5 : 2.2, lineWidthUnits: 'pixels',
         updateTriggers: {getFillColor: sel, getLineWidth: sel}}),
       L.belt && this.zoom >= 6.5 && new deck.TextLayer({id: 'belt-label', data: BELT, getPosition: d => [d.lng, d.lat], getText: d => d.n.toUpperCase(),
-        getSize: 12, getColor: [...GOLD, 255], fontWeight: 700, fontFamily: FONT, getPixelOffset: [0, -26], characterSet: 'auto',
+        getSize: 13.5, getColor: [...GOLD, 255], fontWeight: 700, fontFamily: FONT, getPixelOffset: [0, -26], characterSet: 'auto',
         outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}),
       L.front && new deck.PathLayer({id: 'front-glow', data: D.front || [], getPath: d => d.c, getColor: [255, 70, 60, 70], getWidth: 9, widthUnits: 'pixels', capRounded: true, jointRounded: true}),
       L.front && new deck.PathLayer({id: 'front', data: D.front || [], getPath: d => d.c, getColor: [255, 72, 58, 255], getWidth: 2.6, widthUnits: 'pixels', capRounded: true, jointRounded: true, pickable: true}),
@@ -896,7 +896,7 @@ function preloadFlags(codes) {
 const NP_SCALE = 2, NP_CACHE = new Map();
 function newsPinIcon(n, on) {
   const key = n + (on ? 'a' : ''); if (NP_CACHE.has(key)) return NP_CACHE.get(key);
-  const label = n > 999 ? Math.round(n / 1000) + 'k' : String(n), d = Math.min(50, 24 + Math.sqrt(n) * 3.4) + (label.length > 2 ? 4 : 0), pad = 7, sz = d + pad * 2;
+  const label = n > 999 ? Math.round(n / 1000) + 'k' : String(n), d = Math.min(52, 26 + Math.sqrt(n) * 3.4) + (label.length > 2 ? 4 : 0), pad = 7, sz = d + pad * 2;
   const cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(sz * NP_SCALE); const g = cv.getContext('2d'); g.scale(NP_SCALE, NP_SCALE);
   const c = sz / 2, r = d / 2;
   g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8; g.shadowOffsetY = 2.5; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.restore();
@@ -905,7 +905,7 @@ function newsPinIcon(n, on) {
   g.beginPath(); g.arc(c, c, r - 2.25, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
   const sh = g.createLinearGradient(0, c - r, 0, c); sh.addColorStop(0, 'rgba(255,255,255,.28)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
   g.beginPath(); g.ellipse(c, c - r * .38, r * .72, r * .5, 0, 0, Math.PI * 2); g.fillStyle = sh; g.fill();
-  g.fillStyle = on ? '#2a1d05' : '#fff'; g.font = `600 ${label.length > 2 ? 11.5 : 13}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = on ? '#2a1d05' : '#fff'; g.font = `600 ${label.length > 2 ? 12.5 : 14.5}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (!on) { g.shadowColor = 'rgba(120,10,5,.35)'; g.shadowBlur = 1.5; g.shadowOffsetY = .5; }
   g.fillText(label, c, c + .5);
   const ic = {url: cv.toDataURL(), id: 'np' + key, width: cv.width, height: cv.height, anchorY: cv.height / 2};
@@ -1213,7 +1213,7 @@ function eLatest(c, k, upTo) { const s = eS(c, k), Y = upTo ?? (ECON.d ? ECON.d.
 function sbarChart(E, opt = {}) {
   const vs = E.filter(e => e.v != null).map(e => e.v);
   if (!vs.length) return '<div class="nochart">No figures published</div>';
-  const W = 360, H = 138, L = 34, R = 8, T = 10, B = 20;
+  const W = 360, H = 150, L = 40, R = 8, T = 10, B = 24;
   let lo = Math.min(0, ...vs), hi = Math.max(0, ...vs);
   if (opt.clip && vs.length >= 12) {
     // the 90th-percentile size of a year sets the scale; anything past about twice that is off the chart
@@ -1229,10 +1229,10 @@ function sbarChart(E, opt = {}) {
   lo = Math.floor(lo / st + 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
   const ticks = []; for (let v = lo; v <= hi + st * 1e-6; v += st) ticks.push(+v.toFixed(10));
   const Y = v => T + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - T - B), slot = (W - L - R) / E.length;
-  const bw = Math.max(2, Math.min(18, slot >= 10 ? slot - 3 : slot * .72)), every = Math.ceil(E.length / 7), tick = opt.tick || (i => i % every === 0 && (E.length - 1 - i) * slot >= 30);
-  let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 3).toFixed(1)}">${fmtTick(v)}</text>`).join('');
+  const bw = Math.max(2, Math.min(18, slot >= 10 ? slot - 3 : slot * .72)), every = Math.ceil(E.length / 7), tick = opt.tick || (i => i % every === 0 && (E.length - 1 - i) * slot >= 34);
+  let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}">${fmtTick(v)}</text>`).join('');
   const pj = E.findIndex(e => e.proj);
-  if (pj >= 0) g += `<rect class="pjz" x="${(L + pj * slot).toFixed(1)}" y="${T}" width="${((E.length - pj) * slot).toFixed(1)}" height="${H - T - B}"/><text class="pjl" x="${(W - R - 3).toFixed(1)}" y="${Y(0) > T + 16 ? T + 9 : H - B - 5}" text-anchor="end">forecast</text>`;
+  if (pj >= 0) g += `<rect class="pjz" x="${(L + pj * slot).toFixed(1)}" y="${T}" width="${((E.length - pj) * slot).toFixed(1)}" height="${H - T - B}"/><text class="pjl" x="${(W - R - 3).toFixed(1)}" y="${Y(0) > T + 18 ? T + 11 : H - B - 5}" text-anchor="end">forecast</text>`;
   let last = -1; E.forEach((e, i) => { if (!e.proj && e.v != null) last = i; });
   g += E.map((e, i) => {
     const x = L + i * slot + (slot - bw) / 2, lab = tick(i) || i === E.length - 1;
@@ -1243,7 +1243,7 @@ function sbarChart(E, opt = {}) {
       // off the scale: a notch cut across the end of the bar
       if (e.v > hi || e.v < lo) { const ye = e.v > hi ? T + 5 : H - B - 5; bar += `<path class="cut" d="M${(x - 1.5).toFixed(1)},${(ye + 2).toFixed(1)}L${(x + bw + 1.5).toFixed(1)},${(ye - 2).toFixed(1)}"/>`; }
     }
-    return `<g class="hb${i === last ? ' on' : ''}" data-r="${esc(e.r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/>${bar}${lab ? `<text class="xl" x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${esc(e.lbl)}</text>` : ''}</g>`;
+    return `<g class="hb${i === last ? ' on' : ''}" data-r="${esc(e.r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/>${bar}${lab ? `<text class="xl" x="${Math.min(x + bw / 2, W - 1).toFixed(1)}" y="${H - 6}" text-anchor="${x + bw / 2 > W - 16 ? 'end' : 'middle'}">${esc(e.lbl)}</text>` : ''}</g>`;
   }).join('');
   if (opt.avg) {
     // one path for reported years, a dashed one from the last reported year into the forecast
@@ -1465,7 +1465,7 @@ function geoLayers(sel) {
       out.push(new deck.PolygonLayer({id: 'geo-sel', data: selP, getPolygon: d => d.rings, filled: true, getFillColor: [255, 255, 255, 22], stroked: true, getLineColor: [255, 255, 255, 240], getLineWidth: 1.8, lineWidthUnits: 'pixels', lineJointRounded: true}));
     }
     if (tint && M.zoom >= (econ ? 4.5 : 3.5) && !(econ && m.cat)) out.push(new deck.TextLayer({id: 'geo-val', data: econ ? ECON.codes.filter(c => GEO.centre[c] && evAt(c, k, y) != null) : DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
-      getText: c => econ ? m.fmt(evAt(c, k, y)) : pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 12, getColor: [255, 255, 255, 240], fontWeight: 700,
+      getText: c => econ ? m.fmt(evAt(c, k, y)) : pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 13.5, getColor: [255, 255, 255, 240], fontWeight: 700,
       fontFamily: FONT, characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [econ, !!pol, k, y]}}));
   }
   if ((S.theatre === 'na' || S.theatre === 'world') && GEO.rp && NA.d) {
@@ -1620,7 +1620,7 @@ function lineChart(sets, opt = {}) {
   sets = sets.filter(s => Object.keys(s.s).length);
   const all = sets.flatMap(s => Object.entries(s.s).map(([y, v]) => [+y, v]));
   if (!all.length) return '<div class="nochart">No figures published</div>';
-  const W = 360, H = 138, L = 34, R = 44, T = 10, B = 20, fmt = opt.fmt || fmtTick;
+  const W = 360, H = 150, L = 40, R = 52, T = 10, B = 24, fmt = opt.fmt || fmtTick;
   let x0 = Math.min(...all.map(a => a[0])), x1 = Math.max(...all.map(a => a[0]));
   let lo = Math.min(...all.map(a => a[1]), opt.ref ?? Infinity, opt.zero ? 0 : Infinity), hi = Math.max(...all.map(a => a[1]), opt.ref ?? -Infinity, opt.zero ? 0 : -Infinity);
   if (opt.floor0 && lo > 0) lo = 0;
@@ -1631,9 +1631,9 @@ function lineChart(sets, opt = {}) {
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const span = x1 - x0, xs = span > 30 ? 10 : span > 14 ? 5 : span > 6 ? 2 : 1, xt = [];
   for (let y = Math.ceil(x0 / xs) * xs; y <= x1; y += xs) xt.push(y);
-  const xl = [...new Set([x0, ...xt.filter(y => X(y) - X(x0) > 26 && X(x1) - X(y) > 34), x1])];
-  let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 && opt.zero ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 3).toFixed(1)}">${fmtTick(v)}</text>`).join('');
-  g += xl.map(y => `<text class="xl" x="${X(y).toFixed(1)}" y="${H - 5}" text-anchor="${y === x0 ? 'start' : y === x1 ? 'end' : 'middle'}">${y}</text>`).join('');
+  const xl = [...new Set([x0, ...xt.filter(y => X(y) - X(x0) > 30 && X(x1) - X(y) > 38), x1])];
+  let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 && opt.zero ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}">${fmtTick(v)}</text>`).join('');
+  g += xl.map(y => `<text class="xl" x="${X(y).toFixed(1)}" y="${H - 6}" text-anchor="${y === x0 ? 'start' : y === x1 ? 'end' : 'middle'}">${y}</text>`).join('');
   if (opt.proj != null && opt.proj > x0 && opt.proj <= x1) { const px = X(opt.proj - .5); g += `<rect class="pjz" x="${px.toFixed(1)}" y="${T}" width="${(W - R - px).toFixed(1)}" height="${H - T - B}"/>`; }
   if (opt.ref != null) g += `<line class="ref" x1="${L}" x2="${W - R}" y1="${Y(opt.ref).toFixed(1)}" y2="${Y(opt.ref).toFixed(1)}"/><text class="refl" x="${L + 4}" y="${(Y(opt.ref) - 4).toFixed(1)}">${esc(opt.refLbl || '')}</text>`;
   const pts = s => Object.entries(s.s).map(([y, v]) => [X(+y), Y(v)]);
@@ -1641,8 +1641,8 @@ function lineChart(sets, opt = {}) {
   g += sets.map(s => `<polyline class="ln" style="stroke:${s.c}" points="${pts(s).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`).join('');
   // latest value per series, labels nudged apart so they never overlap
   const ends = sets.map(s => { const k = Object.keys(s.s), y = +k[k.length - 1]; return {c: s.c, x: X(y), y: Y(s.s[y]), v: s.s[y]}; }).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) ends[i].ly = Math.max(ends[i].y, (ends[i - 1].ly ?? ends[i - 1].y) + 12); if (ends[0]) ends[0].ly = ends[0].y;
-  g += ends.map(e => `<circle class="end" cx="${e.x.toFixed(1)}" cy="${e.y.toFixed(1)}" r="3.5" style="fill:${e.c}"/><text class="vl" x="${(W - R + 6).toFixed(1)}" y="${(Math.min(H - B, e.ly) + 3.5).toFixed(1)}">${esc(fmt(e.v))}</text>`).join('');
+  for (let i = 1; i < ends.length; i++) ends[i].ly = Math.max(ends[i].y, (ends[i - 1].ly ?? ends[i - 1].y) + 14); if (ends[0]) ends[0].ly = ends[0].y;
+  g += ends.map(e => `<circle class="end" cx="${e.x.toFixed(1)}" cy="${e.y.toFixed(1)}" r="3.5" style="fill:${e.c}"/><text class="vl" x="${(W - R + 6).toFixed(1)}" y="${(Math.min(H - B, e.ly) + 4).toFixed(1)}">${esc(fmt(e.v))}</text>`).join('');
   // hover / tap columns
   const years = [...new Set(all.map(a => a[0]))].sort((a, b) => a - b), cw = (W - L - R) / Math.max(1, years.length - 1);
   const read = y => `<b>${y}</b> ` + sets.filter(s => s.s[y] != null).map(s => `<i style="background:${s.c}"></i>${s.n ? esc(s.n) + ' ' : ''}${esc(fmt(s.s[y]))}`).join(' ');
@@ -1653,16 +1653,16 @@ function lineChart(sets, opt = {}) {
 // bar chart: one bar per year, an optional stacked share at the base, gridlines and a readout on hover or tap
 function barChart(s, s2, opt = {}) {
   const e = Object.entries(s).map(([y, v]) => [+y, v]); if (!e.length) return '<div class="nochart">No figures published</div>';
-  const W = 360, H = 138, L = 34, R = 8, T = 10, B = 20, mx = Math.max(...e.map(a => a[1])) || 1;
+  const W = 360, H = 150, L = 40, R = 8, T = 10, B = 24, mx = Math.max(...e.map(a => a[1])) || 1;
   const tk = niceTicks(0, mx, 3), top = tk[tk.length - 1] < mx ? tk[tk.length - 1] + (tk[1] - tk[0]) : tk[tk.length - 1], ticks = niceTicks(0, top, Math.round(top / (tk[1] - tk[0])));
   const Y = v => T + (1 - v / top) * (H - T - B), slot = (W - L - R) / e.length, bw = Math.max(3, Math.min(22, slot - 2)), every = Math.ceil(e.length / 7);
   const f = v => Math.round(v).toLocaleString();
-  let g = ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 3).toFixed(1)}">${fmtTick(v)}</text>`).join('');
+  let g = ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}">${fmtTick(v)}</text>`).join('');
   const rr = (x, y, w, h, r) => { r = Math.min(r, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
   g += e.map(([y, v], i) => {
     const x = L + i * slot + (slot - bw) / 2, h = Y(0) - Y(v), part = s2 && s2[y] != null ? Y(0) - Y(s2[y]) : 0, last = i === e.length - 1;
     const r = `<b>${y}</b> <i style="background:${opt.c || '#8b93a1'}"></i>${opt.n || 'Total'} ${f(v)}${s2 && s2[y] != null ? ` <i style="background:${opt.c2 || '#a978e0'}"></i>${opt.n2 || 'Share'} ${f(s2[y])} (${Math.round(s2[y] / v * 100)}%)` : ''}`;
-    return `<g class="hb${last ? ' on' : ''}" data-r="${esc(r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/><path class="b" style="fill:${opt.c || '#8b93a1'}" d="${rr(+x.toFixed(1), +Y(v).toFixed(1), +bw.toFixed(1), +h.toFixed(1), 3)}"/>${part > 1 ? `<path class="b2" style="fill:${opt.c2 || '#a978e0'}" d="${rr(+x.toFixed(1), +(Y(0) - part).toFixed(1), +bw.toFixed(1), +part.toFixed(1), part < h - 2 ? 0 : 3)}"/>${part < h - 2 ? `<line class="gap" x1="${x.toFixed(1)}" x2="${(x + bw).toFixed(1)}" y1="${(Y(0) - part).toFixed(1)}" y2="${(Y(0) - part).toFixed(1)}"/>` : ''}` : ''}${(i % every === 0 && (e.length - 1 - i) * slot >= 34) || last ? `<text class="xl" x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${y}</text>` : ''}</g>`;
+    return `<g class="hb${last ? ' on' : ''}" data-r="${esc(r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/><path class="b" style="fill:${opt.c || '#8b93a1'}" d="${rr(+x.toFixed(1), +Y(v).toFixed(1), +bw.toFixed(1), +h.toFixed(1), 3)}"/>${part > 1 ? `<path class="b2" style="fill:${opt.c2 || '#a978e0'}" d="${rr(+x.toFixed(1), +(Y(0) - part).toFixed(1), +bw.toFixed(1), +part.toFixed(1), part < h - 2 ? 0 : 3)}"/>${part < h - 2 ? `<line class="gap" x1="${x.toFixed(1)}" x2="${(x + bw).toFixed(1)}" y1="${(Y(0) - part).toFixed(1)}" y2="${(Y(0) - part).toFixed(1)}"/>` : ''}` : ''}${(i % every === 0 && (e.length - 1 - i) * slot >= 34) || last ? `<text class="xl" x="${Math.min(x + bw / 2, W - 1).toFixed(1)}" y="${H - 6}" text-anchor="${x + bw / 2 > W - 16 ? 'end' : 'middle'}">${y}</text>` : ''}</g>`;
   }).join('');
   const lr = e[e.length - 1], d = `<b>${lr[0]}</b> <i style="background:${opt.c || '#8b93a1'}"></i>${opt.n || 'Total'} ${f(lr[1])}${s2 && s2[lr[0]] != null ? ` <i style="background:${opt.c2 || '#a978e0'}"></i>${opt.n2 || 'Share'} ${f(s2[lr[0]])} (${Math.round(s2[lr[0]] / lr[1] * 100)}%)` : ''}`;
   return `<div class="chart"><svg class="lc bcx" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || 'Bar chart')}">${g}</svg><div class="lcr" data-d="${esc(d)}">${d}</div></div>`;
