@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install pillow
+      - run: pip install pillow shapely
       - run: python tools/build_data.py
       - name: Commit if the map changed
         run: |

@@ -145,6 +145,46 @@ def zone_group(name, col):
     return "site"
 
 
+LINE_2022 = Path(__file__).resolve().parent / "occupied_before_2022.json"
+TAKEN = "Taken since February 2022"
+
+
+def split_by_2022_line(areas, first_id):
+    """The source map tags Russian-held ground by who holds it ("DPR", "LPR"), not by when it was taken,
+    so frontline gains made after February 2022 came through as "occupied since 2014". The 23 Feb 2022 line
+    is fixed: ground inside it is drawn once as the DPR and LPR (held since 2014), and Russian-held polygons
+    are cut back to the part outside it (taken since the full-scale invasion)."""
+    line = json.loads(LINE_2022.read_text("utf-8"))
+    since2014 = [{"id": first_id + i, "n": p["n"], "region": p["region"], "kind": "control", "c": p["c"], "g": "occ2014",
+                  "col": p["col"], "a": 0.3, "flag": p["key"], "l": [line["source"]]} for i, p in enumerate(line["parts"])]
+    try:
+        from shapely.geometry import Polygon
+        from shapely.ops import unary_union
+    except ImportError:  # without shapely, relabel only; the 2014 areas are drawn on top
+        print("shapely missing: Russian-held areas relabelled but not cut at the 2022 line")
+        for a in areas:
+            if a["g"] == "occ2014": a.update(g="ru", col="#a52714", n=TAKEN)
+        return areas + since2014
+    old = unary_union([Polygon(p["c"]) for p in line["parts"]]).buffer(0)
+    out, cut = [], 0
+    for a in areas:
+        if a["g"] not in ("ru", "occ2014"):
+            out.append(a); continue
+        if a["g"] == "occ2014": a = {**a, "g": "ru", "col": "#a52714", "n": TAKEN}  # "DPR"/"LPR" there names who holds it, not since when
+        poly = Polygon(a["c"]).buffer(0)
+        if poly.is_empty or not poly.intersects(old):
+            out.append(a); continue
+        rest = poly.difference(old)
+        cut += 1
+        for part in getattr(rest, "geoms", [rest]):
+            # drop slivers left where the source map's line and the 2022 line differ by a few hundred metres
+            if part.geom_type != "Polygon" or part.area < 2e-4: continue
+            part = part.simplify(0.0008)
+            out.append({**a, "c": [[round(x, 4), round(y, 4)] for x, y in part.exterior.coords]})
+    print(f"2022 line: {cut} Russian-held areas cut back to ground taken since Feb 2022")
+    return out + since2014
+
+
 def classify_event(name, desc):
     s = (name + " " + desc).lower()
     if re.search(r"captur|storm|advanc|liberat|enter(ed)?\b|assault|infiltrat|push|counterattack|raised (the )?flag|control of|withdr", s):
@@ -202,7 +242,7 @@ def parse_uacm(raw, zf, today, icon_ids, known_urls, unit_index, next_id, unit_p
                     if len(outer) >= 3:
                         if is_crimea:
                             areas.append({"id": next_id, "n": "Crimea · Russian-controlled since 2014", "region": "Crimea", "kind": "control", "c": outer,
-                                          "g": "ru", "col": "#a52714", "a": .35})
+                                          "g": "occ2014", "col": "#a52714", "a": .35})
                         else:
                             areas.append({"id": next_id, "n": name, "region": "Ukraine Control Map", "kind": "control", "c": outer,
                                           "g": "adv_ua" if name.lower().startswith("ukrainian") else "adv_ru", "col": st.get("poly") or "#880e4f", "a": st.get("polyA", .3)})
@@ -363,6 +403,8 @@ def main():
                 col = st.get("poly") or icon_hex or "#e5484d"
                 areas.append({"id": nid, "n": name, "region": fname.strip(), "kind": kind, "c": outer, "g": zone_group(name, col),
                               "col": st.get("poly") or icon_hex or "#e5484d", "a": st.get("polyA", 0.3)})
+
+    areas = split_by_2022_line(areas, 9_000_000)
 
     # ---- second source: Ukraine Control Map ----
     src2 = sys.argv[2] if len(sys.argv) > 2 else None
