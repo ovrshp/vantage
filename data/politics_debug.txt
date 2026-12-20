@@ -1,7 +1,7 @@
-2026-12-20T13:13:16Z
+2026-12-20T19:06:14Z
 P297: 133 rows
 P297 office holders: 86 rows
-memberships: 1844 rows
+memberships: 1849 rows
 P300: 101 rows
 P300 office holders: 92 rows
 correction applied: CA-BC -> Lorne Doerkson
