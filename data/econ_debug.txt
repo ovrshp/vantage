@@ -13,5 +13,5 @@ World Bank FP.CPI.TOTL.ZG: 6916 rows, 64 values used as fallback
 World Bank SL.UEM.TOTL.ZS: 6916 rows, 2177 values used as fallback
 Treasury MTS 2026-11-30: 14 months, fiscal years [2026, 2027]
 Treasury fiscal years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
-Debt to the Penny 2026-12-17: 40.859 trillion
+Debt to the Penny 2026-12-18: 40.859 trillion
 countries written: 214
