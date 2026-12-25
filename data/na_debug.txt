@@ -1,7 +1,39 @@
-2026-12-25T16:38:49Z
+2026-12-25T17:54:54Z
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo ^GSPC: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=^spx&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+retry 2 https://stooq.com/q/l/?s=^spx&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+stooq ^spx: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo ^IXIC: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=^ndq&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+retry 2 https://stooq.com/q/l/?s=^ndq&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+stooq ^ndq: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/%5EDJI?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/%5EDJI?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo ^DJI: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=^dji&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+retry 2 https://stooq.com/q/l/?s=^dji&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+stooq ^dji: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPTSE?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPTSE?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo ^GSPTSE: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=^tsx&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+retry 2 https://stooq.com/q/l/?s=^tsx&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+stooq ^tsx: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/CL%3DF?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+retry 2 https://query1.finance.yahoo.com/v8/finance/chart/CL%3DF?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+yahoo CL=F: 'NoneType' object is not subscriptable
+retry 1 https://stooq.com/q/l/?s=cl.f&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+retry 2 https://stooq.com/q/l/?s=cl.f&f=sd2t2ohlc&h&e=csv: <urlopen error timed out>
+stooq cl.f: 'NoneType' object has no attribute 'strip'
+retry 1 https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=1mo&interval=1d: HTTP Error 429: Too Many Requests
+markets: kept previous (7)
 us_docs: 40
 us_wh: 30
 ca_pm: 7
 border: 30
-quakes: 214
+quakes: 218
 markets: 7
