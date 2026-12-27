@@ -1,4 +1,4 @@
-2026-12-26T19:03:37Z
+2026-12-27T01:26:20Z
 P297: 133 rows
 P297 office holders: 86 rows
 memberships: 1891 rows
@@ -51,7 +51,7 @@ IT: HoS Sergio Mattarella | HoG Giorgia Meloni | runs: hog Giorgia Meloni | Brot
 LI: HoS Hans-Adam II | HoG Brigitte Haas | runs: hos Hans-Adam II | Fatherland Union | [] | gov ['Patriotic Union', "Progressive Citizens' Party"] | ties 0
 LT: HoS Gitanas Nausėda | HoG Mindaugas Sinkevičius | runs: hos Gitanas Nausėda | independent politician | [] | gov ['Social Democratic Party of Lithuania', 'Dawn of Nemunas', 'Union of Democrats "For Lithuania"'] | ties 2
 LU: HoS Guillaume V | HoG Luc Frieden | runs: hog Luc Frieden | Christian Social People's Party | ['EPP'] | gov ["Christian Social People's Party", 'Democratic Party'] | ties 0
-LV: HoS Edgars Rinkēvičs | HoG Andris Kulbergs | runs: hog Andris Kulbergs | independent politician | [] | gov ['New Unity', 'Union of Greens and Farmers', 'The Progressives'] | ties 0
+LV: HoS Edgars Rinkēvičs | HoG Andris Kulbergs | runs: hog Andris Kulbergs | independent politician | [] | gov ['United List', 'National Alliance'] | ties 0
 MC: HoS Albert II | HoG Christophe Mirmand | runs: hos Albert II | None | [] | gov ['Monegasque National Union'] | ties 7
 MD: HoS Maia Sandu | HoG Vasile Tofan | runs: hog Vasile Tofan | None | [] | gov ['Party of Action and Solidarity'] | ties 1
 ME: HoS Jakov Milatović | HoG Milojko Spajić | runs: hog Milojko Spajić | Europe Now | ['Renew'] | gov ['Europe Now', 'For the Future of Montenegro', 'Democrats', 'Bosniak Party', "Socialist People's Party of Montenegro", 'Albanian Alternative'] | ties 0
@@ -62,10 +62,10 @@ NO: HoS Haakon VIII | HoG Jonas Gahr Støre | runs: hog Jonas Gahr Støre | Norw
 PL: HoS Karol Nawrocki | HoG Donald Tusk | runs: hog Donald Tusk | Civic Coalition | ['EPP'] | gov ['Civic Coalition', 'Third Way', 'The Left'] | ties 1
 PT: HoS António José Seguro | HoG Luís Montenegro | runs: hog Luís Montenegro | Social Democratic Party | ['EPP'] | gov ['Democratic Alliance'] | ties 0
 RO: HoS Nicușor Dan | HoG Luca Niculescu | runs: hog Luca Niculescu | independent politician | [] | gov ['National Liberal Party', 'Save Romania Union', 'UDMR/RMDSZ'] | ties 0
-RS: HoS Aleksandar Čupić | HoG Đuro Macut | runs: hog Đuro Macut | independent politician | [] | gov ['SNS coalition', 'Socialist Party of Serbia', 'PUPS – Solidarity and Justice', 'Social Democratic Party of Serbia', 'Justice and Reconciliation Party', 'Serbian Party Oathkeepers', 'Democratic Alliance of Croats in Vojvodina'] | ties 0
+RS: HoS Aleksandar Čupić | HoG Đuro Macut | runs: hog Đuro Macut | independent politician | [] | gov ['Student List'] | ties 0
 RU: HoS Vladimir Putin | HoG Mikhail Mishustin | runs: hos Vladimir Putin | None | [] | gov ['United Russia', 'Liberal Democratic Party of Russia'] | ties 3
-SE: HoS Carl XVI Gustaf | HoG Ulf Kristersson | runs: hog Ulf Kristersson | Moderate Party | ['EPP'] | gov ['Moderate Party', 'Christian Democrats', 'Liberals'] | ties 0
-SI: HoS Nataša Pirc Musar | HoG Janez Janša | runs: hog Janez Janša | Slovenian Democratic Party | ['EPP'] | gov ['Slovenian Democratic Party', 'New Slovenia', 'Democrats'] | ties 0
+SE: HoS Carl XVI Gustaf | HoG Ulf Kristersson | runs: hog Ulf Kristersson | Moderate Party | ['EPP'] | gov ['Moderate Party', 'Centre Party', 'Christian Democrats', 'Liberals'] | ties 0
+SI: HoS Nataša Pirc Musar | HoG Janez Janša | runs: hog Janez Janša | Slovenian Democratic Party | ['EPP'] | gov ['Slovenian Democratic Party'] | ties 0
 SK: HoS Peter Pellegrini | HoG Robert Fico | runs: hog Robert Fico | Direction – Social Democracy | [] | gov ['Direction – Social Democracy', 'Voice – Social Democracy', 'Slovak National Party'] | ties 1
 SM: HoS Gerardo Giovagnoli | HoG Gerardo Giovagnoli | runs: hog Gerardo Giovagnoli | Party of Socialists and Democrats | ['PES'] | gov ['Sammarinese Christian Democratic Party', 'Libera', 'Socialist Party', 'Party of Socialists and Democrats', 'Reformist Alliance'] | ties 0
 TR: HoS Recep Tayyip Erdoğan | HoG Recep Tayyip Erdoğan | runs: hog Recep Tayyip Erdoğan | Justice and Development Party | [] | gov ['Justice and Development Party'] | ties 2
