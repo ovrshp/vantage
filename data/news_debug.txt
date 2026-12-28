@@ -3,7 +3,7 @@ feed /rss.xml: <HTTPError 404: 'Not Found'>
 section /war/: 50 links
 section /europe/: 49 links
 section /military-secrets/: 50 links
-afpost: 30 updates on the feed, 3 important
-live: 12 stories
-live: 3 added
-45 new articles, 705 kept, 696 placed on the map
+afpost: 30 updates on the feed, 4 important
+live: 10 stories
+live: 1 added
+44 new articles, 707 kept, 698 placed on the map
