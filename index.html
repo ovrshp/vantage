@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="North Star">
 <link rel="preload" href="fonts/AlteHaasGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/AlteHaasGrotesk-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=1797653422">
+<link rel="stylesheet" href="app.css?v=1798588308">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -72,6 +72,9 @@
   <div class="status"><span class="live"></span><span id="syncText">Loading…</span></div>
   <button class="iconbtn" id="awayBtn" aria-label="While you were away" title="While you were away: what changed since your last visit">
     <svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2 2M19.1 8.9l-2 2M2 13.5h2M20 13.5h2"/></svg>
+  </button>
+  <button class="iconbtn" id="bombBtn" aria-label="Bombshells" title="Bombshells: the biggest news of the last 30 days">
+    <svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></svg>
   </button>
   <button class="iconbtn" id="cmdBtn" aria-label="Command view" title="Command view: full screen for a wall display, cycles through the theatres">
     <svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
@@ -168,6 +171,7 @@
 </aside>
 <div id="cmdTicker"><div id="cmdTrack"></div></div>
 <div id="away" hidden><div class="sheet" id="awayBody"></div></div>
+<aside id="bomb" role="alert" aria-label="News bombshell" hidden></aside>
 <div id="tip" role="tooltip"></div>
 <div id="toast"></div>
 <div id="boot">
@@ -195,9 +199,9 @@
 </div>
 
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1797653422"></script>
-<script src="data/data.js?v=1797653422"></script>
-<script src="data/icons.js?v=1797653422"></script>
-<script src="app.js?v=1797653422"></script>
+<script src="config.js?v=1798588308"></script>
+<script src="data/data.js?v=1798588308"></script>
+<script src="data/icons.js?v=1798588308"></script>
+<script src="app.js?v=1798588308"></script>
 </body>
 </html>

@@ -68,7 +68,7 @@ gmp-map-3d{--gmp-map-3d-background:#05070a}
 
 /* ---------- shared parts ---------- */
 /* every floating surface is the same glass */
-.brand,.seg,.tbmid .search,.status,#topbar>.iconbtn,.pill3d,#panel,#detail,.rgrp,.kg,.legendcard,#tip,#cmdSide,#cmdTicker,#away .sheet{
+.brand,.seg,.tbmid .search,.status,#topbar>.iconbtn,.pill3d,#panel,#detail,.rgrp,.kg,.legendcard,#tip,#cmdSide,#cmdTicker,#bomb,#away .sheet{
   background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--edge),var(--drop)}
 #topbar,#panel,#detail{isolation:isolate}
 
@@ -622,6 +622,35 @@ body.nopanel .legendcard{left:var(--gap)}
   background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--edge),0 10px 30px -8px rgba(0,0,0,.55)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
+/* news bombshell: a small bar at the top centre, stays until dismissed. Colour block (--tc) | headline, reliability, source, time | close */
+#bomb{position:fixed;top:var(--top);left:50%;z-index:8;width:min(500px,calc(100vw - 2*var(--gap)));margin-left:calc(min(500px,100vw - 2*var(--gap))/-2);border-radius:var(--r-lg);animation:bomb .45s var(--ease)}
+@keyframes bomb{from{transform:translateY(-14px)}to{transform:none}}
+#bomb.one{display:flex;align-items:stretch;overflow:hidden}
+#bomb .bk{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:96px;padding:10px 8px;font-size:12.5px;font-weight:600;line-height:1.15;color:#160d08;text-shadow:none;background:var(--tc)}
+#bomb .bk svg{width:22px;height:22px;stroke-width:2.1}
+#bomb .bt{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:11px 0 11px 14px}
+#bomb .bh{padding:0;font-size:16.5px;font-weight:600;line-height:1.28;text-align:left;text-wrap:pretty}
+#bomb .bh:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+#bomb .bm{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;font-size:13px;color:var(--ink3)}
+#bomb .bm em{padding:1px 8px;border-radius:6px;font-size:12px;font-style:normal;font-weight:600;color:var(--rc);background:color-mix(in srgb,var(--rc) 18%,transparent)}
+#bomb .bm a{padding:3px 0;color:var(--ink2);text-decoration:none}
+#bomb .bm a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#bomb .bn{padding:3px 0;font-size:13px;color:var(--gold2)}
+#bomb.one>.iconbtn{align-self:center;flex:none;margin:0 8px 0 4px}
+#bomb.list{display:flex;flex-direction:column;gap:6px;max-height:calc(100dvh - var(--top) - var(--gap));padding:12px 16px 12px}
+#bomb.list header{display:flex;align-items:center;justify-content:space-between}
+#bomb.list header>b{font-size:17px}
+#bomb.list header small{margin-left:8px;font-size:12.5px;font-weight:400;color:var(--ink3)}
+#bomb.list .iconbtn{margin-right:-8px}
+#bomb .bl{overflow:auto;scrollbar-width:thin}
+#bomb .ti i,.aw-bomb .ti i{background:var(--strike)}
+#bomb .bl{margin:0 -8px}
+@media (max-width:480px){#bomb .bk{width:82px}}
+#bombBtn.on{color:var(--gold)}
+#topbar .brand{flex:none}
+.brand .name{white-space:nowrap}
+.aw-bomb .ti{text-decoration:none}
+
 #boot{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#0e141c,#05070a 70%);transition:opacity .8s}
 #boot.gone{opacity:0;pointer-events:none}
 .bootin{text-align:center;font-size:14px;color:var(--ink2)}
@@ -687,6 +716,12 @@ body.cmd .ti b{font-size:16.5px}
 #cmdCycle button.on{background:var(--gold-a);box-shadow:inset 0 0 0 1px var(--gold-line)}
 #cmdExit{align-self:flex-start;color:var(--ink3)}
 #cmdExit:hover{color:var(--ink)}
+body.cmd #bomb.one{width:760px;margin-left:-380px}
+body.cmd #bomb .bk{width:140px;font-size:16px}
+body.cmd #bomb .bk svg{width:34px;height:34px}
+body.cmd #bomb .bt{gap:9px;padding:18px 0 18px 22px}
+body.cmd #bomb .bh{font-size:27px}
+body.cmd #bomb :is(.bm,.bm em,.bn){font-size:17px}
 body.cmd .kpi{left:428px;bottom:72px}
 body.cmd .legendcard{left:428px;bottom:calc(var(--kh) + 84px)}
 body.cmd .rail{top:calc(50% - 30px)}

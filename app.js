@@ -1812,6 +1812,7 @@ function cmdTick() {
 }
 async function cmdOn(on) {
   document.body.classList.toggle('cmd', on);
+  bombRender();   // the wall display shows it larger and for a limited time
   try { localStorage.setItem('vantage.cmd', on ? '1' : ''); } catch (_) {}
   clearInterval(CMD.tick); clearInterval(CMD.t);
   if (on) {
@@ -1846,7 +1847,7 @@ function snapshot() {
 }
 function markSeen() { LS.set('vantage.seen', Date.now()); snapshot(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && $('#away').hidden) markSeen(); });
-function awayClose() { $('#away').hidden = true; markSeen(); }
+function awayClose() { $('#away').hidden = true; markSeen(); bombRender(); }
 function awayOpen(force) {
   const last = LS.get('vantage.seen', 0), since = last || Date.now() - 12 * 36e5;
   if (!force && (!last || Date.now() - last < 3 * 36e5)) { if (!last) markSeen(); return; }
@@ -1858,6 +1859,7 @@ function awayOpen(force) {
   if (POL.d && snap.hog) for (const [c, o] of [...Object.entries(POL.d.countries), ...Object.entries(POL.d.regions || {})]) if (snap.hog[c] && o.hog && snap.hog[c] !== o.hog) changes.push(`<div class="chg"><b>${esc(c.includes('-') ? (GEO.r && GEO.r[c] ? GEO.r[c].n : c) : ctryName(c))}</b> ${esc(snap.hog[c])} → ${esc(o.hog)}</div>`);
   const mk = ((NA.d && NA.d.markets) || []).filter(m => snap.mk && snap.mk[m.s]).map(m => { const d = (m.v - snap.mk[m.s]) / snap.mk[m.s] * 100; return `<span class="mkc ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(m.n)} <b>${d > 0 ? '+' : ''}${d.toFixed(2)}%</b></span>`; }).join('');
   $('#awayBody').innerHTML = `<header><div><h2>While you were away</h2><p>Last here ${hrs < 1 ? 'under an hour' : hrs + ' hours'} ago · ${new Date(since).toLocaleString('en-GB', {weekday: 'short', hour: '2-digit', minute: '2-digit'})}</p></div><button class="iconbtn" id="awayX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    ${(L => L.length ? `<section class="aw-bomb"><h3>Bombshells</h3>${L.map(b => `<a class="ti" href="${escU(b.url)}" target="_blank" rel="noopener noreferrer"><i></i><span><b>${esc(b.t)}</b><small>${esc(b.label)} · ${ago(b.at)} · ${esc(bombOutlets(b))}</small></span></a>`).join('')}</section>` : '')(BOMB.all.filter(b => new Date(b.at) >= since))}
     <div class="aw-top">${T.slice(0, 5).map(itemRow).join('') || '<p class="quiet">Nothing major since your last visit.</p>'}</div>
     ${sec('Ukraine', `${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground actions · since ${fmtDate(sinceDay)}`, by('ua').slice(0, 4), 'No new reports on the map.')}
     ${sec('Iran & the Gulf', (n => `${n} ${n === 1 ? 'event' : 'events'} logged`)((INC.ir || []).filter(a => a.at && new Date(a.at) >= since).length), by('ir').slice(0, 3), 'No new events logged.')}
@@ -1868,10 +1870,71 @@ function awayOpen(force) {
     ${changes.length ? `<section><h3>Who governs · changes</h3>${changes.join('')}</section>` : ''}
     <button class="aw-done" id="awayDone">Got it</button>`;
   $('#away').hidden = false;
+  bombMark(BOMB.all.filter(b => new Date(b.at) >= since).map(b => b.id)); BOMB.queue = []; BOMB.list = false; bombRender();   // already listed here, so no second pop-up
   $('#awayX').onclick = $('#awayDone').onclick = awayClose;
 }
 $('#awayBtn').onclick = () => { loadAllSources(); Promise.allSettled([incP, wireP, newsP, naP]).then(() => awayOpen(true)); };
 $('#away').addEventListener('click', e => { if (e.target.id === 'away') awayClose(); });
+
+/* ---------- News bombshells: a panel that pops up for the few events big enough to interrupt ----------
+   data/alerts.json is written by tools/build_alerts.py, which holds the rules for what counts.
+   Each one pops up once per device, only while it is fresh; the bell in the top bar reopens the last 30 days. */
+const BOMB = {all: [], queue: [], i: 0, list: false, t: 0};
+const BOMB_FRESH = 12 * 36e5, BOMB_WALL = 5 * 6e4;   // pops up for 12 hours after the event; on the wall display it steps aside after 5 minutes
+// colour and symbol of the block on the left: red for violence, amber for power and disaster, green for peace
+const BOMB_KIND = (() => {
+  const R = '#ff6b5e', A = '#f7b844', G = '#5fd38d', burst = '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M18.4 5.6l-2.9 2.9M8.5 15.5l-2.9 2.9"/>';
+  return {war: [R, burst], strike: [R, burst], attack: [R, burst], nuclear: [R, '<circle cx="12" cy="12" r="2"/><path d="M12 7a5 5 0 0 1 4.3 2.5L20.7 7A10 10 0 0 0 12 2zM7.7 14.5A5 5 0 0 1 7.7 9.5L3.3 7a10 10 0 0 0 0 10zM16.3 14.5A5 5 0 0 1 12 17v5a10 10 0 0 0 8.7-5z"/>'],
+    coup: [R, '<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>'], alliance: [R, '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>'], leader: [A, '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>'],
+    ties: [A, '<path d="M9 15l-2 2a3.5 3.5 0 0 1-5-5l3-3M15 9l2-2a3.5 3.5 0 0 1 5 5l-3 3M4 4l16 16"/>'], disaster: [A, '<path d="M12 4 2.5 20h19zM12 10v4M12 17v.1"/>'],
+    peace: [G, '<path d="M4 12.5l5 5L20 6.5"/>'], wire: ['#e9c46f', '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>']};
+})();
+const bombSeen = () => LS.get('northstar.bomb.seen', []);
+const bombMark = ids => LS.set('northstar.bomb.seen', [...new Set([...bombSeen(), ...ids])].slice(-80));
+const bombItem = a => (NEWS.items || []).find(n => (n.key || n.url) === a.key || n.url === a.url);
+const bombOutlets = a => { const o = a.outlets || [], more = a.n - Math.min(3, o.length); return o.slice(0, 3).join(', ') + (more > 0 ? ` and ${more} more` : ''); };
+async function bombPoll() {
+  try { const r = await fetch('data/alerts.json?' + Math.floor(Date.now() / 6e4), {cache: 'no-store'}); if (!r.ok) return; BOMB.all = (await r.json()).alerts || []; } catch (_) { return; }
+  const seen = new Set(bombSeen()), old = BOMB.queue.map(a => a.id).join();
+  const fresh = BOMB.all.filter(a => { const age = Date.now() - new Date(a.at); return !seen.has(a.id) && age < BOMB_FRESH && age > -36e5; });
+  if (BOMB.list || fresh.map(a => a.id).join() === old) return;
+  BOMB.queue = fresh; BOMB.i = 0; bombRender();
+}
+function bombRender() {
+  const el = $('#bomb'), a = BOMB.queue[BOMB.i], X = '<button class="iconbtn" data-b="x" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+  clearTimeout(BOMB.t); document.querySelector('#bombBtn').classList.toggle('on', BOMB.list || !!a);
+  if (BOMB.list) {
+    el.hidden = false; el.className = 'list';
+    el.innerHTML = `<header><b>Bombshells<small>Last 30 days</small></b>${X}</header><div class="bl">${BOMB.all.length ? BOMB.all.map(b => `<button class="ti" data-b="open" data-id="${esc(b.id)}"><i></i><span><b>${esc(b.t)}</b><small>${esc(b.label)} · ${ago(b.at)} · ${esc(bombOutlets(b))}</small></span></button>`).join('') : '<p class="quiet">None in the last 30 days.</p>'}</div>`;
+    return;
+  }
+  if (!a || !$('#away').hidden) { el.hidden = true; return; }
+  const n = BOMB.queue.length, k = BOMB_KIND[a.kind] || BOMB_KIND.wire, [lvl, rc] = REL[a.rel] || REL.mixed;
+  el.hidden = false; el.className = 'one'; el.style.setProperty('--tc', k[0]);
+  el.innerHTML = `<button class="bk" data-b="map" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24">${k[1]}</svg>${esc(a.label)}</button>
+    <div class="bt"><button class="bh" data-b="map" title="Show on the map">${esc(a.t)}</button>
+    <div class="bm"><em style="--rc:${rc}" title="${esc(a.kind === 'wire' ? 'S2 Underground alone so far' : 'Reported by ' + bombOutlets(a))}">${lvl === 'Unverified' ? lvl : lvl + ' reliability'}</em><a href="${escU(a.url)}" target="_blank" rel="noopener noreferrer" title="Open the source">${esc(domain(a.url))}${a.n > 1 ? ` +${a.n - 1}` : ''} ↗</a><time>${ago(a.at)}</time>${n > 1 ? `<button class="bn" data-b="next" title="Next bombshell">${BOMB.i + 1} of ${n} ›</button>` : ''}</div></div>${X}`;
+  if (document.body.classList.contains('cmd')) BOMB.t = setTimeout(() => bombClose(), BOMB_WALL);
+}
+function bombClose() {
+  if (BOMB.list) BOMB.list = false; else { bombMark(BOMB.queue.map(a => a.id)); BOMB.queue = []; }
+  bombRender();
+}
+$('#bomb').addEventListener('click', e => {
+  const b = e.target.closest('[data-b]'); if (!b) return;
+  const a = BOMB.queue[BOMB.i];
+  if (b.dataset.b === 'x') bombClose();
+  else if (b.dataset.b === 'next') { BOMB.i = (BOMB.i + 1) % BOMB.queue.length; bombRender(); }
+  else if (b.dataset.b === 'open') { const o = BOMB.all.find(o => o.id === b.dataset.id); BOMB.list = false; BOMB.queue = [o]; BOMB.i = 0; bombRender(); }
+  else if (b.dataset.b === 'map') {
+    const it = bombItem(a), p = (a.places || [])[0]; bombClose();
+    if (it) openItem(it.id); else if (!p) window.open(safeUrl(a.url), '_blank', 'noopener'); else { setTheatre('world', false); if (ready) M.flyTo({kind: 'news', lat: p.lat, lng: p.lng}); }
+  }
+});
+$('#bombBtn').onclick = () => { BOMB.list = !BOMB.list; if (BOMB.list) BOMB.queue = []; bombPoll().then(bombRender); };
+setInterval(bombPoll, 2 * 6e4);
+addEventListener('storage', e => { if (e.key === 'northstar.bomb.seen' && !BOMB.list) bombPoll(); });   // closed in one tab, closed in all
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bombPoll(); });
 
 /* ---------- KPI strip: grouped key figures for each theatre ---------- */
 let kpiRaf = 0;
@@ -2511,7 +2574,7 @@ $('#panelBtn').onclick = () => document.body.classList.toggle('nopanel');
 addEventListener('keydown', e => {
   if (e.target.matches('input')) { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === '/') { e.preventDefault(); document.body.classList.remove('nopanel'); $('#q').focus(); }
-  else if (e.key === 'Escape') closeDetail();
+  else if (e.key === 'Escape') { if (!$('#bomb').hidden) bombClose(); else closeDetail(); }
   else if (e.key === 'ArrowRight' && S.selected) step(1);
   else if (e.key === 'ArrowLeft' && S.selected) step(-1);
 });
@@ -2539,6 +2602,6 @@ const fontsP = Promise.race([Promise.all(['400', '700'].map(w => document.fonts.
 loadGoogle()
   .then(() => fontsP)
   .then(() => M.init())
-  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); Promise.allSettled([incP, wireP, newsP, naP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre, S.theatre !== 'ua'); loadAllSources(); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();

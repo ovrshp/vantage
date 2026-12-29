@@ -1,0 +1,260 @@
+{
+ "alerts": [
+  {
+   "id": "ecdcdb5134",
+   "kind": "ties",
+   "label": "Diplomatic break",
+   "t": "Cuba severs diplomatic ties with the United States after US strikes",
+   "d": "Cuba's foreign minister Bruno Rodriguez announced that Cuba is cutting diplomatic relations with the United States after overnight US airstrikes on a naval shipyard in Havana. He said American diplomats will be ordered out of Havana,…",
+   "at": "2026-12-28T13:59:45Z",
+   "url": "https://apnews.com/article/cuba-us-attack-31f06da8fbbb543007301cf1b18bf8d1?taid=6b32720d2716c60001df1240",
+   "key": "dlive:221120",
+   "img": "https://images.welt.de/6b3218065a25007e0a36deae/a05a578b891a9f4f3fb715fd652656ee/ci23x11-w1200/2026-12-28t134922z-1993549843-rc2xgpa4shgq-rtrmadp-3-cuba-crisis-usa-jpg",
+   "places": [
+    {
+     "iso": "CU",
+     "name": "Havana",
+     "lat": 23.13302,
+     "lng": -82.38304
+    },
+    {
+     "iso": "US",
+     "name": "United States",
+     "lat": 38.89511,
+     "lng": -77.03637
+    }
+   ],
+   "isos": [
+    "CU",
+    "US"
+   ],
+   "outlets": [
+    "AP",
+    "Anadolu"
+   ],
+   "n": 2,
+   "rel": "good",
+   "wire": true,
+   "seen": "2026-12-29T23:52:20Z"
+  },
+  {
+   "id": "91bfe8ffd6",
+   "kind": "strike",
+   "label": "New front",
+   "t": "Trump announces US strike on Cuba against drone and missile program",
+   "d": "The United States has launched a military strike against Cuba, with U.S. President Donald Trump announcing that a military facility and a naval shipyard at the Port of Havana were destroyed. Trump said the precision strike aimed to…",
+   "at": "2026-12-28T07:12:39Z",
+   "url": "https://www.npr.org/2026/12/29/nx-s1-6095061/un-security-council-emergency-meeting-trump-cuba-attack",
+   "key": "dlive:219998",
+   "img": "https://quadro.burda-forward.de/ctf/794b5aa3-a4ca-40bb-ad83-7acaf7a391c5.cebc9537-5255-440a-bb27-4a4f5f0aa428.png?im=RegionOfInterestCrop=(1200,675),regionOfInterest=(569,331)&hash=c0469dac499b0fe1c9f563b0497308da9ce0a59ad5e1911146a10da811bb452f",
+   "places": [
+    {
+     "iso": "CU",
+     "name": "Havana",
+     "lat": 23.13302,
+     "lng": -82.38304
+    },
+    {
+     "iso": "US",
+     "name": "United States",
+     "lat": 38.89511,
+     "lng": -77.03637
+    }
+   ],
+   "isos": [
+    "CU",
+    "US"
+   ],
+   "outlets": [
+    "Reuters",
+    "Al Jazeera",
+    "The Independent",
+    "France 24",
+    "NPR",
+    "BILD"
+   ],
+   "n": 12,
+   "rel": "high",
+   "wire": true,
+   "seen": "2026-12-29T23:52:20Z"
+  },
+  {
+   "id": "85aed3133c",
+   "kind": "attack",
+   "label": "Mass attack",
+   "t": "Boko Haram attack kills 56 Chadian soldiers, army says",
+   "d": "Boko Haram militants killed 56 Chadian soldiers and wounded 145 others in an attack near the border with Niger, the army said in a statement late Friday, Reuters reported. In a later statement read on state television, the army said 200…",
+   "at": "2026-12-26T06:20:06Z",
+   "url": "https://www.reuters.com/world/africa/boko-haram-attack-kills-56-chadian-soldiers-army-statement-says-2026-12-26/",
+   "key": "dlive:215012",
+   "img": "https://img.etimg.com/thumb/width-1200,height-900,imgsize-210330,resizemode-75,msid-137055712/news/international/world-news/boko-haram-attack-kills-56-chadian-soldiers-injures-145-army.jpg",
+   "places": [
+    {
+     "iso": "NE",
+     "name": "Niger",
+     "lat": 13.51366,
+     "lng": 2.1098
+    }
+   ],
+   "isos": [
+    "TD"
+   ],
+   "outlets": [
+    "Reuters",
+    "AP"
+   ],
+   "n": 2,
+   "rel": "good",
+   "wire": false,
+   "seen": "2026-12-29T23:52:20Z"
+  },
+  {
+   "id": "35012bb380",
+   "kind": "alliance",
+   "label": "NATO and Russia",
+   "t": "Finland says missile it shot down was likely Russian",
+   "d": "Finland said a missile it shot down was likely Russian, and President Alexander Stubb said Helsinki has no reason to believe it was deliberately aimed at Finland. Nato Secretary-General Mark Rutte criticised Moscow for what he called…",
+   "at": "2026-12-25T21:26:04Z",
+   "url": "https://www.stripes.com/theaters/europe/2026-12-25/finland-downs-russian-missile-23861462.html",
+   "key": "dlive:214468",
+   "img": "https://www.stripes.com/incoming/7ajxzt-world-news-finland-missile-filepic-get.jpg/alternates/LANDSCAPE_1290/WORLD-NEWS-FINLAND-MISSILE-FILEPIC-GET.jpg",
+   "places": [
+    {
+     "iso": "FI",
+     "name": "Helsinki",
+     "lat": 60.16952,
+     "lng": 24.93545
+    },
+    {
+     "iso": "RU",
+     "name": "Moscow",
+     "lat": 55.75204,
+     "lng": 37.61781
+    }
+   ],
+   "isos": [
+    "FI",
+    "RU"
+   ],
+   "outlets": [
+    "Stripes",
+    "The Independent"
+   ],
+   "n": 2,
+   "rel": "good",
+   "wire": false,
+   "seen": "2026-12-29T23:52:20Z"
+  },
+  {
+   "id": "5e21f5efa3",
+   "kind": "peace",
+   "label": "Ceasefire",
+   "t": "Ukraine and Russia agree three holiday ceasefires, U.S.-brokered",
+   "d": "Ukraine and Russia have agreed three U.S.-brokered holiday ceasefires, with the first set to begin at 11:01 p.m. Kyiv time, Kyiv Independent reported. The truce comes as Russia continues a mass missile and drone attack across Ukraine,…",
+   "at": "2026-12-23T16:40:04Z",
+   "url": "https://nbcnews.com/world/ukraine/ukraine-russia-war-christmas-ceasefires-skepticism-missile-strikes-rcna615934?cid=sm_npd_nn_tw_ma&taid=6b2bf964058468000133d6fc",
+   "key": "dlive:206966",
+   "img": "https://assets.kyivindependent.com/content/images/2026/12/GettyImages-2310571617_20261223-155705_20261223-160313.jpg",
+   "places": [
+    {
+     "iso": "UA",
+     "name": "Kyiv",
+     "lat": 50.45466,
+     "lng": 30.5238
+    },
+    {
+     "iso": "RU",
+     "name": "Russia",
+     "lat": 55.75204,
+     "lng": 37.61781
+    }
+   ],
+   "isos": [
+    "RU",
+    "UA"
+   ],
+   "outlets": [
+    "NBC",
+    "Kyiv Independent"
+   ],
+   "n": 2,
+   "rel": "good",
+   "wire": false,
+   "seen": "2026-12-29T23:52:20Z"
+  },
+  {
+   "id": "b8e42398c3",
+   "kind": "ties",
+   "label": "Diplomatic break",
+   "t": "Colombia severs diplomatic ties with Cuba and Nicaragua",
+   "d": "Colombian President Abelardo de la Espriella announced a formal break in diplomatic relations with Cuba and Nicaragua, and ordered their diplomats to leave Colombia within 24 hours. He cited democratic principles and human rights…",
+   "at": "2026-12-15T03:40:10Z",
+   "url": "https://www.bloomberg.com/news/articles/2026-12-15/colombia-to-expel-all-cuban-nicaraguan-diplomats-and-sever-ties",
+   "key": "dlive:172724",
+   "img": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/14/6b20953d76869.r_d.1167-496-0.jpeg",
+   "places": [
+    {
+     "iso": "CU",
+     "name": "Cuba",
+     "lat": 23.13302,
+     "lng": -82.38304
+    },
+    {
+     "iso": "NI",
+     "name": "Nicaragua",
+     "lat": 12.13282,
+     "lng": -86.2504
+    }
+   ],
+   "isos": [
+    "CO",
+    "CU"
+   ],
+   "outlets": [
+    "Bloomberg",
+    "BNO News"
+   ],
+   "n": 2,
+   "rel": "good",
+   "wire": false,
+   "seen": "2026-12-29T23:52:20Z"
+  },
+  {
+   "id": "6c86916736",
+   "kind": "peace",
+   "label": "Ceasefire",
+   "t": "Russia announces Christmas and New Year ceasefire in Ukraine",
+   "d": "Russia's defence ministry said a ceasefire along the entire front line will run from 00:01 Moscow time on December 24 to 00:01 on December 26, on Putin's decision. The truce also covers the New Year holiday and Orthodox Christmas, with…",
+   "at": "2026-12-14T13:00:52Z",
+   "url": "https://v.aa.com.tr/4158143",
+   "key": "dlive:168206",
+   "img": "https://quadro.burda-forward.de/ctf/017f1e4a-e3b7-4aad-9688-da0c0b8f4840.ccbd026d-8b2b-4edf-b56f-cfb7cb21b4d5.jpg?im=RegionOfInterestCrop=(1200,675),regionOfInterest=(1675,1050)&hash=ad3685416e830cb4a64ed1e7cc255277d3f51421a5ca348c65bb7cf3e65c9776",
+   "places": [
+    {
+     "iso": "RU",
+     "name": "Moscow",
+     "lat": 55.75204,
+     "lng": 37.61781
+    },
+    {
+     "iso": "UA",
+     "name": "Ukraine",
+     "lat": 50.45466,
+     "lng": 30.5238
+    }
+   ],
+   "isos": [
+    "RU",
+    "UA"
+   ],
+   "outlets": [
+    "Anadolu",
+    "Sky News"
+   ],
+   "n": 2,
+   "rel": "good",
+   "wire": false,
+   "seen": "2026-12-29T23:52:20Z"
+  }
+ ]
+}
