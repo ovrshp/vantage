@@ -6,4 +6,4 @@ section /military-secrets/: 48 links
 afpost: 30 updates on the feed, 4 important
 live: 15 stories
 live: 4 added
-46 new articles, 739 kept, 730 placed on the map
+46 new articles, 743 kept, 734 placed on the map
