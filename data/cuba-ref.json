@@ -1,0 +1,26 @@
+{
+ "strike": {
+  "n": "Granma naval shipyard, Port of Havana", "lat": 23.1433, "lng": -82.3357, "date": "2026-12-28", "asof": "2026-12-29",
+  "facts": [
+   {"k": "When", "v": "28 Dec, 2:00 am ET per US officials; 3:10 am per Cuba", "s": "CBS News", "u": "https://www.cbsnews.com/news/cuba-us-military-strikes/"},
+   {"k": "US says", "v": "F-35s hit four warehouses holding drones", "s": "CBS News Miami", "u": "https://www.cbsnews.com/miami/live-updates/cuba-military-strike-updates-south-florida-reactions"},
+   {"k": "Cuba says", "v": "One person injured; it has no offensive weapons", "s": "CBS News", "u": "https://www.cbsnews.com/news/cuba-us-military-strikes/"},
+   {"k": "Images show", "v": "At least four warehouses hit, two reduced to rubble", "s": "Miami Herald, Planet Labs", "u": "https://www.miamiherald.com/news/nation-world/world/americas/cuba/article318766782.html"},
+   {"k": "Aftermath", "v": "Maps, photos and satellite views", "s": "BBC News", "u": "https://www.bbc.co.uk/news/articles/ckg55yr1yv29o"}
+  ]
+ },
+ "sites": [
+  {"side": "cu", "ty": "air", "n": "San Antonio de los Baños", "sub": "Cuban air base", "lat": 22.8717, "lng": -82.5094, "s": "Wikipedia", "u": "https://en.wikipedia.org/wiki/San_Antonio_de_los_Ba%C3%B1os_Airfield"},
+  {"side": "cu", "ty": "ad", "n": "Bejucal", "sub": "Signals intelligence site, Cuba's largest per CSIS", "lat": 22.9485, "lng": -82.3629, "s": "CSIS satellite study", "u": "https://features.csis.org/hiddenreach/china-cuba-spy-sigint"},
+  {"side": "cu", "ty": "ad", "n": "Wajay", "sub": "Signals intelligence site", "lat": 23.0077, "lng": -82.4204, "s": "CSIS satellite study", "u": "https://features.csis.org/hiddenreach/china-cuba-spy-sigint"},
+  {"side": "cu", "ty": "ad", "n": "Calabazar", "sub": "Signals intelligence site", "lat": 23.0136, "lng": -82.3330, "s": "CSIS satellite study", "u": "https://features.csis.org/hiddenreach/china-cuba-spy-sigint"},
+  {"side": "cu", "ty": "ad", "n": "El Salao", "sub": "Antenna array site near Santiago de Cuba", "lat": 20.0053, "lng": -75.7468, "s": "CSIS satellite study", "u": "https://features.csis.org/hiddenreach/china-cuba-spy-sigint"},
+  {"side": "cu", "ty": "naval", "n": "Mariel", "sub": "Container port and special development zone", "lat": 22.9936, "lng": -82.7539, "s": "Wikipedia", "u": "https://en.wikipedia.org/wiki/Mariel,_Cuba"},
+  {"side": "cu", "ty": "other", "n": "José Martí International Airport", "sub": "Havana's main airport", "lat": 22.9892, "lng": -82.4092, "s": "Wikipedia", "u": "https://en.wikipedia.org/wiki/Jos%C3%A9_Mart%C3%AD_International_Airport"},
+  {"side": "us", "ty": "naval", "n": "Naval Station Guantánamo Bay", "sub": "US Navy base on Cuban soil", "lat": 19.9175, "lng": -75.16, "s": "US Navy", "u": "https://cnrse.cnic.navy.mil/Installations/NS-Guantanamo-Bay/"},
+  {"side": "us", "ty": "air", "n": "Naval Air Station Key West", "sub": "US Navy air station, about 150 km from Cuba", "lat": 24.576, "lng": -81.6833, "s": "DoD MIRTA dataset", "u": "https://www.acq.osd.mil/eie/imr/rpid/"},
+  {"side": "us", "ty": "air", "n": "Homestead Air Reserve Base", "sub": "US Air Force Reserve", "lat": 25.5024, "lng": -80.3914, "s": "DoD MIRTA dataset", "u": "https://www.acq.osd.mil/eie/imr/rpid/"},
+  {"side": "us", "ty": "air", "n": "MacDill Air Force Base", "sub": "US Air Force, Tampa", "lat": 27.8493, "lng": -82.5047, "s": "DoD MIRTA dataset", "u": "https://www.acq.osd.mil/eie/imr/rpid/"},
+  {"side": "us", "ty": "naval", "n": "Naval Station Mayport", "sub": "US Navy, Jacksonville", "lat": 30.384, "lng": -81.4214, "s": "DoD MIRTA dataset", "u": "https://www.acq.osd.mil/eie/imr/rpid/"}
+ ]
+}
