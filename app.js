@@ -1445,7 +1445,7 @@ function renderWorld() {
   const r = dayRange(), q = S.q.toLowerCase(), f = S.naFilter, inR = dn => !r || dn == null || (dn >= r[0] && dn <= r[1]);
   const L = [];
   if (f === 'all' || ['wh', 'fr', 'pm'].includes(f)) for (const b of naBrief()) L.push({x: b, at: b.at, lbl: BRIEF_SRC[b.src_].lbl, col: BRIEF_SRC[b.src_].c, sub: b.eo ? 'Executive Order ' + b.eo : b.sub_ || ''});
-  if ((f === 'all' && S.layers.w_news) || f === 'news') for (const n of newsFiltered()) L.push({x: n, at: n.at || n.seen, lbl: 'News', col: '#ff8a7e', sub: n.places.slice(0, 2).map(p => p.name).join(', ')});
+  if ((f === 'all' && S.layers.w_news) || f === 'news') for (const n of newsFiltered()) L.push({x: n, at: n.at || n.seen, lbl: 'News', col: '#ff8a7e', sub: n.places.slice(0, 2).map(p => p.name).join(' · ')});
   if (S.newsPlace) L.splice(0, L.length, ...L.filter(o => o.x.kind === 'news'));
   if (f === 'all' || f === 'wire') for (const x of wireFiltered()) L.push({x, at: x.at, lbl: 'S2 Wire', col: '#e9c46f', sub: x.sec || ''});
   if ((f === 'all' && S.layers.w_inc) || f === 'inc') for (const a of incFiltered('w')) L.push({x: a, at: a.at, lbl: a.t, col: incT(a).hex, sub: [REGION[a.r], casTxt(a)].filter(Boolean).join(' · ')});
