@@ -2326,6 +2326,17 @@ $('#bomb').addEventListener('click', e => {
   }
 });
 $('#bombBtn').onclick = () => { BOMB.list = !BOMB.list; if (BOMB.list) BOMB.queue = []; bombPoll().then(bombRender); };
+// glass: a soft light follows the pointer across whichever panel, bar or card it is over
+if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+  let lit = null, ev = null;
+  const light = () => {
+    const el = ev.target.closest?.('#panel,#detail,#cmdSide,#away .sheet,#bomb,.seg,.pill3d,.rgrp,#base,.legendcard') || null, e = ev; ev = null;
+    if (el !== lit) { lit?.classList.remove('lit'); el?.classList.add('lit'); lit = el; }
+    if (el) { const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`); el.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`); }
+  };
+  document.addEventListener('pointermove', e => { if (!ev) requestAnimationFrame(light); ev = e; }, {passive: true});
+  document.documentElement.addEventListener('pointerleave', () => { lit?.classList.remove('lit'); lit = null; });
+}
 setInterval(bombPoll, 2 * 6e4);
 addEventListener('storage', e => { if (e.key === 'northstar.bomb.seen' && !BOMB.list) bombPoll(); });   // closed in one tab, closed in all
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bombPoll(); });
@@ -3160,6 +3171,8 @@ function renderDetail(x) {
   document.querySelectorAll('#dBody p.ddesc').forEach(dd => { if (dd.textContent.length > 1100 && !dd.querySelector('small')) { dd.classList.add('clamp'); const b = document.createElement('button'); b.className = 'more'; b.textContent = 'Show more'; b.onclick = () => { const c = dd.classList.toggle('clamp'); b.textContent = c ? 'Show more' : 'Show less'; }; dd.after(b); } });
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { if (S.theatre === 'cuba') setTheatre('world', false); const p = (NEWS.places || []).find(q => q.k === b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });
   $('#copyLL').onclick = () => navigator.clipboard?.writeText(ll).then(() => toast('Coordinates copied'), () => {});
+  const tc = getComputedStyle($('#dTag')).getPropertyValue('--tc').trim();   // the panel's glow takes the story's colour
+  $('#detail').style.setProperty('--gl', tc ? `color-mix(in srgb, ${tc} 42%, #1f469a)` : '');
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
   $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || (x.kind === 'inc' && S.theatre === 'iran') || (S.theatre === 'cuba' && (S.cuList || []).some(a => a.id === x.id)) ? 'visible' : 'hidden';
   if (x.kind === 'news' || x.kind === 'wirerep' || ((x.kind === 'wire' || isCu(x)) && !x.placed)) $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
