@@ -399,9 +399,7 @@ body[data-theatre=uk] .range{display:none}
 .lrow.locked{opacity:.55;cursor:default}
 .lrow .note{padding:1px 7px;border-radius:999px;font-size:12px;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--hair2)}
 /* layer swatches */
-.pinsw{width:18px;height:24px;flex:none;display:grid;place-items:center;object-fit:contain}
-.pinsw.patch{width:22px;height:22px}
-.pinsw.badge{width:18px;height:18px}
+.pinsw{width:21px;height:24px;flex:none;display:grid;place-items:center;object-fit:contain}
 .pinsw .ring{display:block;width:16px;height:16px;border-radius:50%;border:2px solid #ffcd60;box-shadow:0 0 8px rgba(255,205,96,.6),inset 0 0 6px rgba(255,205,96,.35)}
 .pinsw .dots{display:flex;gap:3px}
 .pinsw .dots i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1.5px #fff}
@@ -411,7 +409,7 @@ body[data-theatre=uk] .range{display:none}
 .zsw i:only-child{grid-column:span 2;width:20px;height:20px;border-radius:6px}
 .pinkey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 6px;margin:6px 6px 4px;padding:10px;border-radius:var(--r-md);background:rgba(255,255,255,.04)}
 .pinkey span{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}
-.pinkey img{width:15px;height:20px}
+.pinkey img{width:18px;height:18px}
 .pinkey .sdot{width:9px;height:9px;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
 /* S2 library */
 .lib{display:grid;gap:5px;margin:2px 0 8px}

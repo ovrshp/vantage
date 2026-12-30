@@ -9,6 +9,7 @@ Needs: pip install geonamescache
 import re, json, html, datetime, urllib.request, urllib.robotparser
 from pathlib import Path
 from build_alerts import SOLID, event_key, outlets
+from headline import mark
 from places import Places
 
 OUT = Path(__file__).resolve().parent.parent / "data"
@@ -356,9 +357,11 @@ def main():
         a["ev"] = event_key(a["t"])
         if a.get("lv") != LOC_V:
             a.update(where(a["places"], a["t"], a.get("d") or "")); new += 1
+    al = OUT / "alerts.json"
+    new += mark(items, {x.get("key") or x.get("url") for x in (json.loads(al.read_text("utf-8")).get("alerts", []) if al.exists() else [])}, SOLID)
     if new:
         f.write_text("window.GEO_NEWS=" + json.dumps({"source": "Disclose.tv + AF Post", "home": BASE, "solid": sorted(SOLID), "items": items}, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
-    log.append(f"{new} new articles, {len(items)} kept, {sum(1 for a in items if a.get('loc'))} with an exact place, pinned on the map")
+    log.append(f"{new} new articles, {len(items)} kept, {sum(1 for a in items if a.get('loc'))} with an exact place, {sum(1 for a in items if a.get('top'))} big enough for the map and the briefing")
     (OUT / "news_debug.txt").write_text("\n".join(log), "utf-8")
 
 

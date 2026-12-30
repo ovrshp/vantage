@@ -1,7 +1,7 @@
 name: News (Disclose.tv geopolitics)
 on:
   push:
-    paths: ["tools/build_news.py", "tools/build_alerts.py", "tools/places.py", "tools/sites.json", ".github/workflows/news.yml"]
+    paths: ["tools/build_news.py", "tools/build_alerts.py", "tools/places.py", "tools/sites.json", "tools/headline.py", ".github/workflows/news.yml"]
   schedule:
     - cron: "7,37 * * * *"   # every 30 minutes
   workflow_dispatch: {}
