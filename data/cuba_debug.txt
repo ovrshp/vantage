@@ -1,9 +1,9 @@
 BBC News: 18
-France 24: 27
-Al Jazeera: 3
+France 24: 26
+Al Jazeera: 4
 NPR: 7
 CBS News: 16
 UN News: 6
 The Guardian: 18
 Cuba Sitrep: 75
-193 items kept
+195 items kept
