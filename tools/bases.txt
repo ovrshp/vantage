@@ -1,0 +1,105 @@
+# Major active naval and air bases shown by the "Naval stations & air bases" layer.
+# country | type (naval, air, joint) | English Wikipedia article (gives the coordinates and the link) | short name | what it is
+# Kept by hand on purpose: Wikidata's own "naval base" class is full of wartime and closed sites.
+US|naval|Naval Station Norfolk|Naval Station Norfolk|Home of the US Atlantic Fleet, the world's largest naval base
+US|naval|Naval Station Mayport|Naval Station Mayport|US Navy surface ships, Jacksonville
+US|naval|Naval Submarine Base Kings Bay|Submarine Base Kings Bay|US Atlantic ballistic missile submarines
+US|naval|Naval Submarine Base New London|Submarine Base New London|US attack submarines
+US|naval|Naval Base San Diego|Naval Base San Diego|Main US Pacific surface fleet base
+US|naval|Naval Base Point Loma|Naval Base Point Loma|US attack submarines, San Diego
+US|naval|Naval Air Station North Island|NAS North Island|US Pacific aircraft carriers
+US|naval|Naval Base Kitsap|Naval Base Kitsap|US Pacific ballistic missile submarines
+US|naval|Naval Station Everett|Naval Station Everett|US Navy destroyers
+US|joint|Joint Base Pearl Harbor–Hickam|Joint Base Pearl Harbor–Hickam|US Pacific Fleet headquarters and air base
+GU|naval|Naval Base Guam|Naval Base Guam|US submarines in the western Pacific
+CU|naval|Guantanamo Bay Naval Base|Naval Station Guantánamo Bay|US Navy base on Cuban soil
+JP|naval|United States Fleet Activities Yokosuka|Fleet Activities Yokosuka|US 7th Fleet and its forward-based carrier
+JP|naval|United States Fleet Activities Sasebo|Fleet Activities Sasebo|US amphibious ships
+BH|naval|Naval Support Activity Bahrain|NSA Bahrain|US 5th Fleet headquarters
+ES|naval|Naval Station Rota|Naval Station Rota|US destroyers and Spanish fleet base
+IT|naval|Naval Support Activity Naples|NSA Naples|US 6th Fleet headquarters
+GR|naval|Naval Support Activity Souda Bay|NSA Souda Bay|US Navy support base on Crete
+DJ|joint|Camp Lemonnier|Camp Lemonnier|Main US base in Africa
+IO|joint|Naval Support Facility Diego Garcia|Diego Garcia|US and UK bomber and naval base
+GB|naval|HMNB Portsmouth|HMNB Portsmouth|Royal Navy aircraft carriers and destroyers
+GB|naval|HMNB Devonport|HMNB Devonport|Royal Navy frigates and amphibious ships
+GB|naval|HMNB Clyde|HMNB Clyde|UK nuclear deterrent submarines
+FR|naval|Toulon Arsenal|Toulon naval base|Main French fleet base, carrier Charles de Gaulle
+FR|naval|Brest Arsenal|Brest naval base|French Atlantic fleet
+FR|naval|Île Longue|Île Longue|French ballistic missile submarines
+RU|naval|Sevastopol Naval Base|Sevastopol naval base|Russian Black Sea Fleet, occupied Crimea
+SY|naval|Tartus naval base|Tartus naval base|Russian naval facility in Syria
+CN|naval|Yulin Naval Base|Yulin naval base|Chinese nuclear submarines, Hainan
+CN|naval|Jianggezhuang Naval Base|Jianggezhuang naval base|Chinese submarines, Qingdao
+CN|naval|Longpo Naval Base|Longpo naval base|Chinese submarines, Hainan
+DJ|naval|People's Liberation Army Support Base in Djibouti|Chinese base in Djibouti|China's first overseas military base
+KH|naval|Ream Naval Base|Ream naval base|Cambodian base used by the Chinese navy
+IN|naval|INS Kadamba|INS Kadamba|Indian Navy base, Karwar
+PK|naval|Jinnah Naval Base|Jinnah naval base|Pakistan Navy, Ormara
+JP|naval|JMSDF Kure Naval Base|Kure naval base|Japanese submarines and carriers
+JP|naval|JMSDF Maizuru Naval Base|Maizuru naval base|Japanese fleet, Sea of Japan
+KR|naval|Jeju Civilian-Military Complex Port|Jeju naval base|South Korean Navy
+TW|naval|Zuoying Naval Base|Zuoying naval base|Main Taiwanese fleet base
+SG|naval|Changi Naval Base|Changi naval base|Singapore Navy, hosts US ships
+AU|naval|HMAS Stirling|HMAS Stirling|Australian submarines, AUKUS rotation base
+AU|naval|HMAS Kuttabul (naval base)|Fleet Base East|Royal Australian Navy, Sydney
+CA|naval|CFB Halifax|CFB Halifax|Canadian Atlantic fleet
+CA|naval|CFB Esquimalt|CFB Esquimalt|Canadian Pacific fleet
+IL|naval|Haifa naval base|Haifa naval base|Israeli submarines and missile ships
+TR|naval|Gölcük Naval Base|Gölcük naval base|Main Turkish fleet base
+TR|naval|Aksaz Naval Base|Aksaz naval base|Turkish Navy, Aegean
+GR|naval|Salamis Naval Base|Salamis naval base|Main Greek fleet base
+ES|naval|Ferrol Naval Base|Ferrol naval base|Spanish frigates
+NO|naval|Haakonsvern|Haakonsvern|Main Norwegian fleet base
+SE|naval|Karlskrona naval base|Karlskrona naval base|Main Swedish fleet base
+SA|naval|King Faisal Naval Base|King Faisal naval base|Saudi Red Sea fleet
+SA|naval|King Abdulaziz Naval Base|King Abdulaziz naval base|Saudi Gulf fleet
+AR|naval|Puerto Belgrano Naval Base|Puerto Belgrano|Main Argentine fleet base
+US|air|MacDill Air Force Base|MacDill Air Force Base|US tankers, Central Command headquarters
+US|air|Homestead Air Reserve Base|Homestead Air Reserve Base|US Air Force Reserve fighters
+US|air|Naval Air Station Key West|NAS Key West|US Navy air station, about 150 km from Cuba
+US|air|Naval Air Station Jacksonville|NAS Jacksonville|US P-8 maritime patrol aircraft
+US|air|Coast Guard Air Station Miami|Coast Guard Air Station Miami|US Coast Guard aircraft and helicopters
+PR|air|José Aponte de la Torre Airport|Roosevelt Roads|Former US naval station and airfield, Ceiba
+US|air|Whiteman Air Force Base|Whiteman Air Force Base|US B-2 stealth bombers
+US|air|Barksdale Air Force Base|Barksdale Air Force Base|US B-52 bombers
+US|air|Minot Air Force Base|Minot Air Force Base|US B-52 bombers and missiles
+US|air|Dyess Air Force Base|Dyess Air Force Base|US B-1 bombers
+GU|air|Andersen Air Force Base|Andersen Air Force Base|US bomber rotations, Guam
+JP|air|Kadena Air Base|Kadena Air Base|Largest US air base in the Pacific
+JP|air|Misawa Air Base|Misawa Air Base|US and Japanese fighters
+JP|air|Yokota Air Base|Yokota Air Base|US Forces Japan headquarters
+KR|air|Osan Air Base|Osan Air Base|US Air Force, near Seoul
+KR|air|Kunsan Air Base|Kunsan Air Base|US F-16 fighters
+DE|air|Ramstein Air Base|Ramstein Air Base|US air headquarters in Europe
+DE|air|Spangdahlem Air Base|Spangdahlem Air Base|US fighters
+IT|air|Aviano Air Base|Aviano Air Base|US fighters
+IT|air|Naval Air Station Sigonella|NAS Sigonella|US and NATO surveillance drones
+GB|air|RAF Lakenheath|RAF Lakenheath|US F-35 and F-15 fighters
+GB|air|RAF Mildenhall|RAF Mildenhall|US tankers and surveillance aircraft
+GB|air|RAF Fairford|RAF Fairford|US bomber base in Europe
+CY|air|RAF Akrotiri|RAF Akrotiri|UK air base on Cyprus
+TR|air|Incirlik Air Base|Incirlik Air Base|Turkish and US air base
+QA|air|Al Udeid Air Base|Al Udeid Air Base|Largest US base in the Middle East
+AE|air|Al Dhafra Air Base|Al Dhafra Air Base|US and UAE air base
+SA|air|Prince Sultan Air Base|Prince Sultan Air Base|Saudi and US air base
+KW|air|Ali Al Salem Air Base|Ali Al Salem Air Base|US airlift hub in Kuwait
+JO|air|Muwaffaq Salti Air Base|Muwaffaq Salti Air Base|Jordanian base hosting US fighters
+GL|air|Pituffik Space Base|Pituffik Space Base|US missile warning radar, Greenland
+PT|air|Lajes Field|Lajes Field|Atlantic air bridge, Azores
+HN|air|Soto Cano Air Base|Soto Cano Air Base|US Joint Task Force Bravo, Honduras
+RU|air|Engels-2 (air base)|Engels-2|Russian strategic bombers
+RU|air|Olenya (air base)|Olenya|Russian strategic bombers, Kola Peninsula
+RU|air|Ukrainka (air base)|Ukrainka|Russian strategic bombers, Far East
+RU|air|Belaya (air base)|Belaya|Russian strategic bombers, Siberia
+SY|air|Khmeimim Air Base|Khmeimim Air Base|Russian air base in Syria
+CU|air|San Antonio de los Baños Airfield|San Antonio de los Baños|Main Cuban air base
+CU|air|Playa Baracoa Airport|Playa Baracoa|Cuban air force transport base
+KR|naval|Busan Naval Base|Busan naval base|South Korean fleet command
+JP|naval|JMSDF Yokosuka Naval Base|JMSDF Yokosuka|Japanese fleet headquarters
+JP|naval|JMSDF Ōminato Naval Base|JMSDF Ominato|Japanese northern fleet base
+JP|naval|JMSDF Sasebo Naval Base|JMSDF Sasebo|Japanese fleet, East China Sea
+IT|naval|La Spezia Naval Base|La Spezia naval base|Italian frigates
+NL|naval|Nieuwe Haven Naval Base|Den Helder|Main Dutch fleet base
+BH|naval|United Kingdom Naval Support Facility|UK Naval Support Facility|Royal Navy base in Bahrain
+VN|joint|Cam Ranh Base|Cam Ranh|Vietnamese naval and air base

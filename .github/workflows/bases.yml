@@ -1,0 +1,26 @@
+name: Naval stations and air bases
+on:
+  push:
+    paths: ["tools/build_bases.py", "tools/bases.txt", ".github/workflows/bases.yml"]
+  schedule:
+    - cron: "18 6 1 * *"   # monthly
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: "bases-${{ github.ref }}", cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Look up positions
+        run: python tools/build_bases.py
+      - name: Commit if changed
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/bases.json
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Bases $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi
