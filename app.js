@@ -643,7 +643,7 @@ async function wikiPhoto(title) {
     const el = $('#lvPhoto'); if (el && el.dataset.t === title) el.innerHTML = photoHTML(title);
   } catch (_) { SKY.photo.delete(title); }
 }
-const photoHTML = t => { const p = SKY.photo.get(t); return p ? `<img class="newsimg" src="${escU(p.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm"><div class="srcl"><a href="${escU(p.page)}" target="_blank" rel="noopener noreferrer">Photo: ${esc([p.by, p.lic].filter(Boolean).join(', ') || 'Wikimedia Commons')}</a></div>` : ''; };
+const photoHTML = t => { const p = SKY.photo.get(t); return p ? `<img class="newsimg" src="${escU(p.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm"><div class="srcl"><a href="${escU(p.page)}" target="_blank" rel="noopener noreferrer">${S.selected === -800002 ? 'Photo of the type' : 'Photo'}: ${esc([p.by, p.lic].filter(Boolean).join(', ') || 'Wikimedia Commons')}</a></div>` : ''; };
 const photoBox = t => { if (!t) return ''; wikiPhoto(t); return `<div id="lvPhoto" data-t="${esc(t)}">${photoHTML(t)}</div>`; };
 const DIRS8 = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const headTxt = d => d == null ? '' : `heading ${DIRS8[Math.round(d / 45) % 8]}, ${Math.round(d)}°`;
@@ -665,7 +665,7 @@ function acDetail(x) {
     hero: `<div class="dhero"><img id="acImg" src="${acIcon(acShape(a), mil).url}" width="48" height="48" alt="" style="transform:rotate(${Number(a.track) || 0}deg)"><div><div class="dmon">${esc(acName(a))}</div><div class="dwk">${esc(acRole(a))}</div></div></div>`,
     bars: `<div id="acLive">${acNumbers(a)}</div>${followBtn()}${photoBox(acPic(a))}
       <div class="kv">${kvRow('Call sign', flightOf(a))}${kvRow('Operator', O && O.registered_owner)}${kvRow('Registered in', countryName(cc))}${kvRow('Registration', a.r)}${kvRow('Transponder code', a.squawk)}${kvRow('Aircraft address', a.hex.toUpperCase())}</div>`
-      + lvCta('https://globe.adsb.lol/?icao=' + a.hex, 'Full track', 'adsb.lol') + `<div class="srcl">Position <a href="https://www.adsb.lol/" target="_blank" rel="noopener noreferrer">adsb.lol</a>, open data (ODbL)${O ? ' · operator adsbdb.com' : ''}${acPic(a) ? ' · picture shows the type' : ''}</div>`};
+      + lvCta('https://globe.adsb.lol/?icao=' + a.hex, 'Full track', 'adsb.lol') + `<div class="srcl">Position <a href="https://www.adsb.lol/" target="_blank" rel="noopener noreferrer">adsb.lol</a>, open data (ODbL)${O ? ' · operator adsbdb.com' : ''}</div>`};
 }
 // new positions arrive every few seconds: update the open panel in place instead of rebuilding it
 function acRefresh() {
