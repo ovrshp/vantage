@@ -1,7 +1,9 @@
 /* Command view: North Star on a wall screen, running by itself all day.
-   app.js creates it once with CommandView({...}). It plays a list of scenes: the four maps, air and sea, the news, the economy and the
-   power web. A scene has one or more steps; a step says what to load, where the camera goes and what the side panel says.
-   Moving on always follows the same order: what is on the map fades, the camera flies, the new layers are built while nothing else moves,
+   app.js creates it once with CommandView({...}). By itself it plays the briefing, over and over: a flying news report that goes to every
+   place where something happened in the last day (shot() below; the rules for places and the text on screen are in briefing.js).
+   The other scenes (the four maps, air and sea, the news, the economy, the power web) are one click away in the strip at the top; when one
+   is over, the briefing takes up again. A scene has one or more steps; a step says what to load, where the camera goes and what the side panel says.
+   Moving on to such a scene always follows the same order: what is on the map fades, the camera flies, the new layers are built while nothing else moves,
    then they fade in. Scenes that need no map lie under a veil, so the map is never blank and never reloads. */
 (function (root) {
 'use strict';
@@ -17,7 +19,7 @@ const ECON = ['gdp', 'cpi', 'debt', 'bal', 'unemp', 'trust'];
 
 root.CommandView = function (A) {
   const {$, S, M, esc} = A, body = document.body, top = $('#cmdTop'), stage = $('#cmdStage'), strip = $('#cmdScenes');
-  const C = {on: false, i: -1, step: 0, turn: {}, run: 0, moving: false, paused: false, look: 0, end: 0, len: 1, mine: null, spot: null, sea: null, news: [], html: '', lock: null, stale: false};
+  const C = {on: false, i: -1, step: 0, turn: {}, run: 0, moving: false, paused: false, look: 0, end: 0, len: 1, mine: null, spot: null, reel: [], opened: false, sea: null, news: [], html: '', lock: null, stale: false};
   const nth = (L, n) => L[((n % L.length) + L.length) % L.length], gl = () => M.map && M.map.gl;
 
   /* ---------- the side panel's parts ---------- */
@@ -46,12 +48,12 @@ root.CommandView = function (A) {
       <p class="cmn end">${m.cat ? 'Night lights, V-Dem and World Bank against reported growth.' : `IMF World Economic Outlook${E.weo() ? ', ' + esc(E.weo()) : ''}. World Bank where the IMF has no series.`}</p>`;
   }
   const newsSide = () => `<div class="ch">The biggest stories</div><div class="crs">${C.news.map((o, i) => `<div class="cr nw${i === C.step ? ' on' : ''}"><span class="fm"><span class="fe">${esc(o.lead.name)}</span><time>${esc(A.whenTxt(o.at))}</time></span><b>${esc(A.wireSnip(o.t, 110))}</b></div>`).join('')}</div>`;
-  const alertSide = a => () => `<div class="ch">Bombshell</div><p class="cmd big">${esc(a.d || a.t)}</p><div class="ch">Also today</div><div class="crs">${A.topFront(7).filter(r => r.t !== a.t).map(row).join('')}</div>`;   // the bar over the map carries the headline
 
   /* ---------- the scenes ---------- */
   const flag = c => `<span class="flag ${c}"></span>`;
   // steps(n) is asked each time the scene comes round, n counting up, so a scene can show something else every time
   const SC = [
+    {id: 'brief', n: 'Briefing', ic: G('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>'), steps: () => { try { C.reel = A.reelStops(12); } catch (e) { console.error(e); } return [opening(), ...C.reel.map(stopStep)]; }},
     {id: 'ua', n: 'Ukraine', ic: flag('ua'), steps: () => [{ms: 40e3, t: 'ua', cam: [45.7, 30.6, 51.9, 40.2], side: theatre('ua', 'Ukraine')}]},
     {id: 'iran', n: 'Iran', ic: flag('ir'), steps: () => [{ms: 35e3, t: 'iran', cam: [22.8, 43.5, 39.8, 62.5], side: theatre('iran', 'Iran and the Gulf')}]},
     {id: 'cuba', n: 'Cuba', ic: flag('cu'), steps: () => [{ms: 35e3, t: 'cuba', cam: [19.3, -85.4, 26.4, -73.6], side: theatre('cuba', 'Cuba crisis')}]},
@@ -67,8 +69,6 @@ root.CommandView = function (A) {
         return [pw({view: 'map', who: nth(P.leads, n)}, {cam: 'power'}), pw({view: 'web', hub: nth(P.hubs, n)}, {veil: true}), ...(pair ? [pw({view: 'two', a: pair.a, b: pair.b}, {veil: true, side: A.POWER.said})] : [])]; }},
   ];
   const seen = ([, b]) => A.sky.mil(b).length + A.sky.ships(b).length > 0;
-  // while an alert is up, only scenes with a free map come round, so nothing sits under it
-  const can = s => (!s.ok || s.ok()) && !(A.bomb.up() && (s.veil || s.quiet));
 
   /* ---------- where things are ---------- */
   function layout() {
@@ -89,8 +89,8 @@ root.CommandView = function (A) {
   // the pictures the next scene opens on are fetched while this one is showing, so the camera never lands on a blurred map
   const warmed = new Set();
   function warm(s, soon) {
-    if (S.basemap !== 'sat' || !s || !s.cam || s.cam === 'power') return; const cam = camera(s.cam); if (!cam) return;
-    const z = Math.max(0, Math.min(14, Math.round(cam.zoom + 1))), n = 2 ** z, k = 2 ** (cam.zoom + 1) * 256, c = cam.center, ln = c.lng ?? c[0], la = (c.lat ?? c[1]) * Math.PI / 180, cx = (ln + 180) / 360, cy = .5 - Math.log(Math.tan(Math.PI / 4 + la / 2)) / (2 * Math.PI), dx = innerWidth / k / 2, dy = innerHeight / k / 2, L = [];
+    if (S.basemap !== 'sat' || !s || s.cam === 'power') return; const cam = s.reel ? pose(s) : s.cam && camera(s.cam); if (!cam) return;
+    const z = Math.max(0, Math.min(14, Math.round(cam.zoom + 1))), n = 2 ** z, k = 2 ** (cam.zoom + 1) * 256, c = cam.center, ln = c.lng ?? c[0], la = (c.lat ?? c[1]) * Math.PI / 180, cx = (ln + 180) / 360, cy = .5 - Math.log(Math.tan(Math.PI / 4 + la / 2)) / (2 * Math.PI), lean = cam.pitch ? 1.35 : 1, dx = innerWidth / k / 2 * lean, dy = innerHeight / k / 2 * lean, L = [];
     for (let x = Math.floor((cx - dx) * n); x <= (cx + dx) * n; x++) for (let y = Math.max(0, Math.floor((cy - dy) * n)); y <= Math.min(n - 1, (cy + dy) * n); y++) L.push(BASEMAP.SAT.replace('{z}', z).replace('{x}', ((x % n) + n) % n).replace('{y}', y));
     const todo = L.filter(u => !warmed.has(u)).slice(0, 320); todo.forEach(u => warmed.add(u));
     return Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (todo.length && C.on) { const u = todo.shift(); await fetch(u, {priority: soon ? 'high' : 'low'}).then(r => r.blob()).catch(() => warmed.delete(u)); } }));
@@ -106,11 +106,12 @@ root.CommandView = function (A) {
   }
   // one broken scene must never freeze the wall: it is skipped, and the next one starts clean
   async function play(s, id, first) {
-    try { await turn(s, id, first); } catch (e) { console.error(e); M.hold(false); C.moving = false; C.still = Date.now(); C.len = 3000; C.end = Date.now() + 3000; body.classList.remove('cut', 'cutk'); }
+    try { await (s.reel ? shot(s, first) : turn(s, id, first)); } catch (e) { console.error(e); M.hold(false); C.moving = false; C.still = Date.now(); C.len = 3000; C.end = Date.now() + 3000; body.classList.remove('cut', 'cutk', 'veil'); scr.untitle(); }
   }
   async function turn(s, id, first) {
-    const run = ++C.run, stale = () => run !== C.run || !C.on, was = body.dataset.scene, hadVeil = body.classList.contains('veil'), veil = !!s.veil;
+    const run = ++C.run, stale = () => run !== C.run || !C.on, was = body.dataset.scene, hadVeil = body.classList.contains('veil') || was === 'brief', veil = !!s.veil;
     C.moving = true; C.now = s; body.classList.add('cut'); body.classList.toggle('cutk', was !== id);
+    if (was === 'brief') { scr.out(); body.classList.add('veil'); await wait(700); if (stale()) return; scr.clear(); level(); }
     if (!first) await Promise.all([wait(FADE), veil ? 0 : Promise.race([warm(s, true), wait(1600)])]); if (stale()) return;
     M.hold(true); body.dataset.scene = id; C.id = id;
     if (s.set) s.set();
@@ -131,9 +132,7 @@ root.CommandView = function (A) {
     if (!veil) { const t = Date.now(); await frame(); while (!M.settled() && Date.now() - t < 1500) await wait(60); if (stale()) return; body.classList.remove('veil'); }
     A.POWER.sync(); await frame(); if (stale()) return;
     body.classList.remove('cut', 'cutk'); C.moving = false; C.still = Date.now(); C.len = s.ms; C.end = Date.now() + s.ms; mark();
-    if (C.stale && !document.fullscreenElement && !A.bomb.up()) { location.reload(); return; }
     setTimeout(() => { if (!stale()) warm(peek()); }, 1500);
-    if (first) setTimeout(() => warm({cam: WORLD}), 4000);   // the world view is where most moves start or end
   }
   let steps = [];
   function go(i, step = 0, first) {
@@ -141,20 +140,91 @@ root.CommandView = function (A) {
     if (i !== C.i || !step) { C.turn[s.id] = (C.turn[s.id] ?? -1) + 1; steps = s.steps(C.turn[s.id]); step = 0; }
     C.i = i; C.step = step; return play({veil: s.veil, ...steps[step]}, s.id, first);
   }
-  const after = (i, d = 1) => { for (let k = 1; k <= SC.length; k++) { const j = (i + d * k + SC.length * k) % SC.length; if (can(SC[j])) return j; } return 3; };
-  function peek() { const i = after(C.i), s = SC[i]; if (s.id === 'sky') { const L = SEAS.filter(seen); return {cam: nth(L.length ? L : SEAS, (C.turn.sky ?? -1) + 1)[1]}; } if (['news', 'power'].includes(s.id)) return null; return steps[C.step + 1] || s.steps(0)[0]; }
+  function peek() { return C.i === 0 ? steps[C.step + 1] || steps[0] : steps[C.step + 1]; }
   function next(d = 1) {
     C.look = 0;
-    if (C.spot) { const q = A.bomb.list(); if (d > 0 && C.spot.i + 1 < q.length) return spot(C.spot.i + 1); return go(can(SC[C.spot.back]) ? C.spot.back : after(C.spot.back)); }
-    const st = C.step + d; if (d > 0 && st < steps.length && can(SC[C.i])) return go(C.i, st);
-    return go(after(C.i, d));
+    if (C.spot) { const q = A.bomb.list(); if (d > 0 && C.spot.i + 1 < q.length) return spot(C.spot.i + 1); }
+    const st = C.step + d, more = st >= 0 && st < steps.length;
+    // the end of the briefing is its beginning, read again from the newest data; the end of any other scene is the briefing
+    if (C.i === 0) return go(0, more ? st : 0);
+    return !C.spot && more ? go(C.i, st) : go(0);
   }
 
-  /* ---------- a bombshell: the wall goes to it, stays a while, then picks up where it was. The bar itself stays for 5 minutes ---------- */
+  /* ---------- the briefing: one flight, never cut. The camera flies to a place, the report comes in as it arrives, the camera drifts on
+     slowly while it is read, the report wipes away and the next flight begins ---------- */
+  const box = $('#brief'), scr = Briefing.screen(box, esc), calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const reading = (...t) => Math.max(9000, Math.min(16000, 5200 + t.join(' ').split(/\s+/).filter(Boolean).length * 230));
+  // a steady drift that starts and stops softly
+  const drift = t => { const r = .14, v = 1 / (1 - r); return t < r ? v * t * t / (2 * r) : t > 1 - r ? 1 - v * (1 - t) * (1 - t) / (2 * r) : v * (t - r / 2); };
+  const bigDay = new Intl.DateTimeFormat('en-GB', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Toronto'}), hour = new Intl.DateTimeFormat('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: 'America/Toronto'});
+  function opening() {
+    const R = C.reel, n = R.reduce((k, s) => k + s.n, 0), names = [...new Set(R.map(s => s.w.name))], more = names.length - 5;
+    const d = names.length ? names.slice(0, 5).join(', ') + (more > 0 ? ` and ${more} more` : '') + '.' : 'No report with a place has come in yet.';
+    return {reel: true, open: true, ms: 9000, shot: () => ({kick: 'Today’s briefing', t: R.length ? `${A.plural(n, 'story', 'stories')} from ${A.plural(names.length, 'place')}` : 'A quiet day so far', d})};
+  }
+  const stopStep = (s, i) => ({reel: true, s, turn: i % 2 ? -1 : 1, ms: reading(s.t, s.d), shot: () => ({t: s.t, d: s.d, meta: s.meta + `<time>${esc(s.when)}</time>`, src: s.src, id: s.id, also: s.also && 'Also here: ' + s.also,
+    place: s.w.name, sub: s.w.exact ? s.sub : 'Exact spot not given', area: !s.w.exact, lat: s.w.lat, lng: s.w.lng})});
+  // where the camera stands for a step; k: 0 as the report starts, 1 as it ends
+  function pose(s, k = 0) {
+    const m = gl(), W = innerWidth, H = innerHeight, small = .7 * Math.log2(Math.max(.75, Math.min(2.4, W / 1800)));   // a larger screen stands closer
+    if (s.open) { const c = m.getContainer(), z = Math.log2(Math.max(c.clientWidth / 512 / .86, 1.15)); return {center: [12, 22], zoom: z + k * .16, pitch: 0, bearing: 0, padding: {top: 0, right: 0, left: 0, bottom: Math.round(H * .08)}}; }
+    const w = s.s ? s.s.w : s.w, pad = {top: 0, right: 0, left: Math.round(W * .16), bottom: Math.round(H * .3)}, sg = s.turn || 1;
+    if (!w) return pose({open: true}, k);
+    if (w.kind === 'country') { const z = land(w); return {center: z.center, zoom: z.zoom + k * .22, pitch: 26 - k * 5, bearing: sg * (-7 + k * 11), padding: pad}; }
+    const z = (w.exact ? 7.7 : w.zoom - .6) + small; return {center: [w.lng, w.lat], zoom: z + k * (w.exact ? .6 : .35), pitch: (w.exact ? 46 : 36) - k * 6, bearing: sg * (-16 + k * 24), padding: pad};
+  }
+  // a country in full, or its main part: the farthest islands are left out
+  function land(w) {
+    const o = A.land(w.iso), P = o ? o.p.map(p => p[0]).map(r => { const x = r.map(q => q[0]), y = r.map(q => q[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; }).sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1])) : [], b = P[0];
+    if (!b) return {center: [w.lng, w.lat], zoom: 4};
+    const f = y => Math.log(Math.tan(Math.PI / 4 + Math.max(-80, Math.min(80, y)) * Math.PI / 360)) / Math.PI / 2, zx = Math.log2(innerWidth * .62 / 512 / ((b[2] - b[0]) / 360)), zy = Math.log2(innerHeight * .58 / 512 / (f(b[3]) - f(b[1])));
+    return {center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], zoom: Math.max(1.6, Math.min(5.6, zx, zy))};
+  }
+  const near = (m, c) => c[0] + 360 * Math.round((m.getCenter().lng - c[0]) / 360);
+  // the flight itself: longer for farther places. close() is called shortly before it lands
+  function cross(cam, stale, close) {
+    const m = gl(), a = m.getCenter(), km = Briefing.km({lat: a.lat, lng: a.lng}, {lat: cam.center[1], lng: cam.center[0]}), ms = Math.round(Math.max(3000, Math.min(6200, 2600 + Math.sqrt(km) * 36)));
+    if (document.hidden || calm.matches) { m.jumpTo({...cam, center: [near(m, cam.center), cam.center[1]]}); close(); return Promise.resolve(); }
+    return new Promise(res => { let t2 = 0; const done = () => { clearTimeout(t); clearTimeout(t2); m.off('moveend', done); res(); }, t = setTimeout(done, ms + 1500); t2 = setTimeout(() => { if (!stale()) close(); }, ms * .84);
+      m.stop(); m.on('moveend', done); m.flyTo({...cam, center: [near(m, cam.center), cam.center[1]], duration: ms, curve: 1.3, essential: true, easing: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2}); });
+  }
+  const follow = () => { if (C.on && body.dataset.scene === 'brief') scr.at(gl()); };
+  async function shot(s, first) {
+    const run = ++C.run, stale = () => run !== C.run || !C.on, was = body.dataset.scene, m = gl(), from = pose(s), to = pose(s, 1), o = s.shot(); let t0 = Date.now();
+    C.moving = true; C.now = s; C.id = 'brief'; if (S.selected != null) A.closeDetail();
+    const say = () => { body.dataset.shot = s.alert ? 'alert' : s.open ? 'open' : 'stop'; scr.shot(o); follow(); };
+    if (was !== 'brief') {
+      // coming in from another scene, or starting: the title card covers the map until its pictures are there
+      body.classList.add('cut', 'veil'); if (first || !C.opened) { C.opened = true; scr.title(bigDay.format(), hour.format()); }
+      if (!first) await wait(700); if (stale()) return;
+      M.hold(true); body.dataset.scene = 'brief'; stage.innerHTML = ''; stage.hidden = true; C.html = ''; top.innerHTML = '';
+      if (S.theatre !== 'world') { S.lens = 'events'; A.setTheatre('world', false); } A.setLens('events'); A.POWER.sync();
+      m.setMaxPitch(60); m.jumpTo({...from, center: [...from.center]}); setNow(s); M.hold(false); mark(); await frame();
+      const boot = document.querySelector('#boot'); if (first && boot && !boot.classList.contains('gone')) { for (let i = 0; i < 80 && !boot.classList.contains('gone'); i++) await wait(100); t0 = Date.now(); }
+      await still(5000, stale); if (stale()) return; const left = (first ? 2600 : 600) - (Date.now() - t0); if (left > 0) await wait(left); if (stale()) return;
+      scr.untitle(); body.classList.remove('veil', 'cut', 'cutk'); await wait(500); if (stale()) return; say();
+    } else {
+      scr.out(); mark(); await Promise.all([wait(520), Promise.race([warm(s, true) || 0, wait(1500)])]); if (stale()) return;
+      body.dataset.shot = 'fly'; if (S.theatre !== 'world') { S.lens = 'events'; A.setTheatre('world', false); A.setLens('events'); }
+      setNow(s); await cross(from, stale, say); if (stale()) return;
+    }
+    C.moving = false; C.still = Date.now(); C.len = s.ms; C.end = Date.now() + s.ms; mark();
+    if (!document.hidden && !calm.matches) m.easeTo({...to, center: [near(m, to.center), to.center[1]], duration: s.ms + 900, easing: drift, essential: true});
+    if (C.stale && s.open && !first && !document.fullscreenElement) { location.reload(); return; }
+    setTimeout(() => { if (!stale()) warm(peek()); }, 1200);
+  }
+  function setNow(s) { C.stop = s.s || (s.w && {w: s.w}) || null; C.pins = C.reel.filter(r => r.w.exact); if (s.alert && s.w && s.w.exact && !C.pins.some(r => Briefing.km(r.w, s.w) < 3)) C.pins.push({w: s.w, n: 1, x: {kind: 'news'}, id: s.shot().id}); M.draw(); }
+  // back to a flat map with north up, for every other scene and for the reader
+  function level() { const m = gl(); m.stop(); m.jumpTo({pitch: 0, bearing: 0, padding: {top: 0, right: 0, bottom: 0, left: 0}}); m.setMaxPitch(0); C.stop = null; delete body.dataset.shot; }
+
+  /* ---------- a bombshell is told next, as a shot of its own; then the briefing goes on. The bar over the map stays for 5 minutes ---------- */
   function spot(i, first) {
-    const a = A.bomb.list()[i]; if (!a) return next();
-    const back = C.spot ? C.spot.back : Math.max(0, C.i), it = A.bomb.item(a), p = a.loc; C.spot = {i, back}; A.bomb.show(i);
-    return play({ms: ALERT, t: 'world', cam: p ? [p.lat - 4.5, p.lng - 8, p.lat + 4.5, p.lng + 8] : WORLD, side: alertSide(a), pick: it && it.placed ? it.id : null}, 'world', first);
+    const a = A.bomb.list()[i]; if (!a) { C.spot = null; return next(); }
+    const it = A.bomb.item(a), p = a.loc, w = p ? {name: p.n, lat: p.lat, lng: p.lng, exact: true, kind: 'pin'} : it ? Briefing.where(it) : null, d = Briefing.brief(a.d || (it && it.d) || '');
+    if (C.i !== 0) { C.i = 0; C.step = -1; steps = SC[0].steps(); }
+    C.spot = {i}; A.bomb.show(i);
+    return play({reel: true, alert: a, w, turn: 1, ms: Math.max(14000, reading(a.t, d)), shot: () => ({kick: a.label || 'Bombshell', tone: 'hot', t: a.t, d, meta: A.relBadge(a.rel) + `<time>${esc(A.whenTxt(a.at))}</time>`, src: A.bombOutlets(a), id: it ? it.id : null,
+      ...(w ? {place: w.name, sub: w.exact ? A.whenTxt(a.at) : 'Exact spot not given', area: !w.exact, lat: w.lat, lng: w.lng} : {})})}, 'brief', first);
   }
   function alert() { if (C.on && C.i >= 0 && !C.paused && Date.now() > C.look) spot(0); }
 
@@ -166,11 +236,13 @@ root.CommandView = function (A) {
     pills.forEach((b, i) => { const on = !C.spot && i === C.i; b.classList.toggle('on', on); b.setAttribute('aria-current', on); b.disabled = !!(SC[i].ok && !SC[i].ok());
       const all = steps.reduce((n, s) => n + s.ms, 0) || 1, done = steps.slice(0, C.step).reduce((n, s) => n + s.ms, 0) + (C.moving ? 0 : C.len - Math.max(0, C.end - Date.now()));
       b.lastElementChild.style.transform = `scaleX(${on ? Math.min(1, done / all).toFixed(3) : 0})`; });
+    if (C.i === 0 && !C.spot) { const all = steps.reduce((n, s) => n + s.ms, 0) || 1, done = steps.slice(0, C.step).reduce((n, s) => n + s.ms, 0) + (C.moving ? 0 : C.len - Math.max(0, C.end - Date.now())); scr.bar(done / all, done ? 1 : 0); }
     const p = $('#cmdPause'), l = C.paused ? 'Play' : held ? `Goes on in ${Math.ceil((C.look - Date.now()) / 1000)} s` : 'Pause'; if (p.textContent !== l) p.textContent = l; p.classList.toggle('on', held);
     $('#cmdNew').hidden = !C.stale;
   }
   function clocks() {
     const d = new Date(), hm = tz => d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: tz});
+    scr.clock(hm('America/Toronto'), bigDay.format(d));
     const h = `<div class="clk main"><b>${hm('America/Toronto')}</b><span>${d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Toronto'})}, Toronto</span></div><div class="clks">${[['Kyiv', 'Europe/Kyiv'], ['London', 'Europe/London'], ['UTC', 'UTC']].map(([n, tz]) => `<div><b>${hm(tz)}</b><span>${n}</span></div>`).join('')}</div>`;
     const el = $('#cmdClocks'); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
   }
@@ -189,7 +261,7 @@ root.CommandView = function (A) {
     if (document.hidden) { C.end += 1000; return; }   // nobody is watching: the scene waits
     if (C.moving) return;
     const t = Date.now(), secs = Math.round(t / 1000);
-    if (C.now && secs % (C.now.live ? 5 : 30) === 0) { put(C.now.side()); if (C.now.live) A.renderKPI(); }
+    if (C.now && !C.now.reel && secs % (C.now.live ? 5 : 30) === 0) { put(C.now.side()); if (C.now.live) A.renderKPI(); }
     if (secs % 60 === 0) ticker();
     if (C.paused || t < C.look) { C.end = Math.max(C.end, t + 1500); return; }
     if (C.look) { next(); return; }
@@ -212,10 +284,11 @@ root.CommandView = function (A) {
       A.loadAllSources(); A.newsTab().load(); A.econ.load(); A.POWER.load(); A.syncText(); wide(true); layout(); clocks(); ticker(true); screenOn();
       const fs = document.documentElement; if (!document.fullscreenElement && fs.requestFullscreen) { try { await fs.requestFullscreen(); } catch (_) { C.wantFull = true; } }
       M.map.resize(); layout(); if (!C.on) return;
-      const from = C.mine.theatre === 'world' && C.mine.lens !== 'events' ? C.mine.lens : C.mine.theatre, at = SC.findIndex(s => s.id === from && (!s.ok || s.ok())), i = at < 0 ? 0 : at; C.i = -1; steps = [];
-      C.tick = setInterval(tick, 1000); if (A.bomb.up()) { C.i = i; await spot(0, true); } else await go(i, 0, true);
+      C.i = -1; steps = []; C.opened = false; gl().on('render', follow);
+      C.tick = setInterval(tick, 1000); if (A.bomb.up()) await spot(0, true); else await go(0, 0, true);
       check();
     } else {
+      gl().off('render', follow); scr.clear(); if (body.dataset.scene === 'brief' || gl().getMaxPitch() > 0) level();
       body.classList.remove('cmd', 'cut', 'cutk', 'veil', 'idle'); delete body.dataset.scene; stage.innerHTML = ''; stage.hidden = true; C.html = ''; C.moving = false; C.i = -1;
       M.hold(false); A.closeDetail(); A.POWER.restore(); Object.assign(S, C.mine); wide(false);
       try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
@@ -224,22 +297,29 @@ root.CommandView = function (A) {
     }
   }
   // the world may repeat sideways on a wall: Europe and both oceans fit beside the panel
-  function wide(on) { const m = gl(); if (on) { bounds = bounds || m.getMaxBounds(); m.setMaxBounds(null); m.setRenderWorldCopies(true); } else { m.setRenderWorldCopies(false); m.setMaxBounds(bounds); } }
+  // under the satellite picture lies a coarse one of the whole world, so ground that is still loading is soft, never black
+  function under(on) {
+    const m = gl(); if (m.getLayer('under')) { m.removeLayer('under'); m.removeSource('under'); }
+    const pic = m.getStyle().layers.find(l => l.source === 'sat'); if (!on || !pic || S.basemap !== 'sat') return;
+    m.addSource('under', {type: 'raster', tiles: [BASEMAP.SAT], tileSize: 256, maxzoom: 3}); m.addLayer({id: 'under', type: 'raster', source: 'under', paint: {'raster-fade-duration': 0}}, pic.id);
+  }
+  function wide(on) { const m = gl(); under(on); if (on) { bounds = bounds || m.getMaxBounds(); m.setMaxBounds(null); m.setRenderWorldCopies(true); } else { m.setRenderWorldCopies(false); m.setMaxBounds(bounds); } }
 
   /* ---------- hands on: a click or a scroll holds the scene, the mouse brings the controls back ---------- */
   let idleT = 0;
   const wake = () => { if (!C.on) return; body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (C.on) body.classList.add('idle'); }, 5000); };
   addEventListener('pointermove', wake); addEventListener('pointerdown', wake);
-  const hold = e => { if (!C.on || C.moving || !e.target.closest('#map,#detail,#rail,#cmdSide,#power,#base,#cmdTicker')) return; C.look = Date.now() + LOOK; mark(); };
+  const hold = e => { if (!C.on || C.moving || !e.target.closest('#map,#detail,#rail,#cmdSide,#power,#base,#cmdTicker,#brief')) return; C.look = Date.now() + LOOK; mark(); };
   addEventListener('pointerdown', hold); addEventListener('wheel', hold, {passive: true});
   addEventListener('pointerdown', () => { if (C.on && C.wantFull && !document.fullscreenElement) { C.wantFull = false; document.documentElement.requestFullscreen().catch(() => {}); } });
   strip.addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (b) { C.look = 0; go(+b.dataset.sc); } });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-brief]'); if (b) A.select(+b.dataset.brief); });
   $('#cmdPause').onclick = () => { if (Date.now() < C.look) { C.look = 0; C.end = Date.now() + 5000; } else { C.paused = !C.paused; C.end = Date.now() + (C.paused ? 0 : 8000); } mark(); };
   $('#cmdExit').onclick = () => toggle(false);
   $('#cmdNew').onclick = () => location.reload();
   stage.addEventListener('click', e => { const o = C.now && C.now.story; if (e.target.closest('[data-wall]') && o) toggle(false).then(() => { A.setTheatre('news', false); A.newsTab().open(o.x); }); });
   function key(e) { if (e.key === ' ') $('#cmdPause').click(); else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') next(-1); else return false; return true; }
-  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!C.on || C.i < 0) return; layout(); C.html = ''; if (C.spot) spot(C.spot.i); else if (C.now) play(C.now, C.id); }, 250); });
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!C.on || C.i < 0) return; layout(); C.html = ''; if (C.spot) spot(C.spot.i); else if (C.now && C.now.reel) go(0, C.step); else if (C.now) play(C.now, C.id); }, 250); });
 
   /* ---------- looking after itself ---------- */
   // a newer version of the app: a wall that is not in browser full screen reloads between scenes; one that is keeps its full screen and offers a button
@@ -257,6 +337,6 @@ root.CommandView = function (A) {
       return group(`${m.long}, ${m.cat ? 'rated countries' : y}`, [m.cat ? card({l: 'Strong doubts', v: vs.filter(v => v === 2).length}) : card({l: 'Median country', v: md != null ? m.fmt(md) : '–'}), ...E.extra[S.emet](vs).map(([v, l]) => card({l, v}))]) + A.marketGroup(); }
     return '';
   }
-  return {toggle, alert, key, kpi, sky: () => C.sea && {name: C.sea[0], box: C.sea[1]}, busy: () => C.on && (C.moving || Date.now() - C.still < 1500), state: C};
+  return {toggle, alert, key, kpi, reel: () => ({now: C.stop, pins: C.pins || []}), sky: () => C.sea && {name: C.sea[0], box: C.sea[1]}, busy: () => C.on && (C.moving || Date.now() - C.still < 1500), state: C};
 };
 })(window);

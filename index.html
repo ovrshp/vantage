@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="North Star">
 <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/maplibre-gl-5.24.2.css">
-<link rel="stylesheet" href="app.css?v=1798616829">
+<link rel="stylesheet" href="app.css?v=1798619232">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -26,7 +26,7 @@
 <!-- Top bar -->
 <header id="topbar">
   <div class="brand">
-    <span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+    <span class="logo"><svg id="nstar" viewBox="0 0 100 100" aria-hidden="true"><defs>
 <radialGradient id="nha" cx="50" cy="46" r="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4d2" stop-opacity=".7"/><stop offset=".28" stop-color="#f1cf7e" stop-opacity=".22"/><stop offset="1" stop-color="#f1cf7e" stop-opacity="0"/></radialGradient>
 <linearGradient id="nga" x1="20" y1="4" x2="80" y2="96" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#fbf0cf"/><stop offset=".75" stop-color="#e3c27a"/><stop offset="1" stop-color="#b98a35"/></linearGradient>
 <linearGradient id="nea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe9"/><stop offset="1" stop-color="#c9973e"/></linearGradient>
@@ -73,13 +73,13 @@
   </div>
   <nav id="cmdScenes" class="seg" aria-label="Scenes"></nav>
   <div class="spacer"></div>
-  <div id="cmdCtl"><button id="cmdNew" hidden title="A newer version of North Star is out. Loading it leaves full screen">Update</button><button id="cmdPause" title="Pause or go on (space bar). Arrow keys change the scene">Pause</button><button id="cmdExit">Exit</button></div>
+  <div id="cmdCtl"><button id="cmdNew" hidden title="A newer version of North Star is out. Loading it leaves full screen">Update</button><button id="cmdPause" title="Pause or go on (space bar). Arrow keys go to the next or last place">Pause</button><button id="cmdExit">Exit</button></div>
   <div class="status"><span class="live"></span><span id="syncText">Loading…</span></div>
   <time id="clock" title="Your local time"></time>
   <button class="iconbtn" id="bombBtn" aria-label="Bombshells" title="Bombshells: the biggest news of the last 30 days">
     <svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></svg>
   </button>
-  <button class="iconbtn" id="cmdBtn" aria-label="Command view" title="Command view: full screen for a wall display, cycles through every view by itself">
+  <button class="iconbtn" id="cmdBtn" aria-label="Command view" title="Command view: a news briefing for a wall display that flies to every place in today’s news">
     <svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
   </button>
   <button id="awayBtn" class="primary" title="While you were away: what changed since your last visit">Catch up</button>
@@ -185,6 +185,13 @@
   <div id="cmdClocks"></div>
   <div id="cmdTop"></div>
 </aside>
+<section id="brief" aria-label="Briefing">
+  <div class="brmark" hidden><i class="brt"></i><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M0 90 52 28H120"/></svg><div class="brplate"><b></b><small></small></div></div>
+  <div class="brtext"></div>
+  <div class="brclock"></div>
+  <div class="brtitle"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#nstar"/></svg><span>North Star</span><p>Today’s briefing</p><div><b></b><small></small></div><i></i></div>
+  <div class="brbar"><i></i></div>
+</section>
 <div id="cmdTicker"><div id="cmdTrack"></div></div>
 <div id="away" hidden><div class="sheet" id="awayBody"></div></div>
 <aside id="bomb" role="alert" aria-label="News bombshell" hidden></aside>
@@ -216,14 +223,15 @@
 
 <script src="vendor/maplibre-gl-5.24.2.min.js"></script>
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1798616829"></script>
-<script src="data/data.js?v=1798616829"></script>
-<script src="data/icons.js?v=1798616829"></script>
-<script src="basemap.js?v=1798616829"></script>
-<script src="same-story.js?v=1798616829"></script>
-<script src="news-tab.js?v=1798616829"></script>
-<script src="power.js?v=1798616829"></script>
-<script src="command.js?v=1798616829"></script>
-<script src="app.js?v=1798616829"></script>
+<script src="config.js?v=1798619232"></script>
+<script src="data/data.js?v=1798619232"></script>
+<script src="data/icons.js?v=1798619232"></script>
+<script src="basemap.js?v=1798619232"></script>
+<script src="same-story.js?v=1798619232"></script>
+<script src="news-tab.js?v=1798619232"></script>
+<script src="power.js?v=1798619232"></script>
+<script src="briefing.js?v=1798619232"></script>
+<script src="command.js?v=1798619232"></script>
+<script src="app.js?v=1798619232"></script>
 </body>
 </html>
