@@ -108,5 +108,5 @@ window.BASEMAP = (() => {
       }
     }
   }
-  return {Map, style};
+  return {Map, style, SAT};
 })();
