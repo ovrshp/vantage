@@ -34,6 +34,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 | s2ref | build_s2.py ref | data/ref-iran/world/us.json | weekly (Mon) |
 | wire | build_wire.py | data/wire.js (S2 "The Wire" + library) | every 2 h |
 | news | build_news.py | data/news.js (Disclose.tv + AF Post) | every 30 min |
+| news | build_alerts.py | data/alerts.json (news bombshells, picked from news.js and wire.js) | right after build_news.py |
 | na | build_na.py | data/na.js (White House, Federal Register, Canada PM, border waits, markets) | :02/:32 |
 | politics | build_politics.py | data/politics.js (who governs) | 6 h |
 | demog | build_demog.py | data/demog.js (Eurostat, UN/World Bank) | daily-ish |
@@ -57,6 +58,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Events / Economy lens** (top bar, World only; its own row on phones): Economy colours every country by real GDP growth, budget balance, government debt, inflation or unemployment for a chosen year, ranks them in the Countries tab and fades news, incident, Wire and border-wait pins. Every country is clickable and its panel has an Economy section (tiles, charts with IMF projections shaded, reliability label); the US adds the Treasury's monthly deficit and total debt. Detail panels stay light (Pavle, Dec 17): Analysis is number tiles plus at most four one-line takeaways and a one-line reliability label; no explanatory paragraphs. A sixth measure, **GDP trust**, colours countries Consistent / Some doubts / Strong doubts (no year slider), and every country panel has a "Can the growth figures be trusted?" block: reported GDP against what its night lights suggest, the three signals with sources, and a Mixed reliability label.
   - **Countries tab:** demographics (fertility, immigrant background, new arrivals, net migration, natural change, 65+) and Who governs (president and PM, coalition and opposition, documented ties from Wikidata). Country colouring is **off by default**, with a "Colours" button in the right rail. Countries stay clickable and their card shows the flag.
 - **UK:** Census 2021, White British share by council, listed from least to most.
+- **News bombshells:** a small bar pops up at the top centre for the few events big enough to interrupt (modelled on cubasitrep.com's alert). Rules live in `tools/build_alerts.py`: a first-order event that happened (new front, war, coup, nuclear, leader killed or out, diplomatic break, ceasefire, NATO–Russia clash, attack with 50+ dead, disaster with 200+), two outlets with one established, not an ongoing war and not a repeat. S2 Wire alerts alone only when marked FLASH or IMMEDIATE. Shows for 12 hours after the event, once per device; the bell reopens the last 30 days; Command view shows it larger for 5 minutes. Check rule changes with `python3 tools/test_alerts.py` and `python3 tools/build_alerts.py --backtest`.
 - **Command view:** cycles Ukraine → Iran → World for a big screen. **While you were away** is a catch-up card shown when you return.
 
 ## UX decisions already made (keep them)
