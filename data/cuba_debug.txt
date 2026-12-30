@@ -1,9 +1,9 @@
-BBC News: failed URLError(OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
-France 24: failed URLError(OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
-Al Jazeera: failed URLError(OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
-NPR: failed URLError(OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
-CBS News: failed URLError(OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
-UN News: failed URLError(OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
-The Guardian: failed URLError(OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
+BBC News: 13
+France 24: 22
+Al Jazeera: 8
+NPR: 5
+CBS News: 13
+UN News: 6
+The Guardian: 19
 Cuba Sitrep: 84
 160 items kept
