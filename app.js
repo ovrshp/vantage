@@ -62,7 +62,6 @@ try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null');
 S.layers.asylum = S.theatre === 'uk';
 if (['eu', 'na'].includes(S.theatre)) S.theatre = 'world';
 if (S.theatre === 'sea') S.theatre = 'iran';
-if (S.theatre === 'news') S.theatre = 'world';
 for (const k of ['w_inc', 'w_wire', 'w_news', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
 // countries are plain and clickable by default; colouring is a switch (one-time reset of the old default)
 try { if (!localStorage.getItem('vantage.ctryv2')) { S.layers.w_ctry = false; localStorage.setItem('vantage.ctryv2', '1'); } } catch (_) { S.layers.w_ctry = false; }
@@ -323,7 +322,7 @@ function refresh(now) {
 }
 function renderTheatre(f) {
   if (S.theatre === 'uk') { renderUK(); return; }
-  if (S.theatre === 'news') { renderNews(); return; }
+  if (S.theatre === 'news') { newsTab().render(); return; }
   if (S.theatre === 'world') { renderWorld(); return; }
   if (S.theatre === 'iran') { renderIran(); return; }
   if (S.theatre === 'cuba') { renderCuba(); return; }
@@ -626,7 +625,7 @@ function seaAsk() {   // decide what to ask for next
   if (S.theatre === 'world') for (const b of SEA_WORLD) add(b, false, 6e5);
 }
 async function seaPoll() {
-  if (!ready || !S.layers.sea || SEA.busy || document.hidden || Date.now() < SEA.wait || Date.now() - (SEA.last || 0) < 3500) return;
+  if (!ready || !S.layers.sea || SEA.busy || document.hidden || (S.theatre === 'news' && !document.body.classList.contains('cmd')) || Date.now() < SEA.wait || Date.now() - (SEA.last || 0) < 3500) return;
   seaAsk(); const q = SEA.q.shift(); if (!q) return;
   SEA.busy = true; SEA.last = Date.now();
   try {
@@ -1035,17 +1034,10 @@ function setNewsPlace(iso) {
   if (iso) { const p = placeOf(iso); toast(`Showing news about ${p ? (p.names && p.names.length > 1 ? p.names.slice(0, 3).join(', ') : p.name) : iso}. Click again to clear.`); }
 }
 const ago = s => { if (!s) return ''; const t = new Date(s).getTime(); if (!Number.isFinite(t)) return ''; const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
-function renderNews() {
-  $('#feedTitle').textContent = S.newsPlace ? 'News · ' + placeName(S.newsPlace) : 'Headlines';
-  if (!NEWS.items) { $('#feed').innerHTML = '<div class="empty">Loading headlines…</div>'; setStats([['–', 'Articles'], ['–', 'Countries'], ['–', 'Last 24h']]); return; }
-  if (ready) M.draw();
-  const L = newsFiltered(), all = newsFiltered(true);
-  setStats([[all.length, 'Articles'], [new Set(all.flatMap(a => a.places.map(p => p.iso))).size, 'Countries'], [all.filter(a => Date.now() - new Date(a.at || a.seen) < 864e5).length, 'Last 24h']]);
-  $('#feedCount').innerHTML = S.newsPlace ? '<button class="linkbtn" id="clearPlace">Show all</button>' : '';
-  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${NEWS.err || !NEWS.items.length ? 'No headlines collected yet. The first batch arrives within 30 minutes.' : 'No headlines in this period.'}</div>`; return; }
-  $('#feed').innerHTML = L.slice(0, S.feedLimit).map(a => `<button class="item news${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}">${a.img ? `<img class="thumb" src="${escU(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="hide">` : '<span class="thumb"></span>'}<span><span class="t">${esc(a.t)}</span><span class="m"><span>${ago(a.at || a.seen)}</span>${a.places.slice(0, 2).map(p => `<span>·</span><span class="c-news">${esc(p.name)}</span>`).join('')}</span></span></button>`).join('')
-    + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
-}
+// the News tab (news-tab.js) shows every story as text; it reads the same merged stories as the World feed
+let NT = null;
+const NONE = [];
+const newsTab = () => NT = NT || NewsTab({$, S, esc, escU, isPhone, domain, rowTime, whenTxt, isoDay, dayLabel, fmtDate, relTag, news: () => NEWS.items || NONE, cuba: () => CUBA.items || NEWS.items ? cubaAll() : NONE, wire: () => WIRE.reports || NONE});
 $('#feed').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
 $('#feedbar').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
 
@@ -2096,7 +2088,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-open
 function loadAllSources() { loadCuba(); loadInc(); loadWire(); loadNews(); loadNA(); loadDem(); }
 function refreshSources() {
   incP = null; wireP = null; newsP = null; naP = null; cubaP = null; delete window.GEO_CUBA; delete window.GEO_S2; delete window.GEO_WIRE; delete window.GEO_NEWS; delete window.GEO_NA;
-  loadAllSources(); setTimeout(() => { cmdRender(); }, 4000);
+  loadAllSources(); if (S.theatre === 'news') newsTab().load(true); setTimeout(() => { cmdRender(); }, 4000);
 }
 setInterval(refreshSources, 10 * 6e4);
 // a screen left on overnight: "today" and "yesterday" move on at midnight
@@ -2605,18 +2597,17 @@ setInterval(homeRender, 60000);
 /* ---------- theatre switch ---------- */
 const THEATRE = {world: {cam: [40, -28, 2.7], phone: [34, 30, 2.4]}, eu: {cam: [53, 15, 4.1]}, na: {cam: [47, -96, 3.7]}, ua: {cam: [48.5, 36.6, 7]}, uk: {cam: [54.6, -3.2, 5.6]}, news: {cam: [32, 25, 2.7]}, iran: {cam: [27.6, 52.5, 5.2]}, cuba: {cam: [22.9, -80.3, 6.3]}};
 function setTheatre(t, fly = true) {
-  if (t === 'news') t = 'world';
   if (S.newsPlace) { S.newsPlace = null; if (S.naFilter === 'news') S.naFilter = 'all'; }
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
   try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
   S.layers.asylum = t === 'uk';
   document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.body.dataset.theatre = t;
-  $('#q').title = t === 'world' ? 'Search news, reports, incidents, countries' : t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search headlines and countries' : t === 'iran' ? 'Search strikes, ships, places' : t === 'cuba' ? 'Search Cuba reports' : 'Search reports, places, units';
+  $('#q').title = t === 'world' ? 'Search news, reports, incidents, countries' : t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search every story, outlet or place' : t === 'iran' ? 'Search strikes, ships, places' : t === 'cuba' ? 'Search Cuba reports' : 'Search reports, places, units';
   $('#asyLegend').hidden = t !== 'uk';
   closeDetail();
   if (t === 'uk') loadAsylum();
-  if (t === 'news') { S.newsPlace = null; loadNews(); }
+  if (t === 'news') { loadNews(); loadCuba(); loadWire(); newsTab().load(); } else if (NT) NT.leave();
   if (t === 'iran') { loadInc(); loadNews(); loadRef('iran'); }
   cubaControls(); if (t === 'cuba') { loadCuba(); loadNews(); loadWire(); }
   if (t === 'eu' || t === 'world') loadDem();
@@ -3027,6 +3018,7 @@ function renderDetail(x) {
     const nimg = x.img;
     x = {...x, l: [], img: [], _bars: `${nimg ? `<img class="newsimg" src="${escU(nimg)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm">` : ''}
       <a class="cta" href="${escU(x.url)}" target="_blank" rel="noopener noreferrer"><span class="pi ${/(^|\.)x\.com|twitter\.com/.test(x.url) ? 'x' : 'link'}">${/(^|\.)x\.com|twitter\.com/.test(x.url) ? BRAND.x : BRAND.link}</span><span class="ct"><b>Read the full story</b><small>${esc(x.url.replace(/^https?:\/\//, ''))}</small></span>${ARROW}</a>
+      <button class="more" data-read="${orig.id}">Who is behind this outlet: bias, leaning, funders</button>
       ${x.also ? `<div class="dsec">Also reported</div><div class="cufacts">${x.also.slice(0, 5).map(r => `<a href="${escU(r.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(r.o.slice(0, 2).join(', ') || (r.src === 'afpost' ? 'AF Post' : 'Disclose.tv'))}</span><b>${esc(wireSnip(r.t, 110))}</b></a>`).join('')}</div>` : ''}
       ${x.loc ? `<div class="kv"><div><span>Pinned at</span><b>${esc(x.loc.n)}</b></div></div>` : ''}
       ${x.places.length ? `<div class="dsec">Places mentioned</div><div class="dlinks">${x.places.map(p => `<button class="chip" data-place="${esc(p.k || p.iso)}">${esc(p.name)}</button>`).join('')}</div>` : ''}`};
@@ -3078,6 +3070,7 @@ function renderDetail(x) {
   const tc = getComputedStyle($('#dTag')).getPropertyValue('--tc').trim();   // the panel's glow takes the story's colour
   $('#detail').style.setProperty('--gl', tc ? `color-mix(in srgb, ${tc} 42%, #1f469a)` : '');
   $('#detail').classList.add('open'); $('#detail').setAttribute('aria-hidden', 'false');
+  document.querySelectorAll('#dBody [data-read]').forEach(b => b.onclick = () => { const y = byId.get(+b.dataset.read); setTheatre('news', false); newsTab().open(y); });
   $('#dPrev').style.visibility = $('#dNext').style.visibility = x.kind === 'event' || (x.kind === 'inc' && S.theatre === 'iran') || (S.theatre === 'cuba' && (S.cuList || []).some(a => a.id === x.id)) ? 'visible' : 'hidden';
   if (x.kind === 'wirerep' || ((x.kind === 'news' || x.kind === 'wire' || isCu(x)) && !x.placed)) $('#copyLL').parentElement.style.display = 'none'; else $('#copyLL').parentElement.style.display = '';
   document.querySelectorAll('#dBody [data-wire]').forEach(b => b.onclick = () => { const id = +b.dataset.wire; if (id) select(id, true); });
@@ -3110,7 +3103,7 @@ function toast(msg, ms = 3200) {
 
 /* ---------- controls ---------- */
 let qT;
-$('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); S.feedLimit = 120; if (S.q) setPanel(true); refresh(); }, 120); });
+$('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); S.feedLimit = 120; if (S.q && S.theatre !== 'news') setPanel(true); refresh(); }, 120); });
 function pickBasemap(b) {
   S.basemap = b; try { localStorage.setItem('northstar.basemap', b); } catch (_) {}
   document.querySelectorAll('#bmRail button').forEach(x => x.classList.toggle('on', x.dataset.bm === b));
@@ -3145,8 +3138,8 @@ function syncText() {
 document.body.dataset.theatre = S.theatre; document.querySelectorAll('#when button').forEach(b => b.classList.toggle('on', b.dataset.w === S.when)); $('#whenLbl').textContent = WHEN_LBL[S.when]; renderLayers(); syncText(); refresh(true);
 if (S.layers.archive) loadArchive();
 if (S.theatre === 'uk') loadAsylum();
-// (news now lives in the World view)
 if (S.theatre === 'iran') { loadInc(); loadNews(); }
+if (S.theatre === 'news') { loadNews(); loadCuba(); loadWire(); newsTab().load(); }   // text needs no map, so it does not wait for one
 // map text (pin counts, labels) is drawn once into canvases, so wait for the font first (at most 2 s)
 const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
 fontsP

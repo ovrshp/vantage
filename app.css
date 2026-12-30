@@ -110,6 +110,7 @@ gmp-map-3d{--gmp-map-3d-background:var(--bg)}
 /* segmented controls (theatres, lens, Demographics | Who governs) */
 .seg{display:flex;gap:2px;padding:4px;height:var(--bar);border-radius:999px}
 .seg button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;border-radius:999px;color:var(--ink2);font-weight:500;white-space:nowrap;transition:background .2s,color .2s}
+.seg button>:is(svg,.flag){flex:none}
 .seg button:hover{color:var(--ink)}
 .seg button.on{color:var(--ink);font-weight:600;background:rgba(214,230,255,.17)}
 
@@ -870,15 +871,99 @@ body.cmd .rail{margin-top:-30px}
 /* figures: equal-width digits wherever numbers line up or tick over (last, because "font:" resets it) */
 .item .val,.item .wd b,.yr b,.dval,.kn,.kd,.lrow .ct,.grp span,.clk.main b,.clks b,.ticks,.lc text,.lcr,.egrid b,.anag b,.tsig b,.tie small,.mkc b,.tk.mk{font-variant-numeric:tabular-nums}
 
+/* ---------- News tab: every story as text, the reader, and who is behind the outlet ---------- */
+#news{position:fixed;inset:var(--top) 0 0;z-index:3;display:none;grid-template-columns:minmax(330px,430px) minmax(0,1fr);padding:0 var(--gap)}
+body[data-theatre=news]:not(.cmd) #news{display:grid}
+/* no map here, so no map credit either; it returns with the map */
+body[data-theatre=news]:not(.cmd) :is(#map,#credit,#vignette,#front,#panel,#detail,.rail,#base,.legendcard,#btn3d){display:none!important}
+body[data-theatre=news]:not(.cmd){background:radial-gradient(900px 420px at 74% -120px,rgba(36,80,171,.34),transparent 72%),var(--bg)}
+.ncol{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--hair)}
+.nhead{padding:6px 18px 4px 4px}
+.nhead h2{margin:0 0 10px;font-size:27px;font-weight:650;line-height:1.1;letter-spacing:-.025em}
+.nhead .chips{margin:0 0 6px;padding:0;-webkit-mask-image:none;mask-image:none}
+#newsList{flex:1;min-height:0;overflow-y:auto;padding:0 12px 28px 0;outline:0}
+#newsList .dayh{margin-left:4px}
+#news .item.line{padding:11px 10px;border-radius:var(--r-sm)}
+#news .item .m .k::before{display:none}
+#news .item .m .k{color:var(--ink2)}
+#news .item .m em{font-style:normal}
+.item .m .nfull{color:var(--cyan)}
+.nfull::before{content:"·";margin-right:6px;color:var(--ink3)}
+#newsRead{min-height:0;overflow-y:auto;padding:6px 32px 60px;outline:0}
+#newsRead>*{max-width:680px;margin-left:auto;margin-right:auto}
+#newsList,#newsRead{scrollbar-width:thin;scrollbar-color:rgba(214,230,255,.22) transparent}
+#newsRead h1{margin-top:10px;margin-bottom:12px;font-size:34px;font-weight:650;line-height:1.14;letter-spacing:-.024em;text-wrap:balance;overflow-wrap:anywhere}
+#newsRead h3{margin-top:34px;margin-bottom:10px;font-size:19px;font-weight:600;letter-spacing:-.012em}
+#newsRead h4{margin:28px 0 6px;font-size:16px;font-weight:600}
+.npub{font-weight:600;color:var(--ink)}
+.nby{font-size:14px;line-height:1.5;color:var(--ink2)}
+.ntext{margin-top:18px;font-size:17px;line-height:1.66;color:#e6e9f0;overflow-wrap:anywhere}
+.ntext :is(p,ul,blockquote){margin:0 0 1.05em}
+.ntext h2{margin:1.6em 0 .5em;font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.012em;color:var(--ink)}
+.ntext ul{padding-left:1.2em}
+.ntext blockquote{padding-left:16px;border-left:2px solid var(--hair2);color:var(--ink2)}
+.ntext a,.nnote a,.nf2 a,.nmeter a{color:var(--cyan);text-decoration:underline;text-decoration-color:rgba(121,216,238,.35);text-underline-offset:3px}
+.nnote,.ntext .nnote{font-size:13.5px;line-height:1.55;color:var(--ink3)}
+.npx{position:absolute;width:1px;height:1px}
+#newsRead .cta{margin-top:18px;padding:12px 16px}
+.nback{display:none}
+.nalso{display:grid}
+.nalso a{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;padding:9px 0;border-top:1px solid var(--hair);font-size:14.5px;line-height:1.45;text-decoration:none;color:var(--ink2)}
+.nalso a:hover{color:var(--ink)}
+.nalso b{font-weight:600;color:var(--ink)}
+.nmore{margin-left:auto;margin-right:auto}
+/* bias and leaning side by side, then the money */
+.who{margin-top:40px;padding-top:6px;border-top:1px solid var(--hair2)}
+#newsRead .who h3{margin-top:22px;font-size:23px;letter-spacing:-.02em}
+.npubs{flex-wrap:wrap;margin:0 0 14px;padding:0;-webkit-mask-image:none;mask-image:none}
+.nmeters{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:14px}
+.nmh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--ink2)}
+.nmh b{font-size:17px;font-weight:600;color:var(--ink)}
+.nseg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0 12px}
+.nseg i{height:10px;border-radius:3px;background:var(--fill3)}
+.nseg i.on{background:#f7c84a}
+.nseg.s4 i.on,.nseg.s5 i.on{background:#ff7b6e}
+.nseg.s1 i.on{background:#c9cf70}
+.nlean{position:relative;height:10px;margin:10px 0 6px;border-radius:5px;background:linear-gradient(90deg,transparent calc(50% - 1px),var(--ink2) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),var(--fill3)}
+.nlean i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px var(--bg)}
+.nlean.soft i{background:var(--bg);box-shadow:inset 0 0 0 3px var(--ink),0 0 0 3px var(--bg)}
+.nlean.none{background:repeating-linear-gradient(90deg,var(--fill3) 0 6px,transparent 6px 11px)}
+.nlx{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12.5px;color:var(--ink3)}
+.nmeter ul{display:grid;gap:7px;margin:0;padding:0;list-style:none;font-size:13.5px;line-height:1.45;color:var(--ink2)}
+.nmeter li{display:flex;gap:8px}
+.nmeter li b{flex:none;font-weight:600;color:var(--ink)}
+.nsum{font-size:15px;line-height:1.55;color:var(--ink2)}
+.nfund{margin:8px 0 0;padding:0;list-style:none}
+.nfund li{padding:11px 0;border-top:1px solid var(--hair)}
+.nf1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:15.5px}
+.nf1 b{font-weight:600}
+.nk2{font-size:13px;color:var(--ink3)}
+.nf1 em{margin-left:auto;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+.nbar{height:5px;margin:7px 0 3px;border-radius:3px;background:var(--fill2)}
+.nbar i{display:block;height:100%;border-radius:3px;background:var(--cyan)}
+.nf2{font-size:13px;line-height:1.5;color:var(--ink3)}
+.nund{margin-top:12px;font-size:14px;line-height:1.55;color:var(--ink2)}
+.nund b{display:block;font-weight:600;color:#f7c84a}
+.nchk{margin-top:22px}
+.nhow{margin:10px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.nhow summary{cursor:pointer;color:var(--cyan)}
+.nhow p{margin-top:8px}
+#newsRead .nhow ul{display:grid;gap:7px;margin:8px 0 0;padding-left:16px;list-style:disc}
+#newsRead .nhow li{display:list-item}
+@media (max-width:1180px){#news{grid-template-columns:320px minmax(0,1fr)}#newsRead{padding:6px 22px 60px}#newsRead h1{font-size:29px}.nmeters{grid-template-columns:1fr;gap:24px}}
+
+/* the wall screen is read from further away */
+@media (min-width:2200px){#news{grid-template-columns:520px minmax(0,1fr);font-size:17px}#news .item .t{font-size:18px}#news .item .m{font-size:15px}#newsRead>*{max-width:860px}#newsRead h1{font-size:44px}.ntext{font-size:21px}.nsum,.nund{font-size:18px}.nf1{font-size:18.5px}.nmh{font-size:16.5px}.nmh b{font-size:20px}.nby,.nnote,.ntext .nnote,.nf2,.nk2,.nmeter ul,.nhow{font-size:15.5px}}
+
 /* ---------- narrower desktops ---------- */
-@media (max-width:1560px){#topbar .status{display:none}}
+@media (max-width:1680px){#topbar .status{display:none}}
 @media (max-width:1500px){
   .seg.theatre button{padding:0 12px}
   /* with a detail open the bar steps aside and the colour key drops into its place */
   body:has(#detail.open) #base{display:none}
   body:has(#detail.open) .legendcard{bottom:var(--foot)}
 }
-@media (max-width:1400px){#clock{display:none}.tbmid .search{width:170px}}
+@media (max-width:1480px){#clock{display:none}.tbmid .search{width:170px}}
 @media (max-width:1300px){.seg.theatre button svg,.seg.theatre button .flag,.seg.lens button svg{display:none}}
 @media (max-width:1180px){:root{--pw:360px;--dw:370px}#front{width:360px}.fh{font-size:32px}.fh.l{font-size:28px}.fh.xl{font-size:24px}.seg button{padding:0 10px!important}.brand{margin-right:4px}body.nopanel .legendcard{left:calc(var(--gap) + 390px)}}
 @media (max-width:1100px){body:has(#detail.open) :is(.legendcard,#front){display:none}.seg.theatre .tx{display:none}}
@@ -951,4 +1036,17 @@ body.cmd .rail{margin-top:-30px}
   #toast{bottom:calc(var(--stack) + 150px)}
   #away{padding:0;align-items:stretch}
   #away .sheet{max-height:none;height:100%;border-radius:0;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+  /* News: the list, and the article as a page over it with a way back */
+  body[data-theatre=news]:not(.cmd) #news{display:block}
+  .ncol{height:100%;border:0}
+  #newsList{padding-right:0}
+  #newsList,#newsRead{padding-bottom:calc(var(--stack) + 20px)}
+  .nhead{padding-right:4px}
+  #newsRead{display:none;height:100%;padding-left:4px;padding-right:4px}
+  #news.reading .ncol{display:none}
+  #news.reading #newsRead{display:block}
+  .nback{display:flex;align-items:center;gap:4px;width:max-content;height:40px;margin:0 0 6px -6px!important;padding:0 10px 0 2px;font-size:14.5px;color:var(--cyan)}
+  .nback svg{width:18px;height:18px}
+  #newsRead h1{font-size:27px}
+  .nalso a{grid-template-columns:1fr;gap:1px}
 }
