@@ -22,7 +22,7 @@ OUT = Path(__file__).resolve().parent.parent / "data"
 DIR = OUT / "articles"
 UA = {"User-Agent": "Mozilla/5.0 (compatible; VantageNewsBot/1.0; +https://ovrshp.github.io/vantage/)"}
 NOW = datetime.datetime.now(datetime.timezone.utc)
-V = 1              # raise it when the parsing changes, so articles still in a feed are read again
+V = 2              # raise it when the parsing changes, so articles still in a feed are read again
 KEEP_DAYS = 14
 log = []
 
@@ -33,7 +33,7 @@ PUBS = {
     "meduza": {"name": "Meduza", "lic": "CC BY 4.0", "licu": CC + "by/4.0/", "feeds": ["https://meduza.io/rss/en/all"], "days": 14, "cap": 40},
     "conversation": {"name": "The Conversation", "lic": "CC BY-ND 4.0", "licu": CC + "by-nd/4.0/", "days": 14, "cap": 30, "daily": 4,
                      "feeds": ["https://theconversation.com/global/articles.atom", "https://theconversation.com/us/politics/articles.atom", "https://theconversation.com/uk/politics/articles.atom"]},
-    "democracynow": {"name": "Democracy Now!", "lic": "CC BY-NC-ND 3.0 US", "licu": CC + "by-nc-nd/3.0/us/", "feeds": ["https://www.democracynow.org/democracynow.rss"], "days": 10, "cap": 40},
+    "democracynow": {"name": "Democracy Now!", "lic": "CC BY-NC-ND 3.0 US", "licu": CC + "by-nc-nd/3.0/us/", "feeds": ["https://www.democracynow.org/democracynow.rss"], "days": 7, "cap": 70},
     "state": {"name": "US State Department", "lic": "Public domain", "licu": "https://www.state.gov/copyright-information/", "feeds": ["https://www.state.gov/rss-feed/press-releases/feed/"], "days": 14, "cap": 20},
     "whitehouse": {"name": "White House", "lic": "Public domain", "licu": "https://www.whitehouse.gov/copyright/", "days": 14, "cap": 20,
                    "feeds": ["https://www.whitehouse.gov/presidential-actions/feed/", "https://www.whitehouse.gov/briefings-statements/feed/"]},
@@ -142,13 +142,22 @@ def entries(x):
                    "body": g("content:encoded") or g("content") or "", "guid": g("guid")}
 
 
-def cut(bl, start=None, stop=None):
-    """Drop site furniture around the text (menus, "read next", newsletter lines), never words of the article itself."""
-    if start is not None: bl = bl[start:]
-    if stop:
-        for i, b in enumerate(bl):
-            if re.search(stop, text(b)): return bl[:i]
-    return bl
+def div(page, opening):
+    """The inside of the first <div> that matches, up to its own closing tag."""
+    m = re.search(opening, page); depth = 1
+    for t in re.finditer(r"<(/?)div\b[^>]*>", page[m.end():]) if m else ():
+        depth += -1 if t[1] else 1
+        if not depth: return page[m.end():m.end() + t.start()]
+    return ""
+
+
+def daily(e):
+    """Democracy Now!'s daily headlines are a dozen separate short stories on one page: each becomes an article of its own."""
+    page = get(e["u"]) if allowed(e["u"]) else ""
+    for m in re.finditer(r'<div class="headline" id="([\w-]+)">', page):
+        one = div(page[m.start():], r'<div class="headline"[^>]*>')
+        t = re.search(r"<h[1-4][^>]*>(.*?)</h[1-4]>", one, re.S); body = div(one, r'<div class="headline_summary"[^>]*>')
+        if t and body: yield {**e, "t": clean(t[1]), "u": e["u"] + "/" + m[1], "d": "", "body": body, "daily": True}
 
 
 def read(pub, e):
@@ -164,10 +173,17 @@ def read(pub, e):
         if importance(about) < 3 or not px or not e["by"]: return None
         return bl, px, True
     if pub == "democracynow":
-        # headlines carry their whole text; interviews carry the programme's own introduction
-        return bl, "", "/headlines/" in e["u"]
+        # the feed only carries the introduction; the page has the transcript
+        if e.get("daily"): return bl, "", True
+        intro, page = bl, get(e["u"]) if allowed(e["u"]) else ""
+        script = blocks(div(page, r'<div[^>]+itemprop="transcript"[^>]*>'))[0]
+        script = [b for b in script if not re.match(r"(This is a rush transcript|Transcript$|Related Story)", text(b))]
+        return intro + ([["h", ["Transcript"]]] + script if script else []), "", bool(script)
     if pub in ("state", "whitehouse"):
-        bl = [b for b in bl if clean(e["t"]).lower() != text(b).lower()]
+        # page furniture around the text: the section name, the title again, who and when (shown above the text already), the feed's own footer
+        skip = re.compile(r"(Presidential Actions|Briefings & Statements|Releases|Press Statement|Media Note|Readout|Remarks|Fact Sheets?|[A-Z][a-z]+ \d{1,2}, 20\d\d)$|The post .* appeared first on", re.I)
+        who = re.sub(r"\W", "", e["by"]).lower()
+        bl = [b for i, b in enumerate(bl) if not (clean(e["t"]).lower() == text(b).lower() or (skip.match(text(b)) and (i < 6 or i > len(bl) - 3)) or (i < 6 and who and re.sub(r"\W", "", text(b)).lower() == who))]
         return bl, "", True
     return None
 
@@ -188,9 +204,17 @@ def main():
     for pub, u, x in pages:
         if isinstance(x, Exception): log.append(f"{pub} {u}: {x!r}"); continue
         n = kept = 0
-        for e in entries(x):
+        feed = list(entries(x)); days = [e for e in feed if re.search(r"democracynow\.org/[\d/]+/headlines$", e["u"])]
+        if days:
+            feed = [e for e in feed if e not in days]
+            for e in days:
+                if any(a["u"].startswith(e["u"] + "/") and a.get("v") == V for a in old.values()): continue
+                try: feed += daily(e)
+                except Exception as err: log.append(f"{pub} {e['u']}: {err!r}")
+        for e in feed:
             n += 1; i = pub[:3] + hashlib.sha1(e["u"].encode()).hexdigest()[:10]
             if e["at"] < NOW - datetime.timedelta(days=PUBS[pub]["days"]) or (i in old and old[i].get("v") == V): continue
+            if e.get("daily") and importance(e["t"] + " " + clean(e["body"])[:200]) < 1.5: continue
             if pub in ("state", "whitehouse") and (CEREMONY.search(e["t"]) or importance(e["t"] + " " + e["d"][:200]) < 1.5): continue
             if pub == "state": e["by"] = re.sub(r"([a-z])(Office of)", r"\1, \2", e["by"])
             if pub == "whitehouse": e["by"] = ""
@@ -201,7 +225,7 @@ def main():
             if not r or not r[0]: continue
             bl, px, whole = r; words = sum(len(text(b).split()) for b in bl)
             if words < 40: continue
-            d = e["d"] if e["d"] and pub not in ("state", "whitehouse") else next((text(b) for b in bl if b[0] == "p" and len(text(b)) > 60), "")
+            d = e["d"] if len(e["d"]) > 40 and pub not in ("state", "whitehouse") else next((text(b) for b in bl if b[0] == "p" and len(text(b)) > 60), "")
             old[i] = {"id": i, "pub": pub, "t": e["t"], "d": short(d), "u": e["u"], "at": e["at"].strftime("%Y-%m-%dT%H:%M:%SZ"), "by": short(e["by"], 160), "w": words, "whole": whole,
                       "places": [p["name"] for p in locate(e["t"] + " " + d, names, pos, city, states)][:3], "v": V}
             (DIR / f"{i}.json").write_text(json.dumps({"b": bl, **({"px": px} if px else {})}, ensure_ascii=False, separators=(",", ":")), "utf-8")

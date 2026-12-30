@@ -1,7 +1,7 @@
 name: Articles (openly licensed full text)
 on:
   push:
-    paths: ["tools/probe_dn.py", "tools/build_articles.py", ".github/workflows/articles.yml"]
+    paths: ["tools/build_articles.py", ".github/workflows/articles.yml"]
   schedule:
     - cron: "47 */2 * * *"   # every two hours
   workflow_dispatch: {}
@@ -17,7 +17,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install geonamescache
-      - run: python tools/probe_dn.py
       - name: Collect articles
         run: python tools/build_articles.py
       - name: Commit if changed
