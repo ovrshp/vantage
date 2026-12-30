@@ -421,6 +421,88 @@
     ]
    }
   },
+  "ansa": {
+   "name": "ANSA",
+   "iso": "IT",
+   "type": "private",
+   "domains": [
+    "ansa.it"
+   ],
+   "aliases": [
+    "ansa",
+    "agenzia ansa",
+    "agenzia_ansa"
+   ],
+   "summary": "Italy's main news agency, owned jointly by 32 newspaper publishers.",
+   "funders": [
+    {
+     "name": "32 Italian newspaper publishers",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 100,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "ANSA",
+      "url": "https://www.ansa.it/corporate/en/info/shareholders.html"
+     },
+     "note": ""
+    },
+    {
+     "name": "Media, public bodies and companies",
+     "kind": "commercial",
+     "amount": 64600000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "ANSA",
+      "url": "https://www.ansa.it/ansa_verified/info/chi_siamo.html"
+     },
+     "note": "All income"
+    },
+    {
+     "name": "Italian government, for news services",
+     "kind": "state",
+     "amount": 11590501.29,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "Italian government contract decision",
+      "url": "https://presidenza.governo.it/AmministrazioneTrasparente/BandiContratti/ANAC_ALLEGATI_PUB/241923_241924_Decisione%20a%20contrarre%20Elenco%20nazionale%20-signed_34914.pdf"
+     },
+     "note": "Including VAT"
+    },
+    {
+     "name": "Italian government, for technology",
+     "kind": "grant",
+     "amount": 751055.68,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "ANSA",
+      "url": "https://www.ansa.it/corporate/it/info/elenco_erogazioni_pubbliche.html"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "ap": {
    "name": "Associated Press",
    "iso": "US",
@@ -540,6 +622,60 @@
      }
     ]
    }
+  },
+  "apollonews": {
+   "name": "Apollo News",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "apollo-news.net"
+   ],
+   "aliases": [
+    "apollo news",
+    "apollonews",
+    "apollo_news_de"
+   ],
+   "summary": "German news site founded by Max Mannhart, mainly paid for by its readers.",
+   "funders": [
+    {
+     "name": "Readers",
+     "kind": "donation",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2024",
+     "source": {
+      "label": "Apollo News",
+      "url": "https://apollo-news.net/wer-finanziert-apollo-news"
+     },
+     "note": "Says readers are its only source of income"
+    },
+    {
+     "name": "Crocodile Capital (Thorsten Kraemer)",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 15,
+     "text": null,
+     "year": "Mar 2024",
+     "source": {
+      "label": "Amadeu Antonio Foundation",
+      "url": "https://www.amadeu-antonio-stiftung.de/apollo-news-das-journalistische-vorfeld-152069"
+     },
+     "note": "About this share"
+    }
+   ],
+   "undisclosed": "Does not publish how much readers or investors gave.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "axios": {
    "name": "Axios",
@@ -685,9 +821,58 @@
     ]
    },
    "bias": {
-    "basis": "None of the signs we check for were found",
-    "signals": []
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Regulator found a 2025 Gaza documentary seriously misled viewers",
+      "points": 1,
+      "source": {
+       "label": "Ofcom, October 2025",
+       "url": "https://www.ofcom.org.uk/tv-radio-and-on-demand/broadcast-standards/ofcom-investigation-finds-bbc-gaza-documentary-in-breach-of-broadcasting-code"
+      }
+     }
+    ]
    }
+  },
+  "berlinerzeitung": {
+   "name": "Berliner Zeitung",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "berliner-zeitung.de"
+   ],
+   "aliases": [
+    "berliner zeitung",
+    "berlinerzeitung",
+    "berliner_ztg"
+   ],
+   "summary": "Owned by the Berlin technology entrepreneurs Holger and Silke Friedrich since 2019.",
+   "funders": [
+    {
+     "name": "Holger Friedrich",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 100,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "German company register, via Fusionbase",
+      "url": "https://fusionbase.com/de/data/organization/9b0e7122b1ae3e3b1b82e12a11d09d93/berliner-verlag-gmbh"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "bild": {
    "name": "Bild",
@@ -766,6 +951,46 @@
      }
     ]
    }
+  },
+  "bleepingcomputer": {
+   "name": "BleepingComputer",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "bleepingcomputer.com"
+   ],
+   "aliases": [
+    "bleepingcomputer",
+    "bleeping computer",
+    "bleepincomputer"
+   ],
+   "summary": "Computer security news site founded by Lawrence Abrams in 2004.",
+   "funders": [
+    {
+     "name": "Lawrence Abrams",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "BleepingComputer",
+      "url": "https://www.bleepingcomputer.com/about"
+     },
+     "note": "Also its editor"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "bloomberg": {
    "name": "Bloomberg",
@@ -856,6 +1081,61 @@
     ]
    }
   },
+  "bno": {
+   "name": "BNO News",
+   "iso": "NL",
+   "type": "private",
+   "domains": [
+    "bnonews.com"
+   ],
+   "aliases": [
+    "bno",
+    "bno news",
+    "bnonews",
+    "bnodesk"
+   ],
+   "summary": "Breaking news service from the Netherlands, started by Michael van Poppel in 2007.",
+   "funders": [
+    {
+     "name": "Michael van Poppel",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "Who Brands",
+      "url": "https://www.whobrands.com/brands/bno-news"
+     },
+     "note": ""
+    },
+    {
+     "name": "News wire customers",
+     "kind": "subscribers",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "BNO News",
+      "url": "https://bnonews.com/index.php/about-us"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Private company. It says no other company or government has a stake.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "breitbart": {
    "name": "Breitbart",
    "iso": "US",
@@ -943,6 +1223,184 @@
       "source": {
        "label": "AllSides",
        "url": "https://www.allsides.com/news-source/breitbart"
+      }
+     }
+    ]
+   }
+  },
+  "brusselssignal": {
+   "name": "Brussels Signal",
+   "iso": "BE",
+   "type": "private",
+   "domains": [
+    "brusselssignal.eu"
+   ],
+   "aliases": [
+    "brussels signal",
+    "brusselssignal",
+    "brusselssignaleu"
+   ],
+   "summary": "Brussels news site owned by Patrick Egan, who used to advise Hungary's Fidesz party.",
+   "funders": [
+    {
+     "name": "Mediaworks (Hungary)",
+     "kind": "commercial",
+     "amount": 1500000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "Átlátszó, from the contract",
+      "url": "https://english.atlatszo.hu/2026/05/08/brussels-news-site-financed-in-full-by-an-annual-eur-1-5m-from-fidesz-aligned-media-holding"
+     },
+     "note": "All of its income that year. Mediaworks is close to Fidesz"
+    },
+    {
+     "name": "Patrick Egan",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "Átlátszó",
+      "url": "https://english.atlatszo.hu/2026/05/08/brussels-news-site-financed-in-full-by-an-annual-eur-1-5m-from-fidesz-aligned-media-holding"
+     },
+     "note": "Through Remedia Europe"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 4.5,
+    "label": "Right",
+    "basis": "AllSides, low confidence; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Right",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/brussels-signal-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as right-wing by AllSides",
+      "points": 2,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/brussels-signal-media-bias"
+      }
+     },
+     {
+      "text": "Owner was an adviser to Hungary's Fidesz party, whose media allies paid for the site",
+      "points": 1,
+      "source": {
+       "label": "Átlátszó, 2026",
+       "url": "https://english.atlatszo.hu/2026/05/08/brussels-news-site-financed-in-full-by-an-annual-eur-1-5m-from-fidesz-aligned-media-holding"
+      }
+     }
+    ]
+   }
+  },
+  "cbc": {
+   "name": "CBC News",
+   "iso": "CA",
+   "type": "public",
+   "domains": [
+    "cbc.ca"
+   ],
+   "aliases": [
+    "cbc",
+    "cbc news",
+    "cbcnews"
+   ],
+   "summary": "Canada's public broadcaster, funded mostly by the federal government. Its journalism is independent by law.",
+   "funders": [
+    {
+     "name": "Canadian federal government",
+     "kind": "state",
+     "amount": 1574931000,
+     "currency": "CAD",
+     "share": null,
+     "text": null,
+     "year": "2025/26",
+     "source": {
+      "label": "CBC/Radio-Canada annual report",
+      "url": "https://site-cbc.radio-canada.ca/documents/impact-and-accountability/finances/2025-2026-annual-report.pdf"
+     },
+     "note": "Its largest source of income"
+    },
+    {
+     "name": "Advertisers",
+     "kind": "advertising",
+     "amount": 346466000,
+     "currency": "CAD",
+     "share": null,
+     "text": null,
+     "year": "2025/26",
+     "source": {
+      "label": "CBC/Radio-Canada annual report",
+      "url": "https://site-cbc.radio-canada.ca/documents/impact-and-accountability/finances/2025-2026-annual-report.pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "Subscribers",
+     "kind": "subscribers",
+     "amount": 126424000,
+     "currency": "CAD",
+     "share": null,
+     "text": null,
+     "year": "2025/26",
+     "source": {
+      "label": "CBC/Radio-Canada annual report",
+      "url": "https://site-cbc.radio-canada.ca/documents/impact-and-accountability/finances/2025-2026-annual-report.pdf"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -2.0,
+    "label": "Lean Left",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/cbc-news-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/cbc-news-media-bias"
       }
      }
     ]
@@ -1115,6 +1573,97 @@
      }
     ]
    }
+  },
+  "cibercuba": {
+   "name": "CiberCuba",
+   "iso": "ES",
+   "type": "private",
+   "domains": [
+    "cibercuba.com"
+   ],
+   "aliases": [
+    "cibercuba"
+   ],
+   "summary": "Run from Spain by two Cuban exiles, Luis Flores and Luis Manuel Mazorra. Says it takes no government money.",
+   "funders": [
+    {
+     "name": "Luis Flores and Luis Manuel Mazorra",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Founders",
+     "year": "2026",
+     "source": {
+      "label": "CiberCuba",
+      "url": "https://www.cibercuba.com/quienes-somos"
+     },
+     "note": "Founders, through Malecón Media Group"
+    },
+    {
+     "name": "Advertising",
+     "kind": "advertising",
+     "amount": 859297.51,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2019",
+     "source": {
+      "label": "CiberCuba",
+      "url": "https://en.cibercuba.com/noticias/2020-03-05-u192223-e13-s27068-editorial-financia-emplea-sus-fondos-cibercuba"
+     },
+     "note": "All of its income that year. No newer figure found"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "clashreport": {
+   "name": "Clash Report",
+   "iso": "TR",
+   "type": "private",
+   "domains": [
+    "clashreport.com"
+   ],
+   "aliases": [
+    "clash report",
+    "clashreport"
+   ],
+   "summary": "War news account and site run by a media company in Istanbul.",
+   "funders": [
+    {
+     "name": "GDH Medya ve Teknoloji",
+     "kind": "owner",
+     "amount": null,
+     "currency": "TRY",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "Clash Report",
+      "url": "https://clashreport.com/about"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Does not say who pays for it or who owns the company.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "cnbc": {
    "name": "CNBC",
@@ -1386,6 +1935,95 @@
     ]
    }
   },
+  "cubadebate": {
+   "name": "Cubadebate",
+   "iso": "CU",
+   "type": "state",
+   "domains": [
+    "cubadebate.cu"
+   ],
+   "aliases": [
+    "cubadebate"
+   ],
+   "summary": "Cuban government news site.",
+   "funders": [
+    {
+     "name": "Cuban state",
+     "kind": "state",
+     "amount": null,
+     "currency": "CUP",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/cuba/"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Cuba publishes no figures for its state media.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "The state controls its editorial line",
+      "points": 2,
+      "source": {
+       "label": "State Media Monitor",
+       "url": "https://statemediamonitor.com/cuba/"
+      }
+     }
+    ]
+   }
+  },
+  "cubasitrep": {
+   "name": "Cuba Sitrep",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "cubasitrep.com"
+   ],
+   "aliases": [
+    "cuba sitrep",
+    "cubasitrep"
+   ],
+   "summary": "Live map of US and Cuban military activity. Says no government, military or newsroom runs it.",
+   "funders": [
+    {
+     "name": "Sponsors",
+     "kind": "advertising",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "Cuba Sitrep",
+      "url": "https://cubasitrep.com/sponsor"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Does not say who runs it.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "dailymail": {
    "name": "Daily Mail",
    "iso": "GB",
@@ -1481,6 +2119,192 @@
     ]
    }
   },
+  "democracynow": {
+   "name": "Democracy Now!",
+   "iso": "US",
+   "type": "nonprofit",
+   "domains": [
+    "democracynow.org"
+   ],
+   "aliases": [
+    "democracy now",
+    "democracy now!",
+    "democracynow"
+   ],
+   "summary": "Independent US news hour paid for by foundations and viewers. Takes no advertising or government money.",
+   "funders": [
+    {
+     "name": "All gifts and grants",
+     "kind": "donation",
+     "amount": 9700000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "Tax return, via Philanthropy.org",
+      "url": "https://philanthropy.org/990/report/010708733/democracy-now-productions-inc"
+     },
+     "note": "93% of its income that year. Includes the grants below. Most donors are not named"
+    },
+    {
+     "name": "Kaphan Foundation",
+     "kind": "grant",
+     "amount": 2513102,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "since 2017",
+     "source": {
+      "label": "IRS filings, via Plinth",
+      "url": "https://data.useplinth.com/nonprofit/democracy-now-productions-inc-010708733"
+     },
+     "note": "Its largest funder on record"
+    },
+    {
+     "name": "Fidelity Charitable",
+     "kind": "donation",
+     "amount": 432714,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "IRS filings, via furp.org",
+      "url": "https://furp.org/org/democracy-now-productions-inc-010708733"
+     },
+     "note": "Passes on gifts from private donors who are not named"
+    },
+    {
+     "name": "DAFgiving360 (Schwab)",
+     "kind": "donation",
+     "amount": 369136,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "IRS filings, via furp.org",
+      "url": "https://furp.org/org/democracy-now-productions-inc-010708733"
+     },
+     "note": "Passes on gifts from private donors who are not named"
+    },
+    {
+     "name": "NoVo Foundation",
+     "kind": "grant",
+     "amount": 200000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "IRS filings, via furp.org",
+      "url": "https://furp.org/org/democracy-now-productions-inc-010708733"
+     },
+     "note": "Run by Peter and Jennifer Buffett"
+    },
+    {
+     "name": "Annenberg Foundation",
+     "kind": "grant",
+     "amount": 200000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "IRS filings, via furp.org",
+      "url": "https://furp.org/org/democracy-now-productions-inc-010708733"
+     },
+     "note": ""
+    },
+    {
+     "name": "Puffin Foundation",
+     "kind": "grant",
+     "amount": 200000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "IRS filings, via furp.org",
+      "url": "https://furp.org/org/democracy-now-productions-inc-010708733"
+     },
+     "note": ""
+    },
+    {
+     "name": "Park Foundation",
+     "kind": "grant",
+     "amount": 150000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "Park Foundation",
+      "url": "https://www.parkfoundation.org/grantees/democracy-now-productions-inc"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -4.0,
+    "label": "Left",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Left",
+      "value": -4.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/democracy-now-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as left-wing by AllSides",
+      "points": 2,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/democracy-now-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "directoriocubano": {
+   "name": "Directorio Cubano",
+   "iso": "CU",
+   "type": "private",
+   "domains": [
+    "directoriocubano.info"
+   ],
+   "aliases": [
+    "directorio cubano",
+    "directoriocubano"
+   ],
+   "summary": "News and services site for Cubans at home and abroad, founded in Santa Clara in 2015.",
+   "funders": [],
+   "undisclosed": "Does not say who owns it or how it is paid for.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "disclosetv": {
    "name": "Disclose.tv",
    "iso": "DE",
@@ -1546,6 +2370,76 @@
      }
     ]
    }
+  },
+  "dpa": {
+   "name": "dpa",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "dpa.com",
+    "dpa-international.com"
+   ],
+   "aliases": [
+    "dpa",
+    "dpa intl",
+    "dpa international",
+    "deutsche presse-agentur"
+   ],
+   "summary": "German news agency owned jointly by 172 media companies. None may hold more than 1.5%.",
+   "funders": [
+    {
+     "name": "172 German media companies",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 100,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "dpa annual report",
+      "url": "https://www.lobbyregister.bundestag.de/media/9c/2e/799678/Geschaftsbericht_dpa_GmbH_2025.pdf"
+     },
+     "note": "No single one can control it"
+    },
+    {
+     "name": "Customers, mainly media",
+     "kind": "commercial",
+     "amount": 107363000,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "dpa annual report",
+      "url": "https://www.lobbyregister.bundestag.de/media/9c/2e/799678/Geschaftsbericht_dpa_GmbH_2025.pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "Public project grants",
+     "kind": "grant",
+     "amount": 2400000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2021-2025",
+     "source": {
+      "label": "dpa",
+      "url": "http://www.dpa.com/de/ueber-die-dpa/unabhaengigkeit"
+     },
+     "note": "About 0.3% of income over those years"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "dw": {
    "name": "Deutsche Welle",
@@ -1762,6 +2656,340 @@
       }
      }
     ]
+   }
+  },
+  "euronews": {
+   "name": "Euronews",
+   "iso": "FR",
+   "type": "private",
+   "domains": [
+    "euronews.com",
+    "l.euronews.com"
+   ],
+   "aliases": [
+    "euronews"
+   ],
+   "summary": "Owned by the Portuguese investment firm Alpac Capital. The European Union pays for part of its coverage.",
+   "funders": [
+    {
+     "name": "Alpac Capital (Pedro Vargas David)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 97.6,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Euronews",
+      "url": "https://www.euronews.com/about"
+     },
+     "note": ""
+    },
+    {
+     "name": "Hungarian state fund, for the purchase",
+     "kind": "state",
+     "amount": 45000000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2022",
+     "source": {
+      "label": "Direkt36, from leaked documents",
+      "url": "https://www.direkt36.hu/en/bizalmas-iratok-leplezik-le-hogy-orbanek-titokban-finansziroztak-az-egyik-legnagyobb-europai-tevecsatorna-megvasarlasat"
+     },
+     "note": "Went into the fund that bought Euronews, reported in 2024"
+    },
+    {
+     "name": "European Commission",
+     "kind": "grant",
+     "amount": 11606054,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "European Commission",
+      "url": "https://digital-strategy.ec.europa.eu/en/news/results-2026-call-proposals-pan-european-reporting"
+     },
+     "note": "Two grants for EU news and for Hungarian, Polish and Greek services"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "faz": {
+   "name": "Frankfurter Allgemeine",
+   "iso": "DE",
+   "type": "nonprofit",
+   "domains": [
+    "faz.net",
+    "frankfurterallgemeine.de"
+   ],
+   "aliases": [
+    "faz",
+    "frankfurter allgemeine",
+    "faznet",
+    "faz.net"
+   ],
+   "summary": "Owned by a non-profit foundation set up to protect its independence.",
+   "funders": [
+    {
+     "name": "Fazit Foundation",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 93.7,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "FAZ transparency statement",
+      "url": "https://www.frankfurterallgemeine.de/files/faz/public/transparenz/EMFA%20Transparenzangaben.pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "The paper's four publishers",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 6.3,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "FAZ transparency statement",
+      "url": "https://www.frankfurterallgemeine.de/files/faz/public/transparenz/EMFA%20Transparenzangaben.pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "German public bodies, for advertising",
+     "kind": "state",
+     "amount": 1228151,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "FAZ transparency statement",
+      "url": "https://www.frankfurterallgemeine.de/files/faz/public/transparenz/EMFA%20Transparenzangaben.pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "Foreign governments, for advertising",
+     "kind": "state",
+     "amount": 163712,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "FAZ transparency statement",
+      "url": "https://www.frankfurterallgemeine.de/files/faz/public/transparenz/EMFA%20Transparenzangaben.pdf"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 2,
+    "label": "Conservative",
+    "basis": "eurotopics; placed by us from its description, in European terms",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "eurotopics",
+      "label": "Conservative",
+      "value": null,
+      "scale": "Political orientation, in European terms",
+      "year": "2026",
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148548/frankfurter-allgemeine-zeitung"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by eurotopics",
+      "points": 1,
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148548/frankfurter-allgemeine-zeitung"
+      }
+     }
+    ]
+   }
+  },
+  "focus": {
+   "name": "FOCUS",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "focus.de"
+   ],
+   "aliases": [
+    "focus",
+    "focus online",
+    "focusonline"
+   ],
+   "summary": "German news magazine and site owned by the Burda family.",
+   "funders": [
+    {
+     "name": "Jacob Burda",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 37.5,
+     "text": null,
+     "year": "2017",
+     "source": {
+      "label": "Media Ownership Monitor",
+      "url": "http://germany.mom-gmr.org/de/medien/detail/outlet/focus-1"
+     },
+     "note": "Burda said in October 2026 that family stakes are unchanged"
+    },
+    {
+     "name": "Elisabeth Furtwängler",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 37.5,
+     "text": null,
+     "year": "2017",
+     "source": {
+      "label": "Media Ownership Monitor",
+      "url": "http://germany.mom-gmr.org/de/medien/detail/outlet/focus-1"
+     },
+     "note": ""
+    },
+    {
+     "name": "Hubert Burda",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 25,
+     "text": null,
+     "year": "2017",
+     "source": {
+      "label": "Media Ownership Monitor",
+      "url": "http://germany.mom-gmr.org/de/medien/detail/outlet/focus-1"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 2,
+    "label": "Conservative",
+    "basis": "eurotopics; placed by us from its description, in European terms",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "eurotopics",
+      "label": "Conservative",
+      "value": null,
+      "scale": "Political orientation, in European terms",
+      "year": "2026",
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148544/focus"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by eurotopics",
+      "points": 1,
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148544/focus"
+      }
+     }
+    ]
+   }
+  },
+  "forbes": {
+   "name": "Forbes",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "forbes.com"
+   ],
+   "aliases": [
+    "forbes"
+   ],
+   "summary": "Controlled by Integrated Whale Media, an investment group from Hong Kong.",
+   "funders": [
+    {
+     "name": "Integrated Whale Media",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 95,
+     "text": null,
+     "year": "2022",
+     "source": {
+      "label": "Merger filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1843121/000110465922004887/tm2132270-4_prer14a.htm"
+     },
+     "note": ""
+    },
+    {
+     "name": "Highlander Management",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 5,
+     "text": null,
+     "year": "2022",
+     "source": {
+      "label": "Merger filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1843121/000110465922004887/tm2132270-4_prer14a.htm"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Private company. Latest public ownership record is from 2022.",
+   "political": [],
+   "leaning": {
+    "score": -0.5,
+    "label": "Center",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": -0.5,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/forbes"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
    }
   },
   "foxnews": {
@@ -2232,11 +3460,22 @@
    "undisclosed": null,
    "political": [],
    "leaning": {
-    "score": -2,
-    "label": "Centre-left",
-    "basis": "eurotopics; placed by us from its description, in European terms",
-    "approx": true,
+    "score": -3.5,
+    "label": "Left",
+    "basis": "AllSides, low confidence",
+    "approx": false,
     "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Left",
+      "value": -3.5,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/guardian-media-bias"
+      }
+     },
      {
       "by": "eurotopics",
       "label": "Centre-left",
@@ -2254,11 +3493,11 @@
     "basis": "Points added up from the reasons listed",
     "signals": [
      {
-      "text": "Rated as leaning left by eurotopics",
-      "points": 1,
+      "text": "Rated as left-wing by AllSides",
+      "points": 2,
       "source": {
-       "label": "eurotopics, Federal Agency for Civic Education",
-       "url": "https://www.eurotopics.net/en/148819/the-guardian"
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/guardian-media-bias"
       }
      }
     ]
@@ -2512,6 +3751,192 @@
     ]
    }
   },
+  "infobae": {
+   "name": "Infobae",
+   "iso": "AR",
+   "type": "private",
+   "domains": [
+    "infobae.com"
+   ],
+   "aliases": [
+    "infobae"
+   ],
+   "summary": "Argentina's most visited news site, controlled by businessman Daniel Hadad.",
+   "funders": [
+    {
+     "name": "Daniel Hadad",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Main shareholder",
+     "year": "2026",
+     "source": {
+      "label": "Media Ownership Monitor",
+      "url": "https://argentina.mom-gmr.org/es/medios/detail/outlet/infobaecom"
+     },
+     "note": ""
+    },
+    {
+     "name": "Buenos Aires province, for advertising",
+     "kind": "state",
+     "amount": 1522000000.0,
+     "currency": "ARS",
+     "share": null,
+     "text": null,
+     "year": "Jan-Sep 2026",
+     "source": {
+      "label": "Chequeado",
+      "url": "https://chequeado.com/investigaciones/la-publicidad-oficial-del-gobierno-de-kicillof-indalo-recibio-el-18-del-total-y-el-destape-duplico-su-participacion"
+     },
+     "note": ""
+    },
+    {
+     "name": "Integra Capital",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "20% abroad",
+     "year": "Dec 2026",
+     "source": {
+      "label": "Europa Press",
+      "url": "https://www.europapress.es/sociedad/noticia-integra-capital-compra-20-infobae-espana-peru-20261214184022.html"
+     },
+     "note": "Agreed to buy this share of the Spanish and Peruvian editions only"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "interestingengineering": {
+   "name": "Interesting Engineering",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "interestingengineering.com"
+   ],
+   "aliases": [
+    "interesting engineering",
+    "interestingengineering",
+    "intengineering"
+   ],
+   "summary": "Science and technology site founded in Turkey by Hüseyin Kılıç, now based in New York.",
+   "funders": [
+    {
+     "name": "Advertising",
+     "kind": "advertising",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2021",
+     "source": {
+      "label": "TR Monitor",
+      "url": "https://www.trmonitor.net/online-publication-company-eyes-american-market"
+     },
+     "note": "Said it had taken no outside investment"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "irishtimes": {
+   "name": "The Irish Times",
+   "iso": "IE",
+   "type": "nonprofit",
+   "domains": [
+    "irishtimes.com"
+   ],
+   "aliases": [
+    "irish times",
+    "the irish times",
+    "irishtimes"
+   ],
+   "summary": "Owned by a trust set up in 1974 to keep it free from political and commercial control.",
+   "funders": [
+    {
+     "name": "The Irish Times Trust",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 100,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Media Ownership Monitor",
+      "url": "https://ireland.mom-gmr.org/en/media/print/outlet/irish-times-116902"
+     },
+     "note": "It has no shareholders and pays no dividends"
+    },
+    {
+     "name": "Readers, advertisers and property sites",
+     "kind": "commercial",
+     "amount": 112700000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "The Irish Times",
+      "url": "https://www.irishtimes.com/business/2026/10/13/revenues-decline-at-the-irish-times-group"
+     },
+     "note": "Income of the whole group"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 0,
+    "label": "Center",
+    "basis": "AllSides, low confidence; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/irish-times-media-bias"
+      }
+     },
+     {
+      "by": "eurotopics",
+      "label": "Centre-left",
+      "value": null,
+      "scale": "Political orientation, in European terms",
+      "year": "2026",
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148823/the-irish-times"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
   "jpost": {
    "name": "The Jerusalem Post",
    "iso": "IL",
@@ -2589,6 +4014,46 @@
      }
     ]
    }
+  },
+  "jungefreiheit": {
+   "name": "Junge Freiheit",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "jungefreiheit.de"
+   ],
+   "aliases": [
+    "junge freiheit",
+    "jungefreiheit",
+    "junge_freiheit"
+   ],
+   "summary": "German weekly run by its founder, Dieter Stein. Readers can buy shares in it.",
+   "funders": [
+    {
+     "name": "Dieter Stein and about 20 partners",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "20 partners",
+     "year": "2026",
+     "source": {
+      "label": "German company register, via CompanyHouse.de",
+      "url": "https://www.companyhouse.de/JUNGE-FREIHEIT-Verlag-GmbH-Co-KG-Berlin"
+     },
+     "note": "Stein runs the company"
+    }
+   ],
+   "undisclosed": "Does not publish who holds how much.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "kyivindependent": {
    "name": "Kyiv Independent",
@@ -2861,6 +4326,58 @@
     ]
    }
   },
+  "liveuamap": {
+   "name": "Liveuamap",
+   "iso": "UA",
+   "type": "private",
+   "domains": [
+    "liveuamap.com"
+   ],
+   "aliases": [
+    "liveuamap"
+   ],
+   "summary": "News map started in Ukraine by Rodion Rozhkovsky and Alexander Bil'chenko.",
+   "funders": [
+    {
+     "name": "Advertising",
+     "kind": "advertising",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "Liveuamap",
+      "url": "https://liveuamap.com/about"
+     },
+     "note": ""
+    },
+    {
+     "name": "Subscriptions and data sales",
+     "kind": "subscribers",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "Liveuamap",
+      "url": "https://liveuamap.com/about"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Does not publish amounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "mdr": {
    "name": "MDR",
    "iso": "DE",
@@ -2877,7 +4394,7 @@
     {
      "name": "German households (licence fee)",
      "kind": "licence_fee",
-     "amount": 6037866900,
+     "amount": 6037400000.0,
      "currency": "EUR",
      "share": 83.7,
      "text": null,
@@ -2902,6 +4419,306 @@
     "basis": "None of the signs we check for were found",
     "signals": []
    }
+  },
+  "meduza": {
+   "name": "Meduza",
+   "iso": "LV",
+   "type": "independent",
+   "domains": [
+    "meduza.io"
+   ],
+   "aliases": [
+    "meduza",
+    "meduza_en",
+    "meduzaproject"
+   ],
+   "summary": "Independent Russian newsroom working in exile from Latvia. Banned in Russia, where giving it money is a crime.",
+   "funders": [
+    {
+     "name": "Readers",
+     "kind": "donation",
+     "amount": 3150000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Latvian company accounts, via SOTA",
+      "url": "https://sotaproject.com/news/122580"
+     },
+     "note": "Donors are not named, as those in Russia could be prosecuted"
+    },
+    {
+     "name": "Grants from international organisations",
+     "kind": "grant",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Rest of €5.8m income",
+     "year": "2025",
+     "source": {
+      "label": "Latvian company accounts, via SOTA",
+      "url": "https://sotaproject.com/news/122580"
+     },
+     "note": "The accounts do not name them"
+    },
+    {
+     "name": "Advertising and other sales",
+     "kind": "commercial",
+     "amount": 626000,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Latvian company accounts, via SOTA",
+      "url": "https://sotaproject.com/news/122580"
+     },
+     "note": ""
+    },
+    {
+     "name": "US government programmes",
+     "kind": "state",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "About 15% of budget",
+     "year": "until 2025",
+     "source": {
+      "label": "The New York Times",
+      "url": "https://www.nytimes.com/2025/02/26/business/media/usaid-funding-cuts-journalism.html"
+     },
+     "note": "Stopped in early 2025"
+    },
+    {
+     "name": "Mikhail Khodorkovsky",
+     "kind": "commercial",
+     "amount": 250000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2014",
+     "source": {
+      "label": "Vedomosti, citing Meduza",
+      "url": "https://www.vedomosti.ru/politics/news/2016/08/11/652675-meduza-i-navalnii-poluchali-dengi"
+     },
+     "note": "About this much, paid as compensation when he and Boris Zimin did not invest"
+    }
+   ],
+   "undisclosed": "Does not name its donors or grant givers, because people in Russia can be jailed for supporting it.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "mee": {
+   "name": "Middle East Eye",
+   "iso": "GB",
+   "type": "private",
+   "domains": [
+    "middleeasteye.net"
+   ],
+   "aliases": [
+    "middle east eye",
+    "middleeasteye",
+    "mee"
+   ],
+   "summary": "London-based site that says it is independently funded. It does not say by whom.",
+   "funders": [
+    {
+     "name": "Jamal Bessasso",
+     "kind": "owner",
+     "amount": null,
+     "currency": "GBP",
+     "share": null,
+     "text": "75% or more",
+     "year": "2026",
+     "source": {
+      "label": "UK Companies House",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/09814915/persons-with-significant-control"
+     },
+     "note": "The editor has said he is not the real owner"
+    }
+   ],
+   "undisclosed": "Publishes no list of donors. We found no document showing money from any government.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "miamiherald": {
+   "name": "Miami Herald",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "miamiherald.com"
+   ],
+   "aliases": [
+    "miami herald",
+    "miamiherald"
+   ],
+   "summary": "Part of McClatchy, majority owned by the hedge fund Chatham Asset Management.",
+   "funders": [
+    {
+     "name": "Chatham Asset Management",
+     "kind": "owner",
+     "amount": 312000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": "Majority",
+     "year": "2020",
+     "source": {
+      "label": "LegalClarity",
+      "url": "https://legalclarity.org/who-owns-the-miami-herald/"
+     },
+     "note": "Price for all of McClatchy's papers"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": -2.0,
+    "label": "Lean Left",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/miami-herald"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/miami-herald"
+      }
+     }
+    ]
+   }
+  },
+  "militarytimes": {
+   "name": "Military Times",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "militarytimes.com",
+    "armytimes.com",
+    "navytimes.com",
+    "defensenews.com",
+    "airforcetimes.com",
+    "marinecorpstimes.com"
+   ],
+   "aliases": [
+    "military times",
+    "militarytimes",
+    "army times",
+    "navy times",
+    "defense news"
+   ],
+   "summary": "Independent news for US service members. Not part of the military.",
+   "funders": [
+    {
+     "name": "Regent",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "Regent",
+      "url": "https://www.regentco.com/portfolio/military-times"
+     },
+     "note": "Private investment firm in California, through Sightline Media"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "moscowtimes": {
+   "name": "The Moscow Times",
+   "iso": "NL",
+   "type": "nonprofit",
+   "domains": [
+    "themoscowtimes.com"
+   ],
+   "aliases": [
+    "moscow times",
+    "the moscow times",
+    "moscowtimes"
+   ],
+   "summary": "Independent Russian news outlet working in exile from Amsterdam. Relies mostly on Western foundations.",
+   "funders": [
+    {
+     "name": "Western foundations",
+     "kind": "grant",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "About 75% of income",
+     "year": "2022",
+     "source": {
+      "label": "DPG Media",
+      "url": "https://annualreport.dpgmediagroup.com/2022-en/russian_free_press"
+     },
+     "note": "Names and amounts are not listed"
+    },
+    {
+     "name": "Advertising and readers",
+     "kind": "donation",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "About 25% of income",
+     "year": "2022",
+     "source": {
+      "label": "DPG Media",
+      "url": "https://annualreport.dpgmediagroup.com/2022-en/russian_free_press"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Does not publish a list of the foundations that pay for it.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "msnow": {
    "name": "MS NOW",
@@ -2990,6 +4807,78 @@
       "source": {
        "label": "AllSides",
        "url": "https://www.allsides.com/news-source/msnbc"
+      }
+     }
+    ]
+   }
+  },
+  "nationalpulse": {
+   "name": "The National Pulse",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "thenationalpulse.com"
+   ],
+   "aliases": [
+    "national pulse",
+    "the national pulse",
+    "thenatpulse"
+   ],
+   "summary": "Political news site run by Raheem Kassam, a former adviser to Nigel Farage. Says it is paid for by readers.",
+   "funders": [
+    {
+     "name": "Members and readers",
+     "kind": "subscribers",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "The National Pulse",
+      "url": "https://thenationalpulse.com/about"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Does not publish amounts or name large donors.",
+   "political": [],
+   "leaning": {
+    "score": 4.0,
+    "label": "Right",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Right",
+      "value": 4.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/national-pulse-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as right-wing by AllSides",
+      "points": 2,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/national-pulse-media-bias"
+      }
+     },
+     {
+      "text": "Its editor was chief adviser to UK politician Nigel Farage",
+      "points": 1,
+      "source": {
+       "label": "The National Pulse",
+       "url": "https://thenationalpulse.com/newsroom"
       }
      }
     ]
@@ -3375,6 +5264,74 @@
    },
    "bias": null
   },
+  "nius": {
+   "name": "NIUS",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "nius.de"
+   ],
+   "aliases": [
+    "nius",
+    "niusde",
+    "nius_de"
+   ],
+   "summary": "German news portal founded in 2022 by former Bild editor Julian Reichelt. It runs at a large loss, covered by software millionaire Frank Gotthardt.",
+   "funders": [
+    {
+     "name": "Frank Gotthardt",
+     "kind": "owner",
+     "amount": 40000000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "to 2026",
+     "source": {
+      "label": "Kress",
+      "url": "https://kress.de/news/beitrag/154281-nius-kostet-ihn-millionen-warum-gotthardt-trotzdem-nicht-aufgibt.html"
+     },
+     "note": "About this much in total, which he confirmed"
+    },
+    {
+     "name": "Frank Gotthardt's holding company",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 88.5,
+     "text": null,
+     "year": "May 2026",
+     "source": {
+      "label": "Der Spiegel",
+      "url": "https://www.spiegel.de/wirtschaft/unternehmen/julian-reichelt-nius-dachgesellschaft-macht-noch-mehr-verlust-a-e6fc3999-4611-4fd7-8f41-ed2c29fc0cab"
+     },
+     "note": ""
+    },
+    {
+     "name": "Julian Reichelt",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 8.7,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Der Spiegel",
+      "url": "https://www.spiegel.de/wirtschaft/unternehmen/julian-reichelt-nius-dachgesellschaft-macht-noch-mehr-verlust-a-e6fc3999-4611-4fd7-8f41-ed2c29fc0cab"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "npr": {
    "name": "NPR",
    "iso": "US",
@@ -3520,6 +5477,60 @@
      }
     ]
    }
+  },
+  "ntv": {
+   "name": "ntv",
+   "iso": "DE",
+   "type": "listed",
+   "domains": [
+    "n-tv.de"
+   ],
+   "aliases": [
+    "ntv",
+    "n-tv",
+    "ntvde"
+   ],
+   "summary": "German news channel, part of RTL Group, which is controlled by Bertelsmann.",
+   "funders": [
+    {
+     "name": "Bertelsmann",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 75.2,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "RTL Group",
+      "url": "https://company.rtl.com/en/investor-relations/overview/our-share"
+     },
+     "note": "Its votes are held by a company led by the Mohn family. Foundations hold 80.9% of its capital"
+    },
+    {
+     "name": "Public shareholders",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 22.2,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "RTL Group",
+      "url": "https://company.rtl.com/en/investor-relations/overview/our-share"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "nypost": {
    "name": "New York Post",
@@ -3686,6 +5697,134 @@
     ]
    }
   },
+  "nzz": {
+   "name": "Neue Zürcher Zeitung",
+   "iso": "CH",
+   "type": "listed",
+   "domains": [
+    "nzz.ch"
+   ],
+   "aliases": [
+    "nzz",
+    "neue zürcher zeitung",
+    "neue zuercher zeitung"
+   ],
+   "summary": "Swiss paper owned by more than 3,000 people. No one may vote more than 1% of the shares.",
+   "funders": [
+    {
+     "name": "3,313 individual shareholders",
+     "kind": "owner",
+     "amount": null,
+     "currency": "CHF",
+     "share": 100,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "NZZ annual report",
+      "url": "https://unternehmen.nzz.ch/assets/lbwp-cdn/nzz-mediengruppe-v2/files/1774430982/nzz-geschaeftsbericht_2025.pdf"
+     },
+     "note": "Must hold liberal views and not belong to a party other than the FDP"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 1.5,
+    "label": "Liberal-conservative",
+    "basis": "eurotopics; placed by us from its description, in European terms",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "eurotopics",
+      "label": "Liberal-conservative",
+      "value": null,
+      "scale": "Political orientation, in European terms",
+      "year": "2026",
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148731/neue-zuercher-zeitung"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by eurotopics",
+      "points": 1,
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148731/neue-zuercher-zeitung"
+      }
+     },
+     {
+      "text": "Only accepts shareholders with liberal political views",
+      "points": 1,
+      "source": {
+       "label": "NZZ annual report, 2025",
+       "url": "https://unternehmen.nzz.ch/assets/lbwp-cdn/nzz-mediengruppe-v2/files/1774430982/nzz-geschaeftsbericht_2025.pdf"
+      }
+     }
+    ]
+   }
+  },
+  "oilprice": {
+   "name": "OilPrice.com",
+   "iso": "GB",
+   "type": "private",
+   "domains": [
+    "oilprice.com"
+   ],
+   "aliases": [
+    "oilprice",
+    "oil price",
+    "oilandenergy",
+    "oilprice.com"
+   ],
+   "summary": "Energy news site published by James Stafford.",
+   "funders": [
+    {
+     "name": "Advanced Media Solutions",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "OilPrice.com",
+      "url": "https://oilprice.com/message-board-terms-of-conditions-of-use"
+     },
+     "note": "Registered in the British Virgin Islands, where owners are not public"
+    }
+   ],
+   "undisclosed": "Does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": 0,
+    "label": "Center",
+    "basis": "AllSides; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/oilpricecom-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
   "politico": {
    "name": "Politico",
    "iso": "US",
@@ -3755,6 +5894,71 @@
       "source": {
        "label": "Tagesspiegel, on his leaked messages",
        "url": "https://www.tagesspiegel.de/politik/wahlkampfjahr-2021-axel-springer-aufseher-unterstutzten-fdp-mit-zwei-grossspenden-9696893.html"
+      }
+     }
+    ]
+   }
+  },
+  "postmillennial": {
+   "name": "The Post Millennial",
+   "iso": "CA",
+   "type": "private",
+   "domains": [
+    "thepostmillennial.com"
+   ],
+   "aliases": [
+    "post millennial",
+    "the post millennial",
+    "postmillennial",
+    "tpostmillennial"
+   ],
+   "summary": "Bought in November 2025 by JTN Network, the owner of Just the News, led by Mark Meckler and John Solomon.",
+   "funders": [
+    {
+     "name": "JTN Network",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Owner",
+     "year": "Nov 2025",
+     "source": {
+      "label": "JTN Network",
+      "url": "https://www.justthenetwork.com/post/press-release-jtn-network-acquires-the-post-millennial-human-events"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Private company. It does not name its investors.",
+   "political": [],
+   "leaning": {
+    "score": 4.7,
+    "label": "Right",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Right",
+      "value": 4.7,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/post-millennial-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as right-wing by AllSides",
+      "points": 2,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/post-millennial-media-bias"
       }
      }
     ]
@@ -3969,6 +6173,61 @@
    },
    "bias": null
   },
+  "scmp": {
+   "name": "South China Morning Post",
+   "iso": "HK",
+   "type": "private",
+   "domains": [
+    "scmp.com"
+   ],
+   "aliases": [
+    "scmp",
+    "scmpnews",
+    "south china morning post"
+   ],
+   "summary": "Hong Kong paper wholly owned by the Chinese technology company Alibaba since 2016.",
+   "funders": [
+    {
+     "name": "Alibaba",
+     "kind": "owner",
+     "amount": 266000000.0,
+     "currency": "USD",
+     "share": 100,
+     "text": null,
+     "year": "2015",
+     "source": {
+      "label": "Marketing-Interactive",
+      "url": "https://www.marketing-interactive.com/chinese-govt-reportedly-presses-alibaba-to-divest-media-assets-which-includes-scmp"
+     },
+     "note": "Price for the paper and its sister magazines"
+    }
+   ],
+   "undisclosed": "Does not publish its own accounts.",
+   "political": [],
+   "leaning": {
+    "score": 0,
+    "label": "Center",
+    "basis": "AllSides, low confidence; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/south-china-morning-post-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
   "semafor": {
    "name": "Semafor",
    "iso": "US",
@@ -4154,6 +6413,126 @@
    },
    "bias": null
   },
+  "statedept": {
+   "name": "US State Department",
+   "iso": "US",
+   "type": "state",
+   "domains": [
+    "state.gov"
+   ],
+   "aliases": [
+    "state department",
+    "us state department",
+    "u.s. department of state",
+    "statedept"
+   ],
+   "summary": "The US foreign ministry. Its releases give the government's own position and are not independent reporting.",
+   "funders": [
+    {
+     "name": "US taxpayers, whole department",
+     "kind": "state",
+     "amount": 46200000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "FY2026",
+     "source": {
+      "label": "State Department financial report",
+      "url": "https://www.govinfo.gov/content/pkg/CMR-S1-00203732/pdf/CMR-S1-00203732.pdf"
+     },
+     "note": "Voted by Congress"
+    },
+    {
+     "name": "US taxpayers, public affairs bureau",
+     "kind": "state",
+     "amount": 96128000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "FY2026",
+     "source": {
+      "label": "State Department budget request",
+      "url": "https://www.state.gov/wp-content/uploads/2026/04/FY-2027-CBJ-A-1-4.20.26.pdf"
+     },
+     "note": "Part of the total. This bureau publishes the news"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "A government speaking for itself",
+      "points": 2,
+      "source": {
+       "label": "State Department budget request",
+       "url": "https://www.state.gov/wp-content/uploads/2026/04/FY-2027-CBJ-A-1-4.20.26.pdf"
+      }
+     }
+    ]
+   }
+  },
+  "stern": {
+   "name": "stern",
+   "iso": "DE",
+   "type": "listed",
+   "domains": [
+    "stern.de"
+   ],
+   "aliases": [
+    "stern",
+    "sternde"
+   ],
+   "summary": "German news magazine, part of RTL Group, which is controlled by Bertelsmann.",
+   "funders": [
+    {
+     "name": "Bertelsmann",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 75.2,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "RTL Group",
+      "url": "https://company.rtl.com/en/investor-relations/overview/our-share"
+     },
+     "note": "Its votes are held by a company led by the Mohn family. Foundations hold 80.9% of its capital"
+    },
+    {
+     "name": "Public shareholders",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 22.2,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "RTL Group",
+      "url": "https://company.rtl.com/en/investor-relations/overview/our-share"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "straitstimes": {
    "name": "The Straits Times",
    "iso": "SG",
@@ -4205,6 +6584,72 @@
     ]
    }
   },
+  "stripes": {
+   "name": "Stars and Stripes",
+   "iso": "US",
+   "type": "public",
+   "domains": [
+    "stripes.com"
+   ],
+   "aliases": [
+    "stars and stripes",
+    "starsandstripes",
+    "stripes"
+   ],
+   "summary": "US military newspaper, part of the Defense Department. The law protects its editorial independence.",
+   "funders": [
+    {
+     "name": "US Defense Department",
+     "kind": "state",
+     "amount": 15000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "CBS News",
+      "url": "https://www.cbsnews.com/news/pentagon-considers-firing-stars-stripes-publisher"
+     },
+     "note": "About half of its $29 million budget"
+    },
+    {
+     "name": "Subscribers and advertisers",
+     "kind": "commercial",
+     "amount": 14000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "CBS News",
+      "url": "https://www.cbsnews.com/news/pentagon-considers-firing-stars-stripes-publisher"
+     },
+     "note": "The rest of that budget, about this much"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "The Pentagon fired its editor and publisher as it sought more control",
+      "points": 1,
+      "source": {
+       "label": "Reuters, August 2026",
+       "url": "https://www.reuters.com/world/us/pentagon-fires-us-military-newspaper-leadership-2026-08-21"
+      }
+     }
+    ]
+   }
+  },
   "tagesschau": {
    "name": "tagesschau (ARD)",
    "iso": "DE",
@@ -4221,7 +6666,7 @@
     {
      "name": "German households (licence fee)",
      "kind": "licence_fee",
-     "amount": 6037866900,
+     "amount": 6037400000.0,
      "currency": "EUR",
      "share": 83.7,
      "text": null,
@@ -4246,6 +6691,45 @@
     "basis": "None of the signs we check for were found",
     "signals": []
    }
+  },
+  "tagesspiegel": {
+   "name": "Der Tagesspiegel",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "tagesspiegel.de"
+   ],
+   "aliases": [
+    "tagesspiegel",
+    "der tagesspiegel"
+   ],
+   "summary": "Berlin paper owned by publisher Dieter von Holtzbrinck.",
+   "funders": [
+    {
+     "name": "Dieter von Holtzbrinck",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "Tagesspiegel Group",
+      "url": "https://www.tagesspiegel-gruppe.de/ueber-uns"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
   },
   "telegraph": {
    "name": "The Telegraph",
@@ -4419,6 +6903,210 @@
    },
    "bias": null
   },
+  "theconversation": {
+   "name": "The Conversation",
+   "iso": "AU",
+   "type": "nonprofit",
+   "domains": [
+    "theconversation.com"
+   ],
+   "aliases": [
+    "the conversation",
+    "theconversation",
+    "conversationuk",
+    "conversationus",
+    "conversationedu"
+   ],
+   "summary": "Articles written by university researchers. Run by separate charities in Australia, Britain, the US and elsewhere, paid for by universities, foundations and readers.",
+   "funders": [
+    {
+     "name": "Lilly Endowment",
+     "kind": "grant",
+     "amount": 5894295,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "Lilly Endowment annual report",
+      "url": "https://lillyendowment.org/wp-content/uploads/2025/06/le-ar24-rgb-1.pdf"
+     },
+     "note": "To the US edition, for reporting on religion"
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 10000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2014-2026",
+     "source": {
+      "label": "Gates Foundation grant records, added up by Dave Manuel",
+      "url": "https://www.davemanuel.com/gates-foundation-media-grants.php"
+     },
+     "note": "Six grants across its editions"
+    },
+    {
+     "name": "Readers in Australia and New Zealand",
+     "kind": "donation",
+     "amount": 3268471,
+     "currency": "AUD",
+     "share": null,
+     "text": null,
+     "year": "2024/25",
+     "source": {
+      "label": "The Conversation Foundation accounts",
+      "url": "https://acncpubfilesprodstorage.blob.core.windows.net/public/16f01843-39af-e811-a963-000d3ad24077-e4bd68e2-c7e7-413d-8365-493363f3b3b8-Financial%20Report-04c69030-08a3-f011-bbd2-002248115348-TCF_2025_-_Special_Purpose_Financial_Report_(Final).pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "Member universities in Britain",
+     "kind": "subscribers",
+     "amount": 1607924,
+     "currency": "GBP",
+     "share": null,
+     "text": null,
+     "year": "2024/25",
+     "source": {
+      "label": "The Conversation UK accounts",
+      "url": "https://register-of-charities.charitycommission.gov.uk/en/about-the-register-of-charities?_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_objectiveId=A18499204&_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_priv_r_p_mvcRenderCommandName=%2Ffull-print&_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_priv_r_p_organisationNumber=5032673&p_p_cacheability=cacheLevelPage&p_p_id=uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet&p_p_lifecycle=2&p_p_mode=view&p_p_resource_id=%2Faccounts-resource&p_p_state=maximized"
+     },
+     "note": ""
+    },
+    {
+     "name": "UK Research and Innovation",
+     "kind": "state",
+     "amount": 355045,
+     "currency": "GBP",
+     "share": null,
+     "text": null,
+     "year": "2024/25",
+     "source": {
+      "label": "The Conversation UK accounts",
+      "url": "https://register-of-charities.charitycommission.gov.uk/en/about-the-register-of-charities?_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_objectiveId=A18499204&_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_priv_r_p_mvcRenderCommandName=%2Ffull-print&_uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet_priv_r_p_organisationNumber=5032673&p_p_cacheability=cacheLevelPage&p_p_id=uk_gov_ccew_onereg_charitydetails_web_portlet_CharityDetailsPortlet&p_p_lifecycle=2&p_p_mode=view&p_p_resource_id=%2Faccounts-resource&p_p_state=maximized"
+     },
+     "note": "UK government research funder"
+    },
+    {
+     "name": "Lumina Foundation",
+     "kind": "grant",
+     "amount": 1100000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "since 2017",
+     "source": {
+      "label": "IRS filings, via Plinth",
+      "url": "https://data.useplinth.com/nonprofit/the-conversation-us-inc-460906774"
+     },
+     "note": "To the US edition, about this much"
+    },
+    {
+     "name": "Ford Foundation",
+     "kind": "grant",
+     "amount": 900000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "since 2017",
+     "source": {
+      "label": "IRS filings, via Plinth",
+      "url": "https://data.useplinth.com/nonprofit/the-conversation-us-inc-460906774"
+     },
+     "note": "To the US edition, about this much"
+    },
+    {
+     "name": "Knight Foundation",
+     "kind": "grant",
+     "amount": 825000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "since 2017",
+     "source": {
+      "label": "IRS filings, via Plinth",
+      "url": "https://data.useplinth.com/nonprofit/the-conversation-us-inc-460906774"
+     },
+     "note": "To the US edition, about this much"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -2.0,
+    "label": "Lean Left",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/conversation-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/conversation-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "thehackernews": {
+   "name": "The Hacker News",
+   "iso": "IN",
+   "type": "private",
+   "domains": [
+    "thehackernews.com"
+   ],
+   "aliases": [
+    "the hacker news",
+    "thehackersnews",
+    "thehackernews"
+   ],
+   "summary": "Computer security news site founded by Mohit Kumar, who also edits it.",
+   "funders": [
+    {
+     "name": "Sponsors and advertisers",
+     "kind": "advertising",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "Akta company profile",
+      "url": "https://akta.pro/company-profiles/000428l/the-hacker-news"
+     },
+     "note": "Many are security companies"
+    }
+   ],
+   "undisclosed": "Private company. It does not publish its owners or accounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "thehill": {
    "name": "The Hill",
    "iso": "US",
@@ -4501,6 +7189,85 @@
     "signals": []
    }
   },
+  "theinformation": {
+   "name": "The Information",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "theinformation.com"
+   ],
+   "aliases": [
+    "the information",
+    "theinformation"
+   ],
+   "summary": "Technology and business news paid for by subscribers.",
+   "funders": [
+    {
+     "name": "Jessica Lessin",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 100,
+     "text": null,
+     "year": "2013",
+     "source": {
+      "label": "Vanity Fair",
+      "url": "https://www.vanityfair.com/news/2023/12/the-information-jessica-lessin"
+     },
+     "note": "Started it with less than $1 million of her own money. She has no outside investors"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "theregister": {
+   "name": "The Register",
+   "iso": "GB",
+   "type": "private",
+   "domains": [
+    "theregister.com",
+    "theregister.co.uk"
+   ],
+   "aliases": [
+    "the register",
+    "theregister"
+   ],
+   "summary": "Technology news site from Situation Publishing, a private London company.",
+   "funders": [
+    {
+     "name": "Situation Publishing",
+     "kind": "owner",
+     "amount": null,
+     "currency": "GBP",
+     "share": 100,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "UK company register, via Pomanda",
+      "url": "http://pomanda.com/company/03403653/situation-publishing-limited"
+     },
+     "note": "Directors include Drew Cullen and Linus Birtles"
+    }
+   ],
+   "undisclosed": "Does not publish who its advertisers are or what they pay.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
   "timesofisrael": {
    "name": "The Times of Israel",
    "iso": "IL",
@@ -4531,7 +7298,21 @@
     }
    ],
    "undisclosed": "Private company. It does not publish its accounts or exact ownership.",
-   "political": [],
+   "political": [
+    {
+     "who": "Seth Klarman",
+     "link": "owner",
+     "to": "US federal committees, mostly Democratic",
+     "amount": 10100000.0,
+     "currency": "USD",
+     "year": "2023-2026",
+     "text": null,
+     "source": {
+      "label": "Gen Us, from FEC records",
+      "url": "https://gen-us.space/donors/seth-klarman"
+     }
+    }
+   ],
    "leaning": {
     "score": 0,
     "label": "Center",
@@ -4552,8 +7333,17 @@
     ]
    },
    "bias": {
-    "basis": "None of the signs we check for were found",
-    "signals": []
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Founding investor is a major donor to US Democrats",
+      "points": 1,
+      "source": {
+       "label": "Gen Us, from FEC records",
+       "url": "https://gen-us.space/donors/seth-klarman"
+      }
+     }
+    ]
    }
   },
   "un": {
@@ -4815,6 +7605,85 @@
     ]
    }
   },
+  "washingtontimes": {
+   "name": "The Washington Times",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "washingtontimes.com"
+   ],
+   "aliases": [
+    "washington times",
+    "the washington times",
+    "washtimes",
+    "washingtontimes"
+   ],
+   "summary": "Owned by the Unification Church, which founded the paper in 1982.",
+   "funders": [
+    {
+     "name": "Unification Church",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 100,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "The Washington Times",
+      "url": "https://www.washingtontimes.com/about"
+     },
+     "note": "Through Operations Holdings"
+    },
+    {
+     "name": "Unification Church and Moon family",
+     "kind": "donation",
+     "amount": 35000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "to 2009",
+     "source": {
+      "label": "The Washington Post",
+      "url": "https://www.washingtonpost.com/archive/national/2010/05/01/church-plans-to-sell-washington-times/258cc7a8-3fc1-4cf6-9325-689a313de081"
+     },
+     "note": "Yearly subsidy, before most of it was cut. No recent figure is published"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": 2.0,
+    "label": "Lean Right",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Right",
+      "value": 2.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/washington-times-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/washington-times-bias"
+      }
+     }
+    ]
+   }
+  },
   "welt": {
    "name": "Welt",
    "iso": "DE",
@@ -4882,6 +7751,58 @@
       "source": {
        "label": "Tagesspiegel, on his leaked messages",
        "url": "https://www.tagesspiegel.de/politik/wahlkampfjahr-2021-axel-springer-aufseher-unterstutzten-fdp-mit-zwei-grossspenden-9696893.html"
+      }
+     }
+    ]
+   }
+  },
+  "whitehouse": {
+   "name": "The White House",
+   "iso": "US",
+   "type": "state",
+   "domains": [
+    "whitehouse.gov"
+   ],
+   "aliases": [
+    "white house",
+    "the white house",
+    "whitehouse"
+   ],
+   "summary": "The US president's own office. Its releases give the president's position and are not independent reporting.",
+   "funders": [
+    {
+     "name": "US taxpayers, White House staff and costs",
+     "kind": "state",
+     "amount": 78904000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "FY2026",
+     "source": {
+      "label": "Public Law 119-75",
+      "url": "https://www.congress.gov/119/plaws/publ75/PLAW-119publ75.htm"
+     },
+     "note": "Voted by Congress"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "A government speaking for itself",
+      "points": 2,
+      "source": {
+       "label": "Public Law 119-75",
+       "url": "https://www.congress.gov/119/plaws/publ75/PLAW-119publ75.htm"
       }
      }
     ]
@@ -4979,6 +7900,86 @@
     ]
    }
   },
+  "yahoo": {
+   "name": "Yahoo News",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "yahoo.com",
+    "news.yahoo.com"
+   ],
+   "aliases": [
+    "yahoo",
+    "yahoo news",
+    "yahoonews",
+    "yahoo finance"
+   ],
+   "summary": "Owned by the investment firm Apollo.",
+   "funders": [
+    {
+     "name": "Apollo",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 90,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Media Ownership Ireland",
+      "url": "http://www.mediaownership.ie/shareholder.php?uuid=34f58105-84cf-11f1-8a81-bc2411ee8cc8"
+     },
+     "note": ""
+    },
+    {
+     "name": "Verizon",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 10,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Media Ownership Ireland",
+      "url": "http://www.mediaownership.ie/shareholder.php?uuid=34f58105-84cf-11f1-8a81-bc2411ee8cc8"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -1.55,
+    "label": "Lean Left",
+    "basis": "AllSides",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.55,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/yahoo-news-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/yahoo-news-media-bias"
+      }
+     }
+    ]
+   }
+  },
   "ynet": {
    "name": "Ynet",
    "iso": "IL",
@@ -5019,6 +8020,69 @@
     "ratings": []
    },
    "bias": null
+  },
+  "zerohedge": {
+   "name": "ZeroHedge",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "zerohedge.com"
+   ],
+   "aliases": [
+    "zerohedge",
+    "zero hedge"
+   ],
+   "summary": "Financial blog founded by Daniel Ivandjiiski, who writes as Tyler Durden. Owned by a company his father manages in Bulgaria.",
+   "funders": [
+    {
+     "name": "ABC Media (Ivandjiiski family)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "ZeroHedge",
+      "url": "https://www.zerohedge.com/about"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": 2.38,
+    "label": "Lean Right",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Right",
+      "value": 2.38,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/zerohedge-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/zerohedge-media-bias"
+      }
+     }
+    ]
+   }
   }
  }
 }
