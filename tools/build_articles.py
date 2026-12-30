@@ -22,7 +22,7 @@ OUT = Path(__file__).resolve().parent.parent / "data"
 DIR = OUT / "articles"
 UA = {"User-Agent": "Mozilla/5.0 (compatible; VantageNewsBot/1.0; +https://ovrshp.github.io/vantage/)"}
 NOW = datetime.datetime.now(datetime.timezone.utc)
-V = 2              # raise it when the parsing changes, so articles still in a feed are read again
+V = 3              # raise it when the parsing changes, so articles still in a feed are read again
 KEEP_DAYS = 14
 log = []
 
@@ -126,6 +126,13 @@ def short(s, n=260):
     return s if len(s) <= n else s[:n - 1].rsplit(" ", 1)[0] + "…"
 
 
+def unshout(t):
+    """The White House files some titles in capitals."""
+    if t != t.upper(): return t
+    small = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with"}
+    return " ".join(w if re.search(r"\d|\.", w) else w.lower() if i and w.lower() in small else w.capitalize() for i, w in enumerate(t.split()))
+
+
 def entries(x):
     """RSS items and Atom entries, read by pattern: several of these feeds are not valid XML."""
     un = lambda s: s[9:-3] if s.startswith("<![CDATA[") else html.unescape(s)
@@ -217,7 +224,7 @@ def main():
             if e.get("daily") and importance(e["t"] + " " + clean(e["body"])[:200]) < 1.5: continue
             if pub in ("state", "whitehouse") and (CEREMONY.search(e["t"]) or importance(e["t"] + " " + e["d"][:200]) < 1.5): continue
             if pub == "state": e["by"] = re.sub(r"([a-z])(Office of)", r"\1, \2", e["by"])
-            if pub == "whitehouse": e["by"] = ""
+            if pub == "whitehouse": e["by"], e["t"] = "", unshout(e["t"])
             day = e["at"].strftime("%Y-%m-%d")
             if PUBS[pub].get("daily") and sum(a["pub"] == pub and a["at"][:10] == day for a in old.values()) >= PUBS[pub]["daily"]: continue
             try: r = read(pub, e)
