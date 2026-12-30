@@ -53,18 +53,12 @@ CATS = [("strike", r"\b(us|united states|american) (launch\w*|bomb\w*|hits?|stri
         ("power", r"\bpower\b|blackout|\bgrid\b|fuel|diesel|\bmw\b|electric|oil\b"),
         ("dip", r"\bun\b|united nations|security council|diploma|embassy|envoy|ambassador|foreign minist|\btalks?\b|dialogue|mediat|sanction|condemn|urges?|\bties\b|summit|caricom|deport"),
         ("mil", r"navy|warship|\bships?\b|marines?|troops|tanker|training|drills?|\bbase\b|guantanamo|pentagon|military|air raid|air defen|drones?|missiles?|carrier|invasion|combat|ceasefire")]
+# exact places only: a headline that just says Havana, Miami or Florida gets no pin
 PLACES = [("Port of Havana", 23.1433, -82.3357, r"port of havana|havana('s)? port|shipyard|casablanca|regla\b"),
           ("Guantánamo Bay", 19.9175, -75.16, r"guantanamo"),
-          ("Holguín", 20.8872, -76.2631, r"holguin"),
-          ("Santiago de Cuba", 20.0217, -75.8294, r"santiago de cuba"),
-          ("Cienfuegos", 22.1461, -80.4356, r"cienfuegos"),
-          ("Matanzas", 23.0411, -81.5775, r"matanzas"),
           ("Mariel", 22.9936, -82.7539, r"\bmariel\b"),
-          ("Key West", 24.5551, -81.78, r"key west|florida keys|florida strait"),
-          ("Tampa", 27.8493, -82.5047, r"macdill|\btampa\b"),
-          ("Miami", 25.7617, -80.1918, r"\bmiami\b|south florida|little havana|homestead|doral"),
-          ("Havana", 23.1136, -82.3666, r"havana"),
-          ("Florida", 28.1, -81.6, r"\bflorida\b")]
+          ("Key West", 24.5551, -81.78, r"key west"),
+          ("MacDill Air Force Base", 27.8493, -82.5047, r"macdill")]
 
 
 def category(t):
@@ -133,7 +127,7 @@ def main():
     except Exception:
         prev = {"items": [], "src": {}}
     checked = [a for a in prev["items"] if a["via"]]
-    news = {a["u"]: a for a in prev["items"] if not a["via"]}
+    news = {a["u"]: {**a, "p": place(a["t"])} for a in prev["items"] if not a["via"]}
     status = {k: v for k, v in prev.get("src", {}).items() if k == "Cuba Sitrep" or k in dict(FEEDS)}
 
     def run(name, fn):

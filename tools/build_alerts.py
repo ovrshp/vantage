@@ -26,6 +26,9 @@ ESTABLISHED = {"reuters", "ap", "afp", "bbc", "bbcworld", "bbcnews", "bloomberg"
                "cbs", "cbsnews", "nbc", "nbcnews", "npr", "politico", "axios", "the economist", "al jazeera", "ajenglish", "france 24", "dw", "le monde", "der spiegel",
                "tagesschau", "nzz", "sky news", "the straits times", "kyiv independent", "haaretz", "haaretzcom", "timesofisrael", "the telegraph", "the independent",
                "irishtimes", "rte", "rtenews", "politicoeurope", "the hill", "nikkei", "scmp", "cbc", "globe and mail", "anadolu", "euronews", "stripes"}
+# newsrooms that also count when a story is rated, though not as proof that a bombshell is real
+SOLID = ESTABLISHED | {"jerusalem post", "ynetnews", "welt", "focus", "n-tv", "ntvde", "sternde", "berliner zeitung", "faz", "dpa intl", "fox news", "cnbc", "newsnation", "semafor", "la times", "washington times", "forbes", "the information",
+                       "politico europe", "moscow times", "el país", "i24news en", "bleeping computer", "thehackersnews", "the register", "middle east eye", "usa today", "the times", "time", "newsweek", "yonhap", "kyodo", "the globe and mail", "ctv", "sbs", "abc australia"}
 # whose article the panel links to, when one of them reported it
 LINK = re.compile(r"^https?://(?:www\.|edition\.)?(reuters\.com|apnews\.com|afp\.com|bbc\.(?:com|co\.uk)|npr\.org|pbs\.org|cbsnews\.com|nbcnews\.com|abcnews\.com|cnn\.com|theguardian\.com|france24\.com|aljazeera\.com|axios\.com|politico\.(?:com|eu)|"
                   r"bloomberg\.com|ft\.com|wsj\.com|nytimes\.com|washingtonpost\.com|thehill\.com|news\.sky\.com|independent\.co\.uk|straitstimes\.com|kyivindependent\.com|aa\.com\.tr)/", re.I)
@@ -126,6 +129,15 @@ def classify(t):
     return None
 
 
+def event_key(t):
+    """"strike:US>CU" when the headline itself reports a strike outside the ongoing wars, so that differently worded reports of it can be merged (same-story.js).
+    Reactions, protests and legal opinions about the strike get none: they are their own stories."""
+    p = attack_pair(t)
+    if not p or any(set(p) == w for w in ONGOING) or re.search(r"\b(violat\w*|broke|illegal\w*|unlawful\w*|unprovoked|evidence|warn\w*|could|would|may|might|if|plans?|threat\w*|success|again|new)\b", t, re.I): return ""
+    lead = r"^(?:[\w'’.-]+(?: [\w'’.-]+){0,3} (?:announces?|says?|confirms?|reports?) )?(?:the )?(?:%s)\b" % C[p[0]]
+    return f"strike:{p[0]}>{p[1]}" if re.search(lead, t) else ""
+
+
 def when(a):
     try: return datetime.datetime.fromisoformat((a.get("at") or a.get("seen")).replace("Z", "+00:00"))
     except Exception: return None
@@ -135,6 +147,13 @@ def outlets(a):
     names = [s.strip() for s in (a.get("via") or "").split(",") if s.strip()]
     if a.get("src") == "afpost": names.append("AF Post")
     return list(dict.fromkeys(ALIAS.get(n.lower(), n) for n in names))
+
+
+def rate(names):
+    """How solid a story is, by who reported it: two proper newsrooms High, one Good, otherwise Mixed (Disclose.tv, AF Post and partisan or tabloid outlets alone).
+    app.js applies the same rule (newsRel) with the SOLID list that build_news.py puts in data/news.js."""
+    n = len({x.lower() for x in names if x.lower() in SOLID})
+    return "high" if n >= 2 else "good" if n else "mixed"
 
 
 def load(name, var):
@@ -191,14 +210,14 @@ def build(items, wire, old=()):
         w = next((r for r in wire if abs((datetime.date.fromisoformat(r["d"]) - x["_at"].date()).days) <= 1 and set(x["_isos"]) <= set(countries((r.get("blufS") or "") + " " + r["bluf"].title()))), None)
         alerts.append({"id": hashlib.sha1((x["kind"] + ",".join(x["_isos"]) + x["_at"].strftime("%Y-%m-%d")).encode()).hexdigest()[:10], "kind": x["kind"], "label": KINDS[x["kind"]],
                        "t": a["t"], "d": a.get("d") or "", "at": x["_at"].strftime("%Y-%m-%dT%H:%M:%SZ"), "url": x["url"], "key": a.get("key") or a["url"], "img": a.get("img") or "",
-                       "places": [{k: p[k] for k in ("iso", "name", "lat", "lng") if k in p} for p in (a.get("places") or [])[:2]], "isos": x["_isos"],
-                       "outlets": x["names"][:6], "n": len(x["names"]), "rel": "high" if len(x["est"]) >= 3 else "good", "wire": bool(w)})
+                       "places": [{k: p[k] for k in ("iso", "name", "lat", "lng") if k in p} for p in (a.get("places") or [])[:2]], "loc": a.get("loc"), "isos": x["_isos"],
+                       "outlets": x["names"][:6], "n": len(x["names"]), "rel": rate(x["names"]), "wire": bool(w)})
     for r in wire:
         if re.search(r"flash|immediate", r.get("prio") or "", re.I):
             it = (r.get("items") or [{}])[0]
             alerts.append({"id": "w" + r["d"] + r.get("z", ""), "kind": "wire", "label": "S2 Wire · " + r["prio"].title(), "t": r.get("blufS") or r["bluf"], "d": "", "at": f"{r['d']}T{r['z'][:2]}:{r['z'][2:]}:00Z",
-                           "url": r["url"], "key": "", "img": "", "places": [{"iso": it.get("iso"), "name": it.get("place"), "lat": it["lat"], "lng": it["lng"]}] if it.get("lat") is not None else [],
-                           "isos": [it["iso"]] if it.get("iso") else [], "outlets": ["S2 Underground"], "n": 1, "rel": "mixed", "wire": True})
+                           "url": r["url"], "key": "", "img": "", "places": [{"iso": it.get("iso"), "name": it.get("place"), "lat": it["lat"], "lng": it["lng"]}] if it.get("lat") is not None else [], "loc": it.get("loc"),
+                           "isos": [it["iso"]] if it.get("iso") else [], "outlets": ["S2 Underground"], "n": 1, "rel": "good", "wire": True})
     # what was published stays as published (headline, id, time); only the corroboration grows
     by = {a["id"]: a for a in old}
     for a in alerts:
