@@ -1657,7 +1657,7 @@ function analysisHTML(x) {
     if (hits[0]) { const h = hits[0], first = h.ys.reduce((m, y) => Math.min(m, new Date(y.at || y.seen).getTime() || Infinity), new Date(x.at || x.seen).getTime() || Infinity);
       rows.push(anaRow(`“${h.w}”`, h.ys.length.toLocaleString(), `7 days · since ${ago(new Date(first).toISOString())}`));
       notes.push(h.ys.length >= 3 ? `Developing story: ${plural(h.ys.length, 'other headline')} on ${esc(h.w)} this week.` : ''); }
-    else notes.push('A single report, not a running story.');
+    else notes.push('No related headlines this week.');
     const lv = newsRel(x), by = ((newsBomb(x) || {}).outlets || x.o).filter(o => o !== 'AF Post'), solid = by.filter(o => NEWS.solid.has(o.toLowerCase())), who = solid.length ? solid : by, thru = x.src === 'afpost' ? 'AF Post' : 'Disclose.tv';
     rel = relHTML(lv, lv !== 'mixed' && who.length ? `Reported by ${who.slice(0, 3).join(', ')}${who.length > 3 ? ` and ${who.length - 3} more` : ''}. Found through ${thru}.` : who.length ? `Only ${who.slice(0, 2).join(' and ')} so far, found through ${thru}.` : `${thru} alone: a fast aggregator with a slant. Check the original.`);
   } else if (x.kind === 'brief') {
