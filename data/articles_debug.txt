@@ -1,9 +1,9 @@
-meduza https://meduza.io/rss/en/all: 30 in the feed, 1 new
+meduza https://meduza.io/rss/en/all: 30 in the feed, 3 new
 conversation https://theconversation.com/global/articles.atom: 50 in the feed, 0 new
-conversation https://theconversation.com/us/politics/articles.atom: 25 in the feed, 1 new
+conversation https://theconversation.com/us/politics/articles.atom: 25 in the feed, 0 new
 conversation https://theconversation.com/uk/politics/articles.atom: 25 in the feed, 0 new
-democracynow https://www.democracynow.org/democracynow.rss: 105 in the feed, 12 new
-state https://www.state.gov/rss-feed/press-releases/feed/: 10 in the feed, 0 new
-whitehouse https://www.whitehouse.gov/presidential-actions/feed/: 30 in the feed, 0 new
+democracynow https://www.democracynow.org/democracynow.rss: 93 in the feed, 0 new
+state https://www.state.gov/rss-feed/press-releases/feed/: 10 in the feed, 2 new
+whitehouse https://www.whitehouse.gov/presidential-actions/feed/: 30 in the feed, 1 new
 whitehouse https://www.whitehouse.gov/briefings-statements/feed/: 30 in the feed, 0 new
-14 new, 0 expired, 79 kept: meduza 20, conversation 8, democracynow 41, state 6, whitehouse 4
+6 new, 0 expired, 85 kept: meduza 23, conversation 8, democracynow 41, state 8, whitehouse 5
