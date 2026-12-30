@@ -8,10 +8,9 @@ What each licence asks, and how it is met:
   Meduza              CC BY 4.0, coverage of the war in Ukraine only, no photographs -> WAR filter
   The Conversation    CC BY-ND: words unchanged, author and link shown, view counter kept, never "systematically all" -> topic filter and a daily cap
   Democracy Now!      CC BY-NC-ND 3.0 US: words unchanged, credited, non-commercial
-  The New Humanitarian CC BY-NC-ND 4.0: words unchanged, byline, closing note and view counter kept. Only articles it offers for republishing
   US State Department, White House: US government works, public domain
 Not used on purpose: ProPublica (forbids automated republishing), the Guardian (needs a key, and text may not be kept for more than 24 hours),
-UN News (allowed with credit, but the UN has to be told first).
+UN News (allowed with credit, but the UN has to be told first), The New Humanitarian (licence allows it, but its site refuses automated requests).
 Pictures and embeds are never copied: none of these licences covers them.
 """
 import concurrent.futures, datetime, email.utils, hashlib, html, json, re, time, urllib.parse, urllib.request, urllib.robotparser
@@ -28,13 +27,13 @@ KEEP_DAYS = 14
 log = []
 
 WAR = re.compile(r"\bUkrain|\bKyiv\b|\bZelensky|\bDonbas|\bDonetsk|\bLuhansk|\bKharkiv|\bOdes[as]a?\b|\bKherson|\bZaporizh|\bCrimea|front ?line", re.I)
+CEREMONY = re.compile(r"Presidential Message|Christmas|Birthday|Anniversary|Pledge|Melania|National .* (Day|Week|Month)|National Day|signed into law", re.I)
 CC = "https://creativecommons.org/licenses/"
 PUBS = {
     "meduza": {"name": "Meduza", "lic": "CC BY 4.0", "licu": CC + "by/4.0/", "feeds": ["https://meduza.io/rss/en/all"], "days": 14, "cap": 40},
     "conversation": {"name": "The Conversation", "lic": "CC BY-ND 4.0", "licu": CC + "by-nd/4.0/", "days": 14, "cap": 30, "daily": 4,
                      "feeds": ["https://theconversation.com/global/articles.atom", "https://theconversation.com/us/politics/articles.atom", "https://theconversation.com/uk/politics/articles.atom"]},
     "democracynow": {"name": "Democracy Now!", "lic": "CC BY-NC-ND 3.0 US", "licu": CC + "by-nc-nd/3.0/us/", "feeds": ["https://www.democracynow.org/democracynow.rss"], "days": 10, "cap": 40},
-    "tnh": {"name": "The New Humanitarian", "lic": "CC BY-NC-ND 4.0", "licu": CC + "by-nc-nd/4.0/", "feeds": ["https://www.thenewhumanitarian.org/rss/all.xml"], "days": 30, "cap": 12},
     "state": {"name": "US State Department", "lic": "Public domain", "licu": "https://www.state.gov/copyright-information/", "feeds": ["https://www.state.gov/rss-feed/press-releases/feed/"], "days": 14, "cap": 20},
     "whitehouse": {"name": "White House", "lic": "Public domain", "licu": "https://www.whitehouse.gov/copyright/", "days": 14, "cap": 20,
                    "feeds": ["https://www.whitehouse.gov/presidential-actions/feed/", "https://www.whitehouse.gov/briefings-statements/feed/"]},
@@ -86,7 +85,7 @@ class Blocks(HTMLParser):
         if tag == "img":
             src = a.get("src") or ""
             # the publisher's own view counter: the licence asks for it to stay
-            if re.match(r"https://(counter\.theconversation\.com|[\w.-]*thenewhumanitarian\.org)/", src) and (a.get("width") in ("1", "1px") or "count" in src or "pixel" in src or "track" in src):
+            if re.match(r"https://(counter\.theconversation\.com)/", src) and (a.get("width") in ("1", "1px") or "count" in src or "pixel" in src or "track" in src):
                 self.counter = src
             return
         if tag == "br" and not self.skip:
@@ -167,14 +166,6 @@ def read(pub, e):
     if pub == "democracynow":
         # headlines carry their whole text; interviews carry the programme's own introduction
         return bl, "", "/headlines/" in e["u"]
-    if pub == "tnh":
-        u = "https://www.thenewhumanitarian.org/republish-article/" + e["guid"]
-        if not e["guid"].isdigit() or not allowed(u): return None
-        time.sleep(1); page = get(u)
-        m = re.search(r"<textarea[^>]*>(.*?)</textarea>", page, re.S)
-        if not m: log.append(f"tnh {e['guid']}: no republishing text on the page ({len(page)} bytes)"); return None
-        bl, px = blocks(html.unescape(m[1]))
-        return bl, px, True
     if pub in ("state", "whitehouse"):
         bl = [b for b in bl if clean(e["t"]).lower() != text(b).lower()]
         return bl, "", True
@@ -200,7 +191,9 @@ def main():
         for e in entries(x):
             n += 1; i = pub[:3] + hashlib.sha1(e["u"].encode()).hexdigest()[:10]
             if e["at"] < NOW - datetime.timedelta(days=PUBS[pub]["days"]) or (i in old and old[i].get("v") == V): continue
-            if pub in ("state", "whitehouse") and importance(e["t"] + " " + e["d"][:200]) < 1.5: continue
+            if pub in ("state", "whitehouse") and (CEREMONY.search(e["t"]) or importance(e["t"] + " " + e["d"][:200]) < 1.5): continue
+            if pub == "state": e["by"] = re.sub(r"([a-z])(Office of)", r"\1, \2", e["by"])
+            if pub == "whitehouse": e["by"] = ""
             day = e["at"].strftime("%Y-%m-%d")
             if PUBS[pub].get("daily") and sum(a["pub"] == pub and a["at"][:10] == day for a in old.values()) >= PUBS[pub]["daily"]: continue
             try: r = read(pub, e)
