@@ -862,7 +862,8 @@ body.cmd .rail{margin-top:-30px}
 /* ---------- News tab: every story as text, the reader, and who is behind the outlet ---------- */
 #news{position:fixed;inset:var(--top) 0 0;z-index:3;display:none;grid-template-columns:minmax(330px,430px) minmax(0,1fr);padding:0 var(--gap)}
 body[data-theatre=news]:not(.cmd) #news{display:grid}
-body[data-theatre=news]:not(.cmd) :is(#map,#vignette,#front,#panel,#detail,.rail,#base,.legendcard,#btn3d){display:none!important}
+/* no map here, so no map credit either; it returns with the map */
+body[data-theatre=news]:not(.cmd) :is(#map,#credit,#vignette,#front,#panel,#detail,.rail,#base,.legendcard,#btn3d){display:none!important}
 body[data-theatre=news]:not(.cmd){background:radial-gradient(900px 420px at 74% -120px,rgba(36,80,171,.34),transparent 72%),var(--bg)}
 .ncol{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--hair)}
 .nhead{padding:6px 18px 4px 4px}
@@ -931,9 +932,12 @@ body[data-theatre=news]:not(.cmd){background:radial-gradient(900px 420px at 74% 
 .nf2{font-size:13px;line-height:1.5;color:var(--ink3)}
 .nund{margin-top:12px;font-size:14px;line-height:1.55;color:var(--ink2)}
 .nund b{display:block;font-weight:600;color:#f7c84a}
-.nhow{margin:22px 0 10px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.nchk{margin-top:22px}
+.nhow{margin:10px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink2)}
 .nhow summary{cursor:pointer;color:var(--cyan)}
 .nhow p{margin-top:8px}
+#newsRead .nhow ul{display:grid;gap:7px;margin:8px 0 0;padding-left:16px;list-style:disc}
+#newsRead .nhow li{display:list-item}
 @media (max-width:1180px){#news{grid-template-columns:320px minmax(0,1fr)}#newsRead{padding:6px 22px 60px}#newsRead h1{font-size:29px}.nmeters{grid-template-columns:1fr;gap:24px}}
 
 /* the wall screen is read from further away */
