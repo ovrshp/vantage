@@ -1,6 +1,15 @@
 {
  "updated": "2026-12-30",
- "bias_method": "North Star's own measure. It adds points for signs of bias that a reader can check: how far the outlet leans (up to 3), a state or organisation controlling what it publishes (2), an owner with a political role, $1 million or more in recent political gifts, or a record of steering the outlet's politics (1), and penalties or settlements for false reporting (1 or 2). Public money alone adds nothing where the law protects editors. Penalties are included where we found them, so the list is not complete.",
+ "bias_method": "North Star's own measure. It adds up points for signs of bias that a reader can check.",
+ "bias_rules": [
+  "This meter is North Star's own measure. It adds up points for signs that a reader can check, and each point shows its source.",
+  "Political leaning adds 0 to 3 points: none near the centre, 1 for leaning left or right, 2 for clearly left or right, 3 for the far ends of the scale.",
+  "2 points if a government, or the organisation being reported on, controls what the outlet publishes.",
+  "1 point if an owner or editor has had a political role, recently gave $1 million or more to politics, or steered the outlet's politics. The same goes for an outlet that says it promotes a political movement.",
+  "1 or 2 points for false, hidden or copied content, when a court case, a settlement, a regulator, a press council or a published investigation shows it. Large payouts and repeated cases get 2.",
+  "Public money alone adds nothing. Neither do ordinary shareholders or advertisers.",
+  "We list the cases we found, so the list is not complete. Few points means we found few signs, not that an outlet is neutral."
+ ],
  "leaning_method": "Political leaning from -6 (left) to 6 (right). Uses AllSides ratings, which judge outlets in US terms. European papers without one use the eurotopics description, placed on the scale by us. Outlets with no published rating are shown as not rated.",
  "credit": {
   "text": "AllSides Media Bias Ratings by AllSides.com, CC BY-NC 4.0",
@@ -698,10 +707,10 @@
      "text": "Majority",
      "year": "2022",
      "source": {
-      "label": "Atlanta Journal-Constitution, also owned by Cox",
-      "url": "https://ajc.com/news/cox-enterprises-acquires-media-startup-axios/RALWL4QYDNAZ7A2M4X4C3ATJ54"
+      "label": "AP",
+      "url": "https://apnews.com/article/technology-jim-vandehei-3c83387e99e0c7b3f2dae8bcd5e6e954"
      },
-     "note": "Value put on Axios in the deal"
+     "note": "Value put on Axios in the deal. Its founders kept part of it"
     }
    ],
    "undisclosed": "Private company, does not publish its accounts.",
@@ -934,7 +943,7 @@
       }
      },
      {
-      "text": "Co-owner Mathias Döpfner pushed Bild to help the FDP party before the 2021 election",
+      "text": "Leaked messages show co-owner Mathias Döpfner asking Bild's editor to strengthen the FDP party before the 2021 election",
       "points": 1,
       "source": {
        "label": "Tagesspiegel, on his leaked messages",
@@ -1481,14 +1490,14 @@
      "kind": "shareholder",
      "amount": null,
      "currency": "USD",
-     "share": null,
-     "text": "Rest of the votes",
+     "share": 11.0,
+     "text": null,
      "year": "Oct 2026",
      "source": {
-      "label": "Who Pays Reporters, from company filings",
-      "url": "https://whopaysreporters.com/data/who-owns-the-news"
+      "label": "Skydance quarterly report, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/2041610/000204161026000067/skyd-20260930.htm"
      },
-     "note": "Holds the voting shares the Ellisons do not"
+     "note": "Holds the other 22.5% of the votes"
     }
    ],
    "undisclosed": null,
@@ -1828,14 +1837,14 @@
      "kind": "shareholder",
      "amount": null,
      "currency": "USD",
-     "share": null,
-     "text": "Rest of the votes",
+     "share": 11.0,
+     "text": null,
      "year": "Oct 2026",
      "source": {
-      "label": "Who Pays Reporters, from company filings",
-      "url": "https://whopaysreporters.com/data/who-owns-the-news"
+      "label": "Skydance quarterly report, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/2041610/000204161026000067/skyd-20260930.htm"
      },
-     "note": "Holds the voting shares the Ellisons do not"
+     "note": "Holds the other 22.5% of the votes"
     },
     {
      "name": "Gates Foundation",
@@ -1953,16 +1962,30 @@
      "amount": null,
      "currency": "CUP",
      "share": null,
-     "text": "Not disclosed",
-     "year": "2026",
+     "text": "Owner",
+     "year": "2023",
      "source": {
-      "label": "State Media Monitor",
-      "url": "https://statemediamonitor.com/cuba/"
+      "label": "Humphrey Fellows, Arizona State University",
+      "url": "https://cronkitehhh.jmc.asu.edu/blog/2023/12/return-of-the-ads-episode-ii-cuba-2023-edition"
      },
      "note": ""
+    },
+    {
+     "name": "Advertisers",
+     "kind": "advertising",
+     "amount": 700000,
+     "currency": "CUP",
+     "share": null,
+     "text": null,
+     "year": "2023",
+     "source": {
+      "label": "Freedom House",
+      "url": "https://freedomhouse.org/country/cuba/freedom-net/2024"
+     },
+     "note": "More than this in two months, from state and private companies"
     }
    ],
-   "undisclosed": "Cuba publishes no figures for its state media.",
+   "undisclosed": "Does not publish how much the state pays.",
    "political": [],
    "leaning": {
     "score": null,
@@ -1975,7 +1998,7 @@
     "basis": "Points added up from the reasons listed",
     "signals": [
      {
-      "text": "The state controls its editorial line",
+      "text": "Cuban law keeps all main news media in the hands of the state, the party or their organisations",
       "points": 2,
       "source": {
        "label": "State Media Monitor",
@@ -2058,14 +2081,14 @@
     {
      "name": "Readers and advertisers",
      "kind": "commercial",
-     "amount": 600000000.0,
+     "amount": 596500000.0,
      "currency": "GBP",
      "share": null,
      "text": null,
-     "year": "FY2025",
+     "year": "FY2026",
      "source": {
-      "label": "Press Gazette, from company results",
-      "url": "https://pressgazette.co.uk/media_business/dmgt-reports-revenue-dip-as-google-changes-hit-traffic-for-mail-publisher"
+      "label": "DMGT annual report",
+      "url": "https://www.dmgt.com/wp-content/uploads/2026/12/DMGT-Holdings-Limited-Annual-Report-2026-vFINAL.pdf"
      },
      "note": "All of the group's papers and websites"
     }
@@ -2326,12 +2349,12 @@
      "currency": "EUR",
      "share": null,
      "text": "Owner",
-     "year": "2026",
+     "year": "2022",
      "source": {
-      "label": "Disclose.tv legal notice",
-      "url": "https://www.disclose.tv/imprint"
+      "label": "Deutsche Welle",
+      "url": "https://www.dw.com/en/disclosetv-english-disinformation-made-in-germany/a-60694332"
      },
-     "note": ""
+     "note": "The site's legal notice names Futurebytes as owner and him as responsible editor"
     },
     {
      "name": "Advertising and reader donations",
@@ -2399,7 +2422,21 @@
       "label": "dpa annual report",
       "url": "https://www.lobbyregister.bundestag.de/media/9c/2e/799678/Geschaftsbericht_dpa_GmbH_2025.pdf"
      },
-     "note": "No single one can control it"
+     "note": ""
+    },
+    {
+     "name": "Any one media company, at most",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 1.5,
+     "text": null,
+     "year": "2023",
+     "source": {
+      "label": "dpa",
+      "url": "https://www.dpa.com/en/about-dpa/ownership-management"
+     },
+     "note": "Public broadcasters together can hold up to 15%"
     },
     {
      "name": "Customers, mainly media",
@@ -3245,8 +3282,8 @@
      "kind": "owner",
      "amount": null,
      "currency": "JPY",
-     "share": 100,
-     "text": null,
+     "share": null,
+     "text": "Owner",
      "year": "2026",
      "source": {
       "label": "Nikkei",
@@ -3677,7 +3714,21 @@
       "label": "UK Companies House",
       "url": "https://find-and-update.company-information.service.gov.uk/company/07320345/persons-with-significant-control"
      },
-     "note": "The Observer reported he can buy up to 49%"
+     "note": ""
+    },
+    {
+     "name": "Saudi co-owners' option to buy more",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "GBP",
+     "share": null,
+     "text": "Up to 49%",
+     "year": "Dec 2026",
+     "source": {
+      "label": "The Observer",
+      "url": "https://observer.co.uk/news/business/article/lebedev-made-secret-deal-that-could-take-saudi-ownership-of-the-independent-to-49"
+     },
+     "note": "Not used so far. Agreed in 2023"
     },
     {
      "name": "Justin Byam Shaw",
@@ -3688,8 +3739,8 @@
      "text": "25% to 50%",
      "year": "2026",
      "source": {
-      "label": "Companies House record, via Koraso",
-      "url": "https://koraso.com/company/07320345/independent-digital-news-and-media-limited"
+      "label": "UK Companies House",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/07320345/persons-with-significant-control"
      },
      "note": ""
     },
@@ -3957,7 +4008,7 @@
      "amount": null,
      "currency": "ILS",
      "share": null,
-     "text": "Sole owner",
+     "text": "Owner",
      "year": "2026",
      "source": {
       "label": "The Jerusalem Post",
@@ -4027,21 +4078,21 @@
     "jungefreiheit",
     "junge_freiheit"
    ],
-   "summary": "German weekly run by its founder, Dieter Stein. Readers can buy shares in it.",
+   "summary": "German weekly run by its founder, Dieter Stein. It raised money by selling shares to readers in the 1990s.",
    "funders": [
     {
-     "name": "Dieter Stein and about 20 partners",
+     "name": "20 partners",
      "kind": "owner",
      "amount": null,
      "currency": "EUR",
      "share": null,
-     "text": "20 partners",
+     "text": "No split published",
      "year": "2026",
      "source": {
       "label": "German company register, via CompanyHouse.de",
       "url": "https://www.companyhouse.de/JUNGE-FREIHEIT-Verlag-GmbH-Co-KG-Berlin"
      },
-     "note": "Stein runs the company"
+     "note": "Founder Dieter Stein runs the company"
     }
    ],
    "undisclosed": "Does not publish who holds how much.",
@@ -4079,7 +4130,7 @@
       "label": "Kyiv Independent",
       "url": "https://kyivindependent.com/about"
      },
-     "note": "About 25,500 members by the end of 2025, most giving $5 a month"
+     "note": "More than 35,000 members today, most giving $5 a month"
     },
     {
      "name": "Advertising, syndication, books and shop",
@@ -4353,7 +4404,7 @@
      "note": ""
     },
     {
-     "name": "Subscriptions and data sales",
+     "name": "Subscriptions",
      "kind": "subscribers",
      "amount": null,
      "currency": "USD",
@@ -5055,7 +5106,7 @@
       "label": "Newsmax proxy statement, SEC",
       "url": "https://www.sec.gov/Archives/edgar/data/2026478/000202647826000033/nmax-20260327.htm"
      },
-     "note": "Share of Class B stock; he has sold some since"
+     "note": "Share of Class B stock"
     },
     {
      "name": "Sheikh Sultan bin Jassim Al Thani of Qatar",
@@ -5236,10 +5287,10 @@
     "nikkei asia",
     "nikkeiasia"
    ],
-   "summary": "Japanese newspaper group whose shares can only be held by its staff and former staff.",
+   "summary": "Japanese newspaper group held mainly by its current and former staff.",
    "funders": [
     {
-     "name": "Largest single shareholder",
+     "name": "Nikkei Kyoeikai, the largest single shareholder",
      "kind": "shareholder",
      "amount": null,
      "currency": "JPY",
@@ -5247,10 +5298,10 @@
      "text": null,
      "year": "2026",
      "source": {
-      "label": "Who Pays Reporters, from company filings",
-      "url": "https://whopaysreporters.com/data/who-owns-the-news"
+      "label": "Japanese government company database",
+      "url": "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=3010001033086"
      },
-     "note": "Shares are spread among staff and former staff"
+     "note": ""
     }
    ],
    "undisclosed": null,
@@ -5398,7 +5449,7 @@
       "label": "NPR announcement",
       "url": "https://www.npr.org/2026/04/16/nx-s1-5787634/npr-113-million-charitable-gifts-connie-ballmer"
      },
-     "note": "Largest gift by a living donor in NPR's history"
+     "note": "For NPR's digital technology"
     },
     {
      "name": "Anonymous donor",
@@ -5889,7 +5940,7 @@
       }
      },
      {
-      "text": "Co-owner Mathias Döpfner pushed Bild to help the FDP party before the 2021 election",
+      "text": "Leaked messages show co-owner Mathias Döpfner asking Bild's editor to strengthen the FDP party before the 2021 election",
       "points": 1,
       "source": {
        "label": "Tagesspiegel, on his leaked messages",
@@ -6017,7 +6068,7 @@
       "label": "Thomson Reuters annual report",
       "url": "https://www.sec.gov/Archives/edgar/data/1075124/000119312526094222/R10.htm"
      },
-     "note": "Reuters' total revenue of $853 million less the exchange contract"
+     "note": "Reuters' total revenue of $853 million less the exchange contract. Includes $24 million from the rest of Thomson Reuters"
     }
    ],
    "undisclosed": null,
@@ -6799,7 +6850,7 @@
     "basis": "Points added up from the reasons listed",
     "signals": [
      {
-      "text": "Co-owner Mathias Döpfner pushed Bild to help the FDP party before the 2021 election",
+      "text": "Leaked messages show co-owner Mathias Döpfner asking Bild's editor to strengthen the FDP party before the 2021 election",
       "points": 1,
       "source": {
        "label": "Tagesspiegel, on his leaked messages",
@@ -7294,7 +7345,7 @@
       "label": "The Times of Israel",
       "url": "https://www.timesofisrael.com/about"
      },
-     "note": "Founding investor. The sum was never published"
+     "note": "Founding investor. No amount is given"
     }
    ],
    "undisclosed": "Private company. It does not publish its accounts or exact ownership.",
@@ -7302,8 +7353,34 @@
     {
      "who": "Seth Klarman",
      "link": "owner",
-     "to": "US federal committees, mostly Democratic",
-     "amount": 10100000.0,
+     "to": "A Republican group opposed to Donald Trump",
+     "amount": 6000000.0,
+     "currency": "USD",
+     "year": "2023-2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/outside-spending/donors/1493256?cycle=2024"
+     }
+    },
+    {
+     "who": "Seth Klarman",
+     "link": "owner",
+     "to": "Democratic Congressional Campaign Committee",
+     "amount": 1100000.0,
+     "currency": "USD",
+     "year": "2023-2026",
+     "text": null,
+     "source": {
+      "label": "Gen Us, from FEC records",
+      "url": "https://gen-us.space/donors/seth-klarman"
+     }
+    },
+    {
+     "who": "Seth Klarman",
+     "link": "owner",
+     "to": "Democratic Senatorial Campaign Committee",
+     "amount": 1000000.0,
      "currency": "USD",
      "year": "2023-2026",
      "text": null,
@@ -7336,11 +7413,11 @@
     "basis": "Points added up from the reasons listed",
     "signals": [
      {
-      "text": "Founding investor is a major donor to US Democrats",
+      "text": "Founding investor gave $6 million to a Republican group opposed to Donald Trump",
       "points": 1,
       "source": {
-       "label": "Gen Us, from FEC records",
-       "url": "https://gen-us.space/donors/seth-klarman"
+       "label": "OpenSecrets",
+       "url": "https://www.opensecrets.org/outside-spending/donors/1493256?cycle=2024"
       }
      }
     ]
@@ -7434,8 +7511,8 @@
       "text": "Published by the organisation it reports on",
       "points": 2,
       "source": {
-       "label": "UN News",
-       "url": "https://news.un.org/en/content/about-us"
+       "label": "UN Department of Global Communications",
+       "url": "https://www.un.org/en/department-global-communications/news-media"
       }
      }
     ]
@@ -7551,12 +7628,12 @@
      }
     },
     {
-     "who": "Amazon, which Bezos founded and chairs",
+     "who": "Amazon, which Bezos founded",
      "link": "company",
-     "to": "Donald Trump's inauguration",
+     "to": "Donald Trump's inauguration fund, as announced",
      "amount": 1000000.0,
      "currency": "USD",
-     "year": "2025",
+     "year": "Dec 2024",
      "text": null,
      "source": {
       "label": "AP",
@@ -7746,7 +7823,7 @@
       }
      },
      {
-      "text": "Co-owner Mathias Döpfner pushed Bild to help the FDP party before the 2021 election",
+      "text": "Leaked messages show co-owner Mathias Döpfner asking Bild's editor to strengthen the FDP party before the 2021 election",
       "points": 1,
       "source": {
        "label": "Tagesspiegel, on his leaked messages",
@@ -8035,18 +8112,18 @@
    "summary": "Financial blog founded by Daniel Ivandjiiski, who writes as Tyler Durden. Owned by a company his father manages in Bulgaria.",
    "funders": [
     {
-     "name": "ABC Media (Ivandjiiski family)",
+     "name": "ABC Media, a Bulgarian company",
      "kind": "owner",
      "amount": null,
      "currency": "USD",
      "share": null,
      "text": "Owner",
-     "year": "2026",
+     "year": "2020",
      "source": {
-      "label": "ZeroHedge",
-      "url": "https://www.zerohedge.com/about"
+      "label": "The New Republic, from court records",
+      "url": "https://newrepublic.com/article/156788/zero-hedge-russian-trojan-horse"
      },
-     "note": ""
+     "note": "Run by the founder's father, Krassimir Ivandjiiski"
     }
    ],
    "undisclosed": "Private company, does not publish its accounts.",

@@ -10,6 +10,7 @@ def need(ok, where, msg):
 def source(s, where):
     need(isinstance(s, dict) and s.get("label") and re.match(r"https?://[^\s]+$", s.get("url", "")), where, "needs a source label and link")
 d = json.load(open(os.path.join(ROOT, "data", "publishers.json"), encoding="utf-8"))
+need(d.get("bias_rules") and all(isinstance(x, str) and x for x in d["bias_rules"]), "file", "bias_rules must be a list of plain lines")
 seen = {}
 for pid, p in d["publishers"].items():
     for k in ("name", "aliases", "domains", "iso", "type", "summary", "funders", "political", "leaning"):
