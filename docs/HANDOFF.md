@@ -3,7 +3,7 @@
 Paste or attach this file at the start of a new chat. It describes the app, how it is built and run, the decisions already made, and what is still open.
 
 ## What it is
-**North Star** (formerly "Vantage") is a premium, always-on intelligence map with a glass (glassmorphism) design and a gold accent. It is meant to run on a big screen all day and be checked from a phone in the morning, so you "don't skip a beat".
+**North Star** (formerly "Vantage") is a premium, always-on intelligence map: headline first, over a dark navy map (restyled 30 Dec 2026 after cubasitrep.com, at Pavle's request). It is meant to run on a big screen all day and be checked from a phone in the morning, so you "don't skip a beat".
 
 - **Live site:** https://ovrshp.github.io/vantage/
 - **Repo:** GitHub `ovrshp/vantage`, branch `main`. GitHub Pages serves the repo root.
@@ -21,7 +21,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **Before each commit:** run `bash tools/bump.sh`. It updates the `?v=` cache-busting stamps in `index.html`.
 
 ## Architecture
-- **Front end:** a static single page, `index.html` + `app.js` (one large IIFE, about 2,000 lines) + `app.css` (many versioned blocks, v20 to v32; later blocks override earlier ones).
+- **Front end:** a static single page, `index.html` + `app.js` (one large IIFE, about 2,000 lines) + `app.css` (one ordered stylesheet with tokens in `:root`; add rules to the matching section).
 - **Map:** the Google Maps JavaScript API as the basemap, with a custom dark style `vdark` as the default plus Satellite and Map options. **deck.gl 9.4.1** draws the layers (`vendor/`, through GoogleMapsOverlay).
 - **Data:** the `data/*.js|json` files, written by GitHub Actions workflows in `.github/workflows` from the scripts in `tools/`.
   - **Schedules are staggered:** GitHub Pages allows about 10 builds an hour.
@@ -34,10 +34,12 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 | s2ref | build_s2.py ref | data/ref-iran/world/us.json | weekly (Mon) |
 | wire | build_wire.py | data/wire.js (S2 "The Wire" + library) | every 2 h |
 | news | build_news.py | data/news.js (Disclose.tv + AF Post) | every 30 min |
+| news | build_alerts.py | data/alerts.json (news bombshells, picked from news.js and wire.js) | right after build_news.py |
 | na | build_na.py | data/na.js (White House, Federal Register, Canada PM, border waits, markets) | :02/:32 |
 | politics | build_politics.py | data/politics.js (who governs) | 6 h |
 | demog | build_demog.py | data/demog.js (Eurostat, UN/World Bank) | daily-ish |
 | census | build_census.py | data/census.js (UK Census 2021) | rarely |
+| cuba | build_cuba.py | data/cuba.js (Cuba Sitrep event log + seven newsroom feeds) | :27/:57 |
 | fires | build_fires.py | data/fires.js (NASA FIRMS) | frequent |
 | econ | build_econ.py | data/econ.js (IMF WEO, World Bank fallback, US Treasury) | daily 14:23 UTC |
 | trust | build_trust.py | data/trust.js (GDP trust check: night lights vs reported growth, V-Dem, World Bank SPI; reads data/econ.js) | Mondays 15:41 UTC |
@@ -50,29 +52,37 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Events:** S2 Underground's Iran Kinetic Events: US strikes, Iranian missile strikes, ships sunk or struck, losses, mines.
   - **Sites:** S2's Iranian military sites (about 2,400), plus Gulf oil, gas and water infrastructure, pipelines and minefields.
   - **Wire card:** the latest S2 Wire paragraph on the Middle East is pinned at the top of the feed.
+- **Cuba crisis** (temporary, added 29 Dec 2026):
+  - **Feed:** checked reports from Cuba Sitrep's event log (cubasitrep.com/log), each linked to its original source, plus Cuba headlines from newsroom feeds and the World news feed. Three labels: Confirmed, One report, Headline. Its unverified social posts are never collected, and its robots.txt closes `/api/`.
+  - **By hand:** `data/cuba-ref.json` holds the strike facts, the 12 reference sites and the FAA flight ban. The FAA refuses automated requests (403), so update `faa` from its notice when a new one is issued; once `end` passes, the app says the last notice ran out.
+  - **To remove it:** delete the "Cuba crisis (temporary tab)" block in `app.js` and its hooks (search `cuba`, `isCu`, `cu_`), the button and `#cuCtl` in `index.html`, `.cu*` rules in `app.css`, `tools/build_cuba.py`, `.github/workflows/cuba.yml`, `data/cuba*`, and the `cuba` area in `tools/build_fires.py`.
 - **World** (News was merged into it):
   - **Briefing feed:** News, S2 Wire, Incidents, White House, US orders and Canada PM, each with a filter button.
-  - **Map:** navy-and-gold news pins with counts and no labels; clicking one filters to that place. Gold Wire star pins show one per place from the last 7 days. S2 incidents use S2's own symbols.
+  - **Map:** cyan square news pins with counts (stacked edge when several stories share a place) and no labels; clicking one filters to that place. Gold Wire star pins show one per place from the last 7 days. S2 incidents use S2's own symbols.
   - **Other layers:** US–Canada border waits, US infrastructure (power plants of 100 MW+, the 345 kV+ grid, substations, pipelines, DoD bases), submarine cables, China PLA and Saudi sites.
   - **Events / Economy lens** (top bar, World only; its own row on phones): Economy colours every country by real GDP growth, budget balance, government debt, inflation or unemployment for a chosen year, ranks them in the Countries tab and fades news, incident, Wire and border-wait pins. Every country is clickable and its panel has an Economy section (tiles, charts with IMF projections shaded, reliability label); the US adds the Treasury's monthly deficit and total debt. Detail panels stay light (Pavle, Dec 17): Analysis is number tiles plus at most four one-line takeaways and a one-line reliability label; no explanatory paragraphs. A sixth measure, **GDP trust**, colours countries Consistent / Some doubts / Strong doubts (no year slider), and every country panel has a "Can the growth figures be trusted?" block: reported GDP against what its night lights suggest, the three signals with sources, and a Mixed reliability label.
   - **Countries tab:** demographics (fertility, immigrant background, new arrivals, net migration, natural change, 65+) and Who governs (president and PM, coalition and opposition, documented ties from Wikidata). Country colouring is **off by default**, with a "Colours" button in the right rail. Countries stay clickable and their card shows the flag.
 - **UK:** Census 2021, White British share by council, listed from least to most.
-- **Command view:** cycles Ukraine → Iran → World for a big screen. **While you were away** is a catch-up card shown when you return.
+- **News bombshells:** a small bar pops up at the top centre for the few events big enough to interrupt (modelled on cubasitrep.com's alert). Rules live in `tools/build_alerts.py`: a first-order event that happened (new front, war, coup, nuclear, leader killed or out, diplomatic break, ceasefire, NATO–Russia clash, attack with 50+ dead, disaster with 200+), two outlets with one established, not an ongoing war and not a repeat. S2 Wire alerts alone only when marked FLASH or IMMEDIATE. Shows for 12 hours after the event, once per device; the bell reopens the last 30 days; Command view shows it larger for 5 minutes. Check rule changes with `python3 tools/test_alerts.py` and `python3 tools/build_alerts.py --backtest`.
+- **Command view:** cycles Ukraine → Iran → Cuba → World for a big screen. **While you were away** is a catch-up card shown when you return.
 
 ## UX decisions already made (keep them)
 - The default date range is **This week**.
 - **Layer presets** sit at the top of the Layers tab; the individual switches sit below under "Customize".
   - **World:** Briefing, Threats, Infrastructure, Military, Everything.
   - **Iran:** Strikes, Targets, Energy & shipping, Everything.
-- **Right detail panel:** glass, 392px wide, the **full page height on desktop**.
+- **Right detail panel:** about 400px wide, the **full page height on desktop**.
   - **Header:** shows the clicked pin's own symbol, or the flag for a country.
   - **Text and links:** long text is shown in full, and a **related items** section sits below.
 - **The left panel stays put** when the detail panel opens. The user asked to revert the slide-away.
 - **Clicking a pin** zooms in and rings it in gold.
+- **Front page:** with the left panel closed, the left side shows the main headline, "What just happened" (three newest), counts for the last 7 days and buttons that open the panel. `homeRender()` in `app.js`; the panel's X returns to it. Every item keeps its reliability label and opens its source and details.
 - **No country hover highlight.**
-- **Bottom KPI strip:** groups are equal height. It scrolls with the mouse wheel, drag or arrows, and is hidden on phones and when the detail panel is open on screens under 1500px wide.
-- **Toasts:** small glass pills. The colour key is a small glass card.
-- **Visual language:** one gold accent (`#e9c46f`) for switches, chips, selection and tab underlines.
+- **Bottom bar:** top stories (with a play button), the key figures, and a 14-day bar chart where clicking a day filters the feed. The figures scroll with the wheel, drag or arrow. Hidden on phones.
+- **Right rail:** basemap, layer shortcuts, then zoom and full map.
+- **Phones:** tabs sit in a bottom bar, the headline is a card above it, and the panel and details open as sheets.
+- **Toasts and the colour key:** small solid cards.
+- **Visual language:** navy background (`#030817`), solid dark cards with a blue glow at the top (no glass), warm white text. White = selected or the main button. Cyan (`#79d8ee`) = data, news and switches. Amber, green and red are for reliability and event types only. Gold is kept for the logo, the S2 Wire and the ring on a clicked pin.
 - **Logo:** a glass and gold eight-pointed Star of Bethlehem. Favicon and app icons are in `icons/`.
 
 ## Security in place
@@ -110,4 +120,3 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 4. Watch zones: a circle around home or work with a quiet incident count.
 5. Data freshness: a status menu showing when each source last updated.
 6. Ship tracking, once there is an AISStream key.
-7. Clean up `app.css`: merge the v20–v32 override blocks and drop dead code (the old `eu`, `na`, `sea` and `news` theatre paths in `app.js`).

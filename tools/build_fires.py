@@ -6,7 +6,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "data"
 KEY = os.environ.get("FIRMS_KEY", "").strip()
-AREAS = {"ukraine": "22,43.5,50,57", "middle-east": "32,10,63,38.5"}   # west,south,east,north
+AREAS = {"ukraine": "22,43.5,50,57", "middle-east": "32,10,63,38.5", "cuba": "-85.5,19,-73.5,24.2"}   # west,south,east,north
 SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"]
 DAYS = 2
 
