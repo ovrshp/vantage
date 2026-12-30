@@ -126,7 +126,7 @@ function lookOf(x) {
     case 'custrike': return {t: 'event', g: 'blast', c: REP.strike.c};
     case 'cuba': return {t: 'event', g: x.c === 'strike' ? 'blast' : x.c === 'mil' ? 'shield' : x.c === 'air' ? 'jet' : x.c === 'power' ? 'bolt' : 'news', c: x.rel === 'news' ? NEWS_HEX : cuCol(x)};
     case 'cusite': return {t: 'place', g: x.seen ? 'ship' : x.side === 'us' ? 'anchor' : 'shield', c: CU_SIDE[x.side][1]};
-    case 'base': return {t: 'place', g: (x.b || x).ty === 'naval' ? 'anchor' : 'jet', c: '#9cc4ff'};
+    case 'base': return {t: 'place', g: (x.b || x).ty === 'naval' ? 'anchor' : 'jet', c: S.theatre === 'cuba' && (x.b || x).c === 'CU' ? CU_SIDE.cu[1] : '#9cc4ff'};
     case 'unit': return {t: 'unit', c: SIDE_C[x.side] || '#9fb0cc', img: x.ic ? iconUri(x.ic) : '', k: x.ic || 0, g: 'shield'};
     case 'infra': return {t: 'place', g: SITE_G[x.type] || 'factory', c: x.col === '#A52714' ? SIDE_C.ru : '#8fb8f0'};
     default: return {t: 'place', g: 'alert', c: '#9fb0cc'};
