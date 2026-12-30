@@ -2300,17 +2300,6 @@ $('#bomb').addEventListener('click', e => {
   }
 });
 $('#bombBtn').onclick = () => { BOMB.list = !BOMB.list; if (BOMB.list) BOMB.queue = []; bombPoll().then(bombRender); };
-// glass: a soft light follows the pointer across whichever panel, bar or card it is over
-if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
-  let lit = null, ev = null;
-  const light = () => {
-    const el = ev.target.closest?.('#panel,#detail,#cmdSide,#away .sheet,#bomb,.seg,.pill3d,.rgrp,#base,.legendcard') || null, e = ev; ev = null;
-    if (el !== lit) { lit?.classList.remove('lit'); el?.classList.add('lit'); lit = el; }
-    if (el) { const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`); el.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`); }
-  };
-  document.addEventListener('pointermove', e => { if (!ev) requestAnimationFrame(light); ev = e; }, {passive: true});
-  document.documentElement.addEventListener('pointerleave', () => { lit?.classList.remove('lit'); lit = null; });
-}
 setInterval(bombPoll, 2 * 6e4);
 addEventListener('storage', e => { if (e.key === 'northstar.bomb.seen' && !BOMB.list) bombPoll(); });   // closed in one tab, closed in all
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bombPoll(); });

@@ -94,7 +94,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **Right rail:** basemap, layer shortcuts, then zoom and full map.
 - **Phones:** tabs sit in a bottom bar, the headline is a card above it, and the panel and details open as sheets.
 - **Toasts and the colour key:** small glass cards.
-- **Visual language:** glass panels over a navy map (Pavle, 30 Dec 2026): the map shows through blurred, a coloured glow drifts across the top, a soft light follows the pointer, and the detail panel's glow takes the colour of the open story. The recipe is one block in `app.css` ("glass"), with a solid fallback. Keep small grey text at 4.5:1 or better over the light Economy map. White = selected or the main button. Cyan (`#79d8ee`) = data, news and switches. Amber, green and red are for reliability and event types only. Gold is kept for the logo, the S2 Wire and the ring on a clicked pin.
+- **Visual language:** glass panels over a navy map (Pavle, 30 Dec 2026): the map shows through blurred, a coloured glow drifts across the top, and the detail panel's glow takes the colour of the open story. No pointer or hover effect on the glass itself (Pavle, 30 Dec). The recipe is one block in `app.css` ("glass"), with a solid fallback. Keep small grey text at 4.5:1 or better over the light Economy map. White = selected or the main button. Cyan (`#79d8ee`) = data, news and switches. Amber, green and red are for reliability and event types only. Gold is kept for the logo, the S2 Wire and the ring on a clicked pin.
 - **Logo:** a glass and gold eight-pointed Star of Bethlehem. Favicon and app icons are in `icons/`.
 
 ## Security in place
