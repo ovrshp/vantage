@@ -6,4 +6,4 @@ democracynow https://www.democracynow.org/democracynow.rss: 93 in the feed, 0 ne
 state https://www.state.gov/rss-feed/press-releases/feed/: 10 in the feed, 0 new
 whitehouse https://www.whitehouse.gov/presidential-actions/feed/: 30 in the feed, 0 new
 whitehouse https://www.whitehouse.gov/briefings-statements/feed/: 30 in the feed, 1 new
-2 new, 0 expired, 87 kept: meduza 24, conversation 8, democracynow 41, state 8, whitehouse 6
+2 new, 0 expired, 89 kept: meduza 25, conversation 8, democracynow 41, state 8, whitehouse 7
