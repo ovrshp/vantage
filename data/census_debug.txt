@@ -1,6 +1,2 @@
 TYPE154: 8275 rows, 331 local authorities
-boundaries Local_Authority_Districts_May_2026_Boundaries_UK_BUC: total 361
-boundaries Local_Authority_Districts_DEC_2025_Boundaries_UK_BUC: total 361
-boundaries Local_Authority_Districts_May_2024_Boundaries_UK_BUC: total 363
-boundaries Local_Authority_Districts_December_2024_Boundaries_UK_BUC: total 363
-matched 318 of 318; missing []
+matched 0 of 318; missing ['E06000001', 'E06000002', 'E06000003', 'E06000004', 'E06000005', 'E06000047', 'E06000057', 'E08000021', 'E08000022', 'E08000023', 'E08000024', 'E08000037', 'E06000006', 'E06000007', 'E06000008', 'E06000009', 'E06000049', 'E06000050', 'E07000117', 'E07000118']
