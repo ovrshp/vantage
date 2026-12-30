@@ -51,7 +51,7 @@ const S = {
   theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('northstar.basemap') || 'sat'; } catch (_) { return 'sat'; } })(), q: '', when: 'week', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_news: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true, cu_strike: true, cu_pins: true, cu_faa: true, cu_sites: true},
 };
-try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
+try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
 if (['eu', 'na'].includes(S.theatre)) S.theatre = 'world';
 if (S.theatre === 'sea') S.theatre = 'iran';
@@ -95,11 +95,12 @@ const iconUri = ic => ICONS[ic] || '';
 // My Maps draws stock pins anchored at their tip, custom images centred
 const isPin = x => x.kind === 'event' || (x.kind === 'infra' && x.type === 'Site');
 
-/* ---------- Google loader ---------- */
+/* ---------- Google loader: only for the 3D close-up, and only when it is opened (the map itself is basemap.js) ---------- */
 function loadGoogle() {
+  if (window.google && google.maps && google.maps.importLibrary) return google.maps.importLibrary('maps');
   if (!CFG.GOOGLE_MAPS_KEY) return Promise.reject(new Error('No Google Maps key in config.js'));
   ((g)=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({key: CFG.GOOGLE_MAPS_KEY, v: 'weekly'});
-  window.gm_authFailure = () => bootError('Google rejected the API key. Check the key in config.js, and that this web address is allowed for it in Google Cloud.');
+  window.gm_authFailure = () => { $('#view3d').hidden = true; toast('The 3D view has reached its Google limit for today.'); };
   return google.maps.importLibrary('maps');
 }
 
@@ -140,31 +141,7 @@ const BELT = [
 for (const b of BELT) byId.set(b.id, b);
 const GOLD = [255, 205, 96];
 
-/* ---------- map: Google basemap + deck.gl (WebGL) for every feature ---------- */
-// muted charcoal basemap: borders and place names only, so the data carries the colour
-const DARK_STYLE = [
-  {elementType: 'geometry', stylers: [{color: '#0a1120'}]},
-  {elementType: 'labels.icon', stylers: [{visibility: 'off'}]},
-  {elementType: 'labels.text.fill', stylers: [{color: '#9fb0cc'}]},
-  {elementType: 'labels.text.stroke', stylers: [{color: '#050b18'}, {weight: 3}]},
-  {featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{color: '#33415c'}]},
-  {featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{color: '#7f93b8'}, {weight: 1.1}]},
-  {featureType: 'administrative.province', elementType: 'geometry.stroke', stylers: [{color: '#25324b'}, {weight: .6}]},
-  {featureType: 'administrative.country', elementType: 'labels.text.fill', stylers: [{color: '#dfe6f4'}]},
-  {featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{color: '#b9c6de'}]},
-  {featureType: 'administrative.neighborhood', stylers: [{visibility: 'off'}]},
-  {featureType: 'landscape', elementType: 'geometry', stylers: [{color: '#0d1527'}]},
-  {featureType: 'landscape.natural.terrain', elementType: 'geometry', stylers: [{color: '#101a2f'}]},
-  {featureType: 'landscape.natural.landcover', elementType: 'geometry', stylers: [{color: '#0e172b'}]},
-  {featureType: 'poi', stylers: [{visibility: 'off'}]},
-  {featureType: 'road', elementType: 'geometry', stylers: [{color: '#182338'}]},
-  {featureType: 'road', elementType: 'labels', stylers: [{visibility: 'off'}]},
-  {featureType: 'road.highway', elementType: 'geometry', stylers: [{color: '#22304a'}]},
-  {featureType: 'road.local', stylers: [{visibility: 'off'}]},
-  {featureType: 'transit', stylers: [{visibility: 'off'}]},
-  {featureType: 'water', elementType: 'geometry', stylers: [{color: '#040813'}]},
-  {featureType: 'water', elementType: 'labels.text.fill', stylers: [{color: '#5d7196'}]},
-];
+/* ---------- map: MapLibre basemap (basemap.js) + deck.gl (WebGL) for every feature ---------- */
 // soft radial glow, tinted per category (white sprite used as a mask)
 const GLOW = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><radialGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".18" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="64" cy="64" r="64" fill="url(#g)"/></svg>');
 const hex = (h, a = 255) => { const n = parseInt((h || '#888888').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, a]; };
@@ -183,24 +160,19 @@ const labelLayer = (id, data, col = [255, 255, 255, 255]) => new deck.TextLayer(
   fontFamily: FONT, characterSet: 'auto', fontSettings: {fontSize: 48, buffer: 6}, background: true, getBackgroundColor: [13, 19, 34, 235], backgroundPadding: [9, 4], backgroundBorderRadius: 10, updateTriggers: {getText: data.map(d => d.t).join('|')}});
 const M = {
   async init() {
-    const {Map} = await google.maps.importLibrary('maps');
     const host = $('#map'); host.innerHTML = '<div id="gmap" style="width:100%;height:100%"></div>';
-    this.map = new Map($('#gmap'), {
-      center: {lat: 48.5, lng: 36.6}, zoom: 7, mapTypeId: 'hybrid', backgroundColor: '#050b18',
-      disableDefaultUI: true, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
-      // one copy of the world, always filling the screen
-      restriction: {latLngBounds: {north: 85, south: -85, west: -180, east: 180}, strictBounds: true},
-    });
-    this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
+    this.map = new BASEMAP.Map($('#gmap'), {lat: 48.5, lng: 36.6, zoom: 7});
+    await this.map.styled;
+    this.overlay = new deck.MapboxOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
       onClick: info => { if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { if (info.layer.id === 'cuba-pins') setCubaPlace(info.object.k); else select(info.object.id, true); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry && !econOn()) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
       onHover: info => { if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { showTip(cubaTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry && !econOn()) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: DEM.d && DEM.d.data[x.code] ? 'Click for economy, population and government' : 'Click for the economy'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
-    this.overlay.setMap(this.map);
+    this.map.gl.addControl(this.overlay);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
     this.zoom = 7;
-    this.map.addListener('idle', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
-    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (this.ownNames && Math.round(oz * 2) !== Math.round(z * 2)) || (S.theatre === 'ua' && S.layers.belt && Math.round(oz * 2) !== Math.round(z * 2)) || [3, 3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t)) || (((S.theatre === 'world' && S.layers.w_news) || S.theatre === 'cuba') && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
+    this.map.on('moveend', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
+    this.map.on('zoom', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (this.ownNames && Math.round(oz * 2) !== Math.round(z * 2)) || (S.theatre === 'ua' && S.layers.belt && Math.round(oz * 2) !== Math.round(z * 2)) || [3, 3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t)) || (((S.theatre === 'world' && S.layers.w_news) || S.theatre === 'cuba') && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
@@ -314,18 +286,10 @@ const M = {
   render(f) { this.setPoints(f); },
   flyTo(x) { if (isCu(x)) { if (!x.placed && x.kind !== 'cufaa') return; this.map.panTo({lat: x.lat, lng: x.lng}); const z = {custrike: 13, cusite: 10, cufaa: 6.5, cuba: 8.5}[x.kind]; if (x.kind === 'cufaa' || this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); return; } if (x.kind === 'brief' || x.kind === 'wirerep' || (x.kind === 'wire' && !x.placed)) return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'wirerep') return; const zin = z => { if (this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); }; if (x.kind === 'wire') { if (!x.placed) return; zin(5.5); return; } if (x.kind === 'inc') { zin(8.5); return; } if (x.kind === 'ref') { zin(['cable', 'tx', 'pipe', 'mine'].includes(x.rk) ? 6.5 : 9.5); return; } if (x.kind === 'fire') { zin(9.5); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   // the left column covers part of the map, so the view is centred in what is left of it
-  clearLeft() { if (!isPhone() && !document.body.classList.contains('bare')) this.map.panBy(-210, 0); },
-  setBasemap(b) {
-    try { if (!this.map.mapTypes.get('vdark')) this.map.mapTypes.set('vdark', new google.maps.StyledMapType(DARK_STYLE, {name: 'Dark'})); } catch (_) {}
-    this.map.setMapTypeId(b === 'sat' ? 'hybrid' : b === 'map' ? 'roadmap' : 'vdark');
-    document.body.dataset.basemap = b; this.draw();
-  },
-  // while our own country labels are on the map, Google's country names step aside so the two never print over each other
-  nameCountries(on) {
-    if (!this.map || !!on === !!this.ownNames) return; this.ownNames = !!on;
-    const off = on ? ['administrative.country', 'administrative.province'].map(f => ({featureType: f, elementType: 'labels', stylers: [{visibility: 'off'}]})) : [];
-    try { this.map.setOptions({styles: off}); this.map.mapTypes.set('vdark', new google.maps.StyledMapType([...DARK_STYLE, ...off], {name: 'Dark'})); } catch (_) {}
-  },
+  jump(lat, lng, zoom) { this.map.jumpTo({lat, lng, zoom}, !isPhone() && !document.body.classList.contains('bare') ? -210 : 0); },
+  setBasemap(b) { this.map.setLook({sat: 'sat', map: 'map'}[b] || 'dark'); document.body.dataset.basemap = b; this.draw(); },
+  // while our own country labels are on the map, the basemap's country names step aside so the two never print over each other
+  nameCountries(on) { if (!this.map || !!on === !!this.ownNames) return; this.ownNames = !!on; this.map.setCountryNames(!on); },
 };
 
 /* ---------- 3D close-up (Google photorealistic 3D) ---------- */
@@ -333,10 +297,11 @@ async function open3D() {
   const c = M.map.getCenter(), box = $('#view3d');
   box.hidden = false; box.querySelector('.v3dmap').innerHTML = '';
   try {
+    await loadGoogle();
     const lib = await google.maps.importLibrary('maps3d'), {PinElement} = await google.maps.importLibrary('marker');
-    const m = new lib.Map3DElement({center: {lat: c.lat(), lng: c.lng(), altitude: 0}, range: 4500, tilt: 62, heading: 0, mode: 'HYBRID', defaultUIDisabled: true});
+    const m = new lib.Map3DElement({center: {lat: c.lat, lng: c.lng, altitude: 0}, range: 4500, tilt: 62, heading: 0, mode: 'HYBRID', defaultUIDisabled: true});
     box.querySelector('.v3dmap').append(m);
-    const near = S.list.filter(e => Math.abs(e.lat - c.lat()) < .25 && Math.abs(e.lng - c.lng()) < .35).slice(0, 150);
+    const near = S.list.filter(e => Math.abs(e.lat - c.lat) < .25 && Math.abs(e.lng - c.lng) < .35).slice(0, 150);
     const C = {strike: '#ff5d4f', ground: '#f7b844', other: '#2f8fe0'};
     for (const e of near) {
       const mk = new lib.Marker3DInteractiveElement({position: {lat: e.lat, lng: e.lng}, altitudeMode: 'CLAMP_TO_GROUND', title: e.n});
@@ -344,7 +309,7 @@ async function open3D() {
       mk.addEventListener('gmp-click', () => select(e.id));
       m.append(mk);
     }
-    setTimeout(() => m.flyCameraAround?.({camera: {center: {lat: c.lat(), lng: c.lng(), altitude: 0}, range: 4500, tilt: 62, heading: 0}, durationMillis: 40000, rounds: 1}), 1200);
+    setTimeout(() => m.flyCameraAround?.({camera: {center: {lat: c.lat, lng: c.lng, altitude: 0}, range: 4500, tilt: 62, heading: 0}, durationMillis: 40000, rounds: 1}), 1200);
   } catch (err) { box.hidden = true; toast('3D view is not available for this key.'); }
 }
 $('#btn3d').onclick = open3D;
@@ -388,47 +353,7 @@ function renderUK() {
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '') || '<div class="empty">No councils match.</div>';
 }
 
-/* ---------- weather: RainViewer radar + Open-Meteo forecasts (free, no key) ---------- */
-const WX = {frames: [], i: 0, tiles: new Set(), timer: null};
-class RadarType {
-  constructor() { this.tileSize = new google.maps.Size(256, 256); this.maxZoom = 20; this.name = 'radar'; }
-  getTile(c, z, doc) {
-    const d = doc.createElement('div'); d.style.cssText = 'width:256px;height:256px;overflow:hidden;position:relative;opacity:.68';
-    const img = doc.createElement('img'); img.style.cssText = 'position:absolute;pointer-events:none'; img.alt = '';
-    d.appendChild(img); d._c = c; d._z = z; this.paint(d); WX.tiles.add(d); return d;
-  }
-  releaseTile(d) { WX.tiles.delete(d); }
-  paint(d) {
-    const f = WX.frames[WX.i]; if (!f) return;
-    const n = 1 << d._z, x = ((d._c.x % n) + n) % n, y = d._c.y, k = Math.max(0, Math.min(5, d._z - 7)), s = 1 << k, img = d.firstChild;
-    if (y < 0 || y >= n) { img.removeAttribute('src'); return; }
-    img.src = `${WX.host}${f.path}/256/${d._z - k}/${x >> k}/${y >> k}/2/1_1.png`;
-    Object.assign(img.style, {width: 256 * s + 'px', height: 256 * s + 'px', left: -(x % s) * 256 + 'px', top: -(y % s) * 256 + 'px'});
-  }
-}
-async function radarOn(on) {
-  const card = $('#wxCard');
-  if (!on) { clearInterval(WX.timer); WX.timer = null; if (WX.type && ready) { const o = M.map.overlayMapTypes; for (let i = o.getLength() - 1; i >= 0; i--) if (o.getAt(i) === WX.type) o.removeAt(i); } card.hidden = true; return; }
-  try {
-    const j = await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();
-    WX.host = j.host; WX.frames = j.radar.past; WX.i = WX.frames.length - 1;
-  } catch (e) { toast('Weather radar is unavailable right now.'); S.layers.wx = false; renderLayers(); return; }
-  if (!WX.type) WX.type = new RadarType();
-  if (ready) M.map.overlayMapTypes.push(WX.type);
-  card.hidden = false; wxLabel(); wxPlay(true);
-}
-function wxPaint() { for (const d of WX.tiles) WX.type.paint(d); wxLabel(); }
-function wxLabel() {
-  const f = WX.frames[WX.i]; if (!f) return;
-  const t = new Date(f.time * 1000), mins = Math.round((Date.now() - t) / 6e4);
-  $('#wxTime').textContent = t.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (mins < 15 ? ' · now' : ` · ${mins} min ago`);
-  $('#wxDots').innerHTML = WX.frames.map((_, i) => `<i class="${i === WX.i ? 'on' : ''}"></i>`).join('');
-}
-function wxPlay(on) {
-  clearInterval(WX.timer); WX.timer = null;
-  $('#wxPlay').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-  if (on) WX.timer = setInterval(() => { WX.i = (WX.i + 1) % WX.frames.length; wxPaint(); }, 700);
-}
+/* ---------- weather: Open-Meteo forecasts (free, no key) ---------- */
 const WMO = {0: ['Clear', '☀'], 1: ['Mainly clear', '🌤'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁'], 45: ['Fog', '🌫'], 48: ['Freezing fog', '🌫'], 51: ['Light drizzle', '🌦'], 53: ['Drizzle', '🌦'], 55: ['Heavy drizzle', '🌧'],
   56: ['Freezing drizzle', '🌧'], 57: ['Freezing drizzle', '🌧'], 61: ['Light rain', '🌦'], 63: ['Rain', '🌧'], 65: ['Heavy rain', '🌧'], 66: ['Freezing rain', '🌧'], 67: ['Freezing rain', '🌧'],
   71: ['Light snow', '🌨'], 73: ['Snow', '🌨'], 75: ['Heavy snow', '❄'], 77: ['Snow grains', '🌨'], 80: ['Rain showers', '🌦'], 81: ['Rain showers', '🌧'], 82: ['Violent showers', '⛈'],
@@ -454,7 +379,7 @@ const ICON_CIV = PLANE('#bfe3ff'), ICON_MIL = PLANE('#ffb02e');
 const isMil = a => (a.dbFlags & 1) === 1;
 LIVE.pollNear = async function () {
   if (!ready) return;
-  const c = M.map.getCenter(), lat = Math.max(-85, Math.min(85, c.lat())), lng = ((c.lng() + 540) % 360 + 360) % 360 - 180;
+  const c = M.map.getCenter(), lat = Math.max(-85, Math.min(85, c.lat)), lng = ((c.lng + 540) % 360 + 360) % 360 - 180;
   const key = lat.toFixed(1) + lng.toFixed(1);
   if (this._lastNear && this._lastNear.key === key && Date.now() - this._lastNear.t < 9000) return;
   this._lastNear = {key, t: Date.now()};
@@ -1893,7 +1818,7 @@ async function cmdOn(on) {
     try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
     try { await CMD.lock?.release(); } catch (_) {} CMD.lock = null;
   }
-  try { if (ready) google.maps.event.trigger(M.map, 'resize'); } catch (_) {}
+  if (ready) M.map.resize();
 }
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && document.body.classList.contains('cmd') && !CMD.lock) { try { CMD.lock = await navigator.wakeLock?.request('screen'); } catch (_) {} } });
 $('#cmdBtn').onclick = () => cmdOn(!document.body.classList.contains('cmd'));
@@ -2380,7 +2305,7 @@ function setTheatre(t, fly = true) {
   if ((t !== 'world' && S.pane === 'countries') || (t === 'news' && S.pane === 'layers')) setPane('feed');
   yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();
-  if (ready) { if (fly) { const [la, ln, z] = isPhone() && THEATRE[t].phone || THEATRE[t].cam; M.map.setCenter({lat: la, lng: ln}); M.map.setZoom(z); M.clearLeft(); } M.renderStatic(); }
+  if (ready) { if (fly) { const [la, ln, z] = isPhone() && THEATRE[t].phone || THEATRE[t].cam; M.jump(la, ln, z); } M.renderStatic(); }
   refresh();
 }
 $('#theatre').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t !== S.theatre) setTheatre(b.dataset.t); });
@@ -2874,8 +2799,8 @@ function pickBasemap(b) {
 $('#bmRail').addEventListener('click', e => { const b = e.target.closest('button[data-bm]'); if (b) pickBasemap(b.dataset.bm); });
 pickBasemap(S.basemap);
 $('#fullBtn').onclick = () => { const on = document.body.classList.toggle('bare'); $('#fullBtn').classList.toggle('on', on); $('#fullBtn').setAttribute('aria-pressed', on); };
-$('#zoomIn').onclick = () => ready && M.map.setZoom(M.map.getZoom() + 1);
-$('#zoomOut').onclick = () => ready && M.map.setZoom(M.map.getZoom() - 1);
+$('#zoomIn').onclick = () => ready && M.map.zoomBy(1);
+$('#zoomOut').onclick = () => ready && M.map.zoomBy(-1);
 addEventListener('keydown', e => {
   if (e.target.matches('input')) { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
@@ -2904,9 +2829,8 @@ if (S.theatre === 'uk') loadAsylum();
 if (S.theatre === 'iran') loadInc();
 // map text (pin counts, labels) is drawn once into canvases, so wait for the font first (at most 2 s)
 const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
-loadGoogle()
-  .then(() => fontsP)
+fontsP
   .then(() => M.init())
   .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
-  .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
+  .catch(err => { console.error(err); bootError((err && err.message) || 'The map failed to load.'); });
 })();

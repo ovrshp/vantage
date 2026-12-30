@@ -33,7 +33,7 @@
   --drop:0 1px 3px rgba(0,0,0,.45),0 22px 54px -14px rgba(0,0,0,.75);
   /* shape */
   --r-xl:26px; --r-lg:20px; --r-md:14px; --r-sm:12px; --r-xs:8px;
-  /* layout: --foot keeps Google's logo and terms in view under the bottom bar */
+  /* layout: --foot keeps the map credit in view under the bottom bar */
   --gap:24px; --bar:44px; --top:84px; --foot:30px; --base:92px;
   --pw:400px; --dw:400px;
   /* type */
@@ -71,7 +71,12 @@ button:focus:not(:focus-visible){outline:none}
 #vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(3,8,23,.88),rgba(3,8,23,0) 120px),linear-gradient(0deg,rgba(3,8,23,.5),rgba(3,8,23,.62) 40px,rgba(3,8,23,0) 210px)}
 #vignette::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .35s;-webkit-mask-image:linear-gradient(0deg,transparent 26px,#000 60px);mask-image:linear-gradient(0deg,transparent 26px,#000 60px);background:linear-gradient(90deg,rgba(3,9,27,.97),rgba(3,9,27,.93) 380px,rgba(3,9,27,.62) 500px,rgba(3,9,27,0) 680px)}
 body.nopanel:not(.bare):not(.cmd) #vignette::after{opacity:1}
-.gm-style-cc{opacity:.75}
+/* map credit and scale: a condition of using the free tiles, so always readable, in the strip under the bottom bar */
+#credit{position:fixed;right:var(--gap);bottom:0;height:var(--foot);z-index:2;display:flex;align-items:center;gap:12px;font:400 11px/1.2 var(--sans);color:#b9c4d8;text-shadow:0 0 3px #030817,0 0 3px #030817,0 0 6px #030817}
+#credit .maplibregl-ctrl{margin:0;padding:0;background:none;font:inherit;color:inherit;pointer-events:auto}
+#credit .maplibregl-ctrl-attrib a{color:inherit;text-decoration:none}
+#credit .maplibregl-ctrl-attrib a:hover{text-decoration:underline}
+#credit .maplibregl-ctrl-scale{border-color:currentColor;padding:0 4px}
 gmp-map-3d{--gmp-map-3d-background:var(--bg)}
 
 /* ---------- shared parts ---------- */
@@ -869,6 +874,8 @@ body.cmd .rail{margin-top:-30px}
 /* ---------- phones and small tablets ---------- */
 @media (max-width:900px){
   :root{--gap:12px;--top:66px;--foot:26px;--nav:62px;--pw:calc(100vw - 24px);--stack:calc(var(--foot) + var(--nav) + 8px)}
+  #credit{left:var(--gap);justify-content:center;text-align:center;font-size:9.5px;line-height:1.15}
+  #credit .maplibregl-ctrl-scale{display:none}
   body[data-theatre=world]{--top:110px}
   #topbar{top:12px;left:16px;right:14px;gap:6px}
   #topbar :is(#cmdBtn,.status,#clock){display:none}

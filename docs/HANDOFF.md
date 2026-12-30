@@ -14,15 +14,19 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **Repository secrets** (GitHub → Settings → Secrets; never put them in code):
   - `FIRMS_KEY`: the NASA FIRMS key, used by `fires.yml`.
   - `AISSTREAM_KEY`: set up but not used yet. Ship tracking is still waiting on this key.
-- **Google Maps key:** in `config.js`. It is public by design. It should be limited to the referrer `https://ovrshp.github.io/*` in Google Cloud. On 30 Dec 2026 it was still a Maps Demo Key, capped at 100 map loads a day: automated tests must stub Google Maps, or the live site goes down for the day.
+- **Google Maps key:** in `config.js`, public by design, now only for the "View in 3D" close-up, which loads Google when it is opened. It is a Maps Demo Key capped at 100 loads a day; the map itself no longer uses Google (30 Dec 2026), so running out only makes 3D say so. Tests should still block `maps.googleapis.com`.
 - **Cloudflare relay for live flights:** `https://vantage-relay.peppethefroggo.workers.dev`. It forwards adsb.lol and only answers requests from ovrshp.github.io.
 - **Data hosts:** the cloud workspace can't reach most of them (arcgis.com, obsidian, Wikidata and so on). Collectors therefore run in **GitHub Actions**. Inspect data hosts from the **built-in browser**, using fetch inside the page.
-- **Testing:** serve the repo with `python3 -m http.server 8765`, then run Playwright with system Chrome (`/usr/bin/google-chrome`), stubbing Google Maps and deck.gl. The test scripts lived in `/home/claude/test` in the old session and will need recreating: `sweep.py` (full click-through at 1600/1280/390, overlap and error checks) and `deckstub2.js` (runs every layer accessor to catch errors). Then check the live site in the built-in browser.
+- **Testing:** serve the repo with `python3 -m http.server 8765`, then run Playwright with system Chrome (`/usr/bin/google-chrome`), blocking `maps.googleapis.com`. The test scripts lived in `/home/claude/test` in the old session and will need recreating: `sweep.py` (full click-through at 1600/1280/390, overlap and error checks) and `deckstub2.js` (runs every layer accessor to catch errors). Then check the live site in the built-in browser.
 - **Before each commit:** run `bash tools/bump.sh`. It updates the `?v=` cache-busting stamps in `index.html`.
 
 ## Architecture
 - **Front end:** a static single page, `index.html` + `app.js` (one large IIFE, about 2,000 lines) + `app.css` (one ordered stylesheet with tokens in `:root`; add rules to the matching section).
-- **Map:** the Google Maps JavaScript API as the basemap, with a custom dark style `vdark` as the default plus Satellite and Map options. **deck.gl 9.4.1** draws the layers (`vendor/`, through GoogleMapsOverlay).
+- **Map:** `basemap.js`, MapLibre GL 5 (`vendor/`), no key and no daily cap. One style holds three looks (dark, map, sat) switched by visibility. **deck.gl 9.4.1** draws every feature on top (`MapboxOverlay`, not interleaved).
+  - **Streets, borders, names:** OpenFreeMap (OpenStreetMap data, no limits, no key). Its terms ask only for the credit.
+  - **Satellite:** EOxCloudless Sentinel-2 mosaic, 10 m per pixel, so it softens past zoom 14. Free for **non-commercial** use only with its credit; if North Star ever earns money it needs a licence or the 2016 layer. A new year is one constant, `S2_YEAR`.
+  - **Credit line:** `#credit`, in the `--foot` strip. It is a condition of both sources: never hide it.
+  - **Zoom:** `M.map` is a small wrapper that keeps Google's zoom numbers (MapLibre's are one lower), so every threshold in `app.js` still holds.
 - **Data:** the `data/*.js|json` files, written by GitHub Actions workflows in `.github/workflows` from the scripts in `tools/`.
   - **Schedules are staggered:** GitHub Pages allows about 10 builds an hour.
   - **Push retry:** every workflow uses the same retry loop: `git pull --rebase -X theirs && git push`, up to 5 times.

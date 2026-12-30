@@ -3,7 +3,7 @@
 ## Open it
 1. Unzip the folder anywhere.
 2. Double-click `index.html`. It opens in your browser and flies into the theatre.
-3. If the globe stays blank or shows a Google error, run the small local server instead:
+3. If the map stays blank, run the small local server instead:
    - Mac: double-click `Start Vantage (Mac).command` (first time: right-click > Open)
    - Windows: double-click `Start Vantage (Windows).bat` (needs Python installed)
    Then use http://localhost:8642
@@ -27,10 +27,12 @@ To pull the latest version of the source map:
 Next step: this runs automatically on a schedule once the app is hosted on Vercel.
 
 ## Keys
-All keys live in `config.js`. The current Google key is a Maps Demo Key:
-fine for prototyping, daily usage limits, not for a public launch.
+The map needs no key. `config.js` holds a Google Maps Demo Key used only by the
+"View in 3D" close-up; it has a daily limit.
 
 ## Credits
+Map: MapLibre GL, OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Satellite: EOxCloudless by EOX
+(contains modified Copernicus Sentinel data), free for non-commercial use.
 Event data: "Russo - Ukrainian War Frontlines" Google My Map and its author.
 Fortification overlays credited by the author to @Playfra0, @projectowlosint and @clement_molin.
 Get their permission before charging for access.
