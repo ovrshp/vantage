@@ -6,7 +6,7 @@ const D = window.GEO_DATA;
 const ICONS = window.GEO_ICONS || {};
 const $ = s => document.querySelector(s);
 // the app font (same stack as --sans in app.css), for text drawn on canvas and by deck.gl
-const FONT = '"Alte Haas Grotesk","Helvetica Neue",Helvetica,Arial,sans-serif';
+const FONT = 'Geist,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // links and images from outside sources: only http(s) (or our own files) ever reach an href/src
 const safeUrl = u => { try { const x = new URL(String(u || ''), location.href); return /^https?:$/.test(x.protocol) ? x.href : '#'; } catch (_) { return '#'; } };
@@ -162,6 +162,19 @@ const DARK_STYLE = [
 // soft radial glow, tinted per category (white sprite used as a mask)
 const GLOW = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><radialGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".18" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="64" cy="64" r="64" fill="url(#g)"/></svg>');
 const hex = (h, a = 255) => { const n = parseInt((h || '#888888').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, a]; };
+/* text on the map: solid little plates, and only those that have room. Labels are tried in order of importance and one that
+   would touch a label already placed is left out until you zoom in. d: [{p: [lng, lat], t: text, r: rank, dy, must}] */
+const worldPx = ([lng, lat], z) => { const k = 256 * 2 ** z, y = Math.sin(lat * Math.PI / 180); return [(lng + 180) / 360 * k, (.5 - Math.log((1 + y) / (1 - y)) / (4 * Math.PI)) * k]; };
+function roomFor(labels, z, size = 13) {
+  const put = [];
+  for (const d of labels.slice().sort((a, b) => (b.must || 0) - (a.must || 0) || b.r - a.r)) {
+    const ln = d.t.split('\n'), w = Math.max(...ln.map(t => t.length)) * size * .58 + 18, h = ln.length * size * 1.25 + 10, [x, y] = worldPx(d.p, z), cy = y + (d.dy || 0);
+    if (!put.some(q => Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - cy) < (q.h + h) / 2)) put.push({x, y: cy, w, h, d});
+  }
+  return put.map(q => q.d);
+}
+const labelLayer = (id, data, col = [255, 255, 255, 255]) => new deck.TextLayer({id, data, getPosition: d => d.p, getText: d => d.t, getPixelOffset: d => [0, d.dy || 0], getSize: 13, lineHeight: 1.25, getColor: col, fontWeight: 600,
+  fontFamily: FONT, characterSet: 'auto', fontSettings: {fontSize: 48, buffer: 6}, background: true, getBackgroundColor: [14, 17, 23, 215], backgroundPadding: [7, 3], backgroundBorderRadius: 7, updateTriggers: {getText: data.map(d => d.t).join('|')}});
 const M = {
   async init() {
     const {Map} = await google.maps.importLibrary('maps');
@@ -182,7 +195,7 @@ const M = {
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
     this.zoom = 7;
     this.map.addListener('idle', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
-    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || [3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t)) || (S.theatre === 'world' && S.layers.w_news && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
+    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (this.ownNames && Math.round(oz * 2) !== Math.round(z * 2)) || (S.theatre === 'ua' && S.layers.belt && Math.round(oz * 2) !== Math.round(z * 2)) || [3, 3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t)) || (S.theatre === 'world' && S.layers.w_news && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
@@ -199,6 +212,7 @@ const M = {
   },
   draw() {
     if (!this.overlay) return;
+    this.naming = false;
     const b = this.band(this.zoom), sel = S.selected, L = S.layers;
     const sizeOf = d => { const base = d.kind === 'event' || d.type === 'Site' ? [18, 24, 28, 32, 34][b] : d.kind === 'unit' ? (d.id >= 1e7 ? [14, 14, 18, 24, 30][b] : [14, 22, 28, 34, 40][b]) : [12, 18, 22, 26, 30][b]; return d.id === sel ? base * 1.45 : base; };
     const UA = S.theatre === 'ua';
@@ -216,9 +230,7 @@ const M = {
       L.belt && new deck.ScatterplotLayer({id: 'belt-ring', data: BELT, getPosition: d => [d.lng, d.lat], getRadius: 6500, radiusMinPixels: 12, pickable: true,
         filled: true, getFillColor: d => d.id === sel ? [...GOLD, 70] : [...GOLD, 22], stroked: true, getLineColor: [...GOLD, 255], getLineWidth: d => d.id === sel ? 3.5 : 2.2, lineWidthUnits: 'pixels',
         updateTriggers: {getFillColor: sel, getLineWidth: sel}}),
-      L.belt && this.zoom >= 6.5 && new deck.TextLayer({id: 'belt-label', data: BELT, getPosition: d => [d.lng, d.lat], getText: d => d.n.toUpperCase(),
-        getSize: 13.5, getColor: [...GOLD, 255], fontWeight: 700, fontFamily: FONT, getPixelOffset: [0, -26], characterSet: 'auto',
-        outlineWidth: 3, outlineColor: [10, 12, 16, 230], fontSettings: {sdf: true}}),
+      L.belt && this.zoom >= 6.5 && labelLayer('belt-label', roomFor(BELT.map((d, i) => ({p: [d.lng, d.lat], t: d.n, r: -i, dy: -28, must: d.id === sel})), this.zoom), [...GOLD, 255]),
       L.front && new deck.PathLayer({id: 'front-glow', data: D.front || [], getPath: d => d.c, getColor: [255, 70, 60, 70], getWidth: 9, widthUnits: 'pixels', capRounded: true, jointRounded: true}),
       L.front && new deck.PathLayer({id: 'front', data: D.front || [], getPath: d => d.c, getColor: [255, 72, 58, 255], getWidth: 2.6, widthUnits: 'pixels', capRounded: true, jointRounded: true, pickable: true}),
       new deck.IconLayer({id: 'icons', data: (this.data.all || []).filter(d => !(d.kind === 'unit' && d.id >= 1e7) || b >= 2 || S.q), pickable: true, sizeUnits: 'pixels', alphaCutoff: .05,
@@ -282,6 +294,7 @@ const M = {
     // the economy lens keeps the news and incidents visible but steps them back behind the country colours
     if (econOn()) for (let i = 0; i < layers.length; i++) { const l = layers[i]; if (l && /^(news-dots|wire-pins|inc-|ref-|bwt$)/.test(l.id)) layers[i] = l.clone({opacity: .2}); }
     this.overlay.setProps({layers: layers.filter(Boolean)});
+    this.nameCountries(this.naming);
   },
   asyLayer(sel) {
     return new deck.GeoJsonLayer({id: 'asylum', data: ASY.fc, pickable: true, stroked: true, filled: true,
@@ -296,6 +309,12 @@ const M = {
     try { if (!this.map.mapTypes.get('vdark')) this.map.mapTypes.set('vdark', new google.maps.StyledMapType(DARK_STYLE, {name: 'Dark'})); } catch (_) {}
     this.map.setMapTypeId(b === 'sat' ? 'hybrid' : b === 'map' ? 'roadmap' : 'vdark');
     document.body.dataset.basemap = b;
+  },
+  // while our own country labels are on the map, Google's country names step aside so the two never print over each other
+  nameCountries(on) {
+    if (!this.map || !!on === !!this.ownNames) return; this.ownNames = !!on;
+    const off = on ? ['administrative.country', 'administrative.province'].map(f => ({featureType: f, elementType: 'labels', stylers: [{visibility: 'off'}]})) : [];
+    try { this.map.setOptions({styles: off}); this.map.mapTypes.set('vdark', new google.maps.StyledMapType([...DARK_STYLE, ...off], {name: 'Dark'})); } catch (_) {}
   },
 };
 
@@ -571,7 +590,7 @@ function incFiltered(region) {
   return (L || []).filter(a => (region === 'ir' ? S.layers['i_' + a.c] !== false : S.layers['wc_' + a.c] !== false) && (!r || a.s === 'dto' || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
 }
 const casTxt = x => x.k || x.w ? [x.k ? `${x.k} killed` : '', x.w ? `${x.w} wounded` : ''].filter(Boolean).join(', ') : '';
-const incRow = a => { const T = incT(a); return `<button class="item${a.id === S.selected ? ' sel' : ''}" data-id="${a.id}"><span class="wd"><b>${a.date ? new Date(a.date + 'T12:00:00').getDate() : '–'}</b>${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : '?'}</span><span><span class="t">${esc(a.n)}</span><span class="m"><span style="color:${T.hex}">${esc(a.t)}</span>${a.r !== 'ir' ? `<span>·</span><span>${REGION[a.r]}</span>` : a.nm && /^warning\b/i.test(a.nm) ? `<span>·</span><span>UKMTO ${esc(a.nm.replace(/^warning\s*/i, ''))}</span>` : ''}${casTxt(a) ? `<span>·</span><span>${casTxt(a)}</span>` : ''}</span></span></button>`; };
+const incLine = a => { const T = incT(a); return {id: a.id, t: a.n, lbl: a.t, col: T.hex, at: a.date, sub: [a.r !== 'ir' ? REGION[a.r] : a.nm && /^warning\b/i.test(a.nm) ? 'UKMTO ' + a.nm.replace(/^warning\s*/i, '') : '', casTxt(a)].filter(Boolean).join(' · ')}; };
 function renderIran() {
   $('#feedTitle').textContent = 'Events';
   if (!INC.items) { $('#feed').innerHTML = '<div class="empty">Loading the Iran tracker…</div>'; setStats([['–', 'Events'], ['–', 'US strikes'], ['–', 'Iranian missiles']]); return; }
@@ -580,7 +599,7 @@ function renderIran() {
   setStats([[L.length, 'Events'], [L.filter(a => a.c === 'us').length, 'US strikes'], [L.filter(a => a.c === 'missile').length, 'Iranian missiles']]);
   $('#feedCount').textContent = 'S2 Underground';
   if (!L.length) { $('#feed').innerHTML = `<div class="empty">${INC.err || !INC.ir.length ? 'No events collected yet. The first batch arrives within 30 minutes.' : 'No events in this period.'}</div>`; return; }
-  $('#feed').innerHTML = (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + L.slice(0, S.feedLimit).map(incRow).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
+  $('#feed').innerHTML = (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + dayRows(L.slice(0, S.feedLimit).map(incLine)) + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '');
 }
 
 /* ---------- The Wire: S2 Underground's daily report, paragraph by paragraph, pinned by region ---------- */
@@ -756,6 +775,15 @@ $('#feed').addEventListener('click', e => { if (e.target.closest('#clearPlace'))
 $('#feedbar').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
 
 /* ---------- feed ---------- */
+// dated rows: one heading per day, then headline over a single line of source, place and time
+const isoDay = at => { if (!at) return ''; if (noClock(at)) return at.slice(0, 10); const d = new Date(at); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const noClock = at => /^\d{4}-\d\d-\d\d(T12:00:00Z?)?$/.test(at);   // sources that give a day but no time are stored as noon
+const dayLabel = iso => { const n = iso ? dayNum(todayISO) - dayNum(iso) : null, d = iso && new Date(iso + 'T12:00:00'), f = o => d.toLocaleDateString('en-GB', o);
+  return !iso ? 'Undated' : n === 0 ? `Today <span>${f({weekday: 'long', day: 'numeric', month: 'long'})}</span>` : n === 1 ? `Yesterday <span>${f({weekday: 'long', day: 'numeric', month: 'long'})}</span>` : f({weekday: 'long', day: 'numeric', month: 'long', ...(iso.slice(0, 4) !== todayISO.slice(0, 4) ? {year: 'numeric'} : {})}); };
+const rowTime = at => !at || noClock(at) ? '' : isoDay(at) === todayISO ? ago(at) : new Date(at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+const lineRow = o => `<button class="item line${o.id === S.selected ? ' sel' : ''}" data-id="${o.id}"><span><span class="t">${esc(o.t)}</span><span class="m"><span class="k" style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span class="s">${esc(o.sub)}</span>` : ''}${o.time ? `<time>${o.time}</time>` : ''}</span></span>${o.img ? `<img class="thumb" src="${escU(o.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm">` : ''}</button>`;
+// rows: [{id, t, lbl, col, sub, at, img}], already in date order
+const dayRows = rows => { let day = null; return rows.map(o => { const d = isoDay(o.at), h = d !== day ? `<div class="dayh">${dayLabel(d)}</div>` : ''; day = d; return h + lineRow({...o, time: rowTime(o.at)}); }).join(''); };
 function domain(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return 'link'; } }
 const SRC_NAME = {'t.me': 'Telegram', 'x.com': 'X', 'twitter.com': 'X', 'youtube.com': 'YouTube', 'bsky.app': 'Bluesky', 'facebook.com': 'Facebook'};
 const fmtDate = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : 'Undated';
@@ -764,11 +792,7 @@ function renderFeed() {
   const L = S.list, n = Math.min(L.length, S.feedLimit);
   $('#feedCount').textContent = L.length ? 'Newest first' : 'Nothing in this period';
   if (!L.length) { $('#feed').innerHTML = `<div class="empty">${S.when === 'today' ? 'No reports dated today yet.' : S.when === 'yesterday' ? 'No reports dated yesterday.' : 'No reports in this period.'}<br><button class="more" id="allBtn">Show this year</button></div>`; return; }
-  let h = '';
-  for (let i = 0; i < n; i++) {
-    const e = L[i], src = e.l[0] ? (SRC_NAME[domain(e.l[0])] || domain(e.l[0])) : '';
-    h += `<button class="item${e.id === S.selected ? ' sel' : ''}" data-id="${e.id}"><span class="wd"><b>${e.date ? new Date(e.date + 'T12:00:00').getDate() : '–'}</b>${e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(e.n)}</span><span class="m"><span style="color:${REP[e.cat].c}">${catLabel(e)}</span>${e.src === 'uacm' ? '<span>·</span><span>Geolocation</span>' : ''}${src ? `<span>·</span><span>${esc(src)}</span>` : ''}</span></span></button>`;
-  }
+  let h = dayRows(L.slice(0, n).map(e => ({id: e.id, t: e.n, lbl: catLabel(e), col: REP[e.cat].c, at: e.date, sub: [e.src === 'uacm' ? 'Geolocation' : '', e.l[0] ? (SRC_NAME[domain(e.l[0])] || domain(e.l[0])) : ''].filter(Boolean).join(' · ')})));
   if (L.length > n) h += `<button class="more" id="moreBtn">Show more</button>`;
   $('#feed').innerHTML = h;
 }
@@ -843,9 +867,10 @@ function loadGeo() {
   if (!geoP) geoP = Promise.all([fetch('data/geo-countries.json?v=4').then(r => r.json()), fetch('data/geo-regions.json?v=2').then(r => r.json())]).then(([c, r]) => {
     const flat = (src, kind) => Object.entries(src).flatMap(([code, o]) => o.p.map(rings => ({code, kind, rings})));
     GEO.c = c; GEO.r = r; GEO.cp = flat(c, 'ctry'); GEO.rp = flat(r, 'region');
-    GEO.centre = {};
+    GEO.centre = {}; GEO.wide = {};   // wide: how many degrees of longitude the main landmass spans
     for (const [code, o] of [...Object.entries(c), ...Object.entries(r)]) {
       const big = o.p.slice().sort((a, b) => ringArea(b[0]) - ringArea(a[0]))[0];
+      if (big) { const xs = big[0].map(q => q[0]); GEO.wide[code] = Math.max(...xs) - Math.min(...xs); }
       GEO.centre[code] = CENTRE_FIX[code] || (big ? ringCentre(big) : [0, 0]);
     }
   }).catch(e => { geoP = null; throw e; });
@@ -978,7 +1003,7 @@ function renderEU() {
   $('#feedCount').textContent = `${m.unit} · ${y}`;
   const base = c => { const s = series(c, k), all = Object.keys(s).map(Number).filter(v => v < y), yrs = all.filter(v => v <= y - 25); const b = yrs.length ? yrs.find(v => v >= y - 35) || yrs[yrs.length - 1] : all.length ? all[0] : null; return b ? {y: b, v: s[b]} : null; };
   $('#feed').innerHTML = rows.map((r, i) => {
-    const x = DEM[r.c], b = base(r.c), col = ramp(m.stops, r.v.v), dv = b ? r.v.v - b.v : null;
+    const x = DEM[r.c], b = base(r.c), col = inkOf(m.stops, r.v.v), dv = b ? r.v.v - b.v : null;
     return `<button class="item ctry${x.id === S.selected ? ' sel' : ''}" data-id="${x.id}"><span class="wd rank"><b>${i + 1}</b></span><span><span class="t">${esc(x.n)}<span class="val" style="color:rgb(${col})">${m.fmt(r.v.v)}</span></span><span class="m">${r.v.y !== y ? `<span>${r.v.y} figure</span><span>·</span>` : ''}${dv != null ? `<span class="${dv > 0 ? 'up' : 'down'}">${dv > 0 ? '▲' : '▼'} ${Math.abs(dv).toFixed(m.d)} since ${b.y}</span>` : '<span>no earlier figure</span>'}<span>·</span><span>${SRCN[srcOf(r.c, k)] || ''}</span></span></span></button>`;
   }).join('') + `<div class="lnote">${esc(m.desc)}</div>`;
   demLegend();
@@ -1043,7 +1068,7 @@ function demLegend() {
     const m = EMET[S.emet], st = m.stops, lo = st[0][0], hi = st[st.length - 1][0], pct = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)), y = econYear();
     const x = byId.get(S.selected), v = x && x.kind === 'ctry' ? evAt(x.code, S.emet, y) : null;
     L.innerHTML = `<div class="lt">${esc(m.long)} · ${esc(m.unit)} · ${y}${yStat(y) ? ' · ' + yStat(y) : ''}</div>
-      <div class="rampwrap${m.ref != null ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([sv, c]) => `${c} ${pct(sv).toFixed(1)}%`).join(',')})"></div>${m.ref != null ? `<div class="refm" style="left:${pct(m.ref)}%"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}${v != null ? `<div class="cmark" style="left:${pct(v).toFixed(1)}%"><b>${esc(x.n)} ${m.fmt(v)}</b><i></i></div>` : ''}</div>
+      <div class="rampwrap${m.ref != null ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([sv, c]) => `${c} ${pct(sv).toFixed(1)}%`).join(',')})"></div>${m.ref != null ? `<div class="refm" style="left:${pct(m.ref)}%;--p:${pct(m.ref).toFixed(0)}"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}${v != null ? `<div class="cmark" style="left:${pct(v).toFixed(1)}%;--p:${pct(v).toFixed(0)}"><b>${esc(x.n)} ${m.fmt(v)}</b><i></i></div>` : ''}</div>
       <div class="ticks">${st.filter((_, i) => (i % 2 === 0 && i < st.length - 2) || i === st.length - 1).map(([sv]) => `<span style="left:${pct(sv)}%">${m.fmt(sv)}</span>`).join('')}</div>
       <div class="la">IMF World Economic Outlook${ECON.d.weo ? ', ' + esc(ECON.d.weo) : ''} · grey: no figure</div>`;
     return;
@@ -1058,7 +1083,7 @@ function demLegend() {
   }
   const m = MET[S.met], st = m.stops, lo = st[0][0], hi = st[st.length - 1][0], pct = v => (v - lo) / (hi - lo) * 100;
   L.innerHTML = `<div class="lt">${esc(m.lbl)} · ${esc(m.unit)} · ${S.year || ''}</div>
-    <div class="rampwrap${m.ref ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([v, c]) => `${c} ${pct(v).toFixed(1)}%`).join(',')})"></div>${m.ref ? `<div class="refm" style="left:${pct(m.ref)}%"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}${(() => { const x = byId.get(S.selected); const v = x && x.kind === 'ctry' ? valAt(x.code, S.met, S.year) : null; return v ? `<div class="cmark" style="left:${Math.max(0, Math.min(100, pct(v.v))).toFixed(1)}%"><b>${esc(x.n)} ${m.fmt(v.v)}</b><i></i></div>` : ''; })()}</div>
+    <div class="rampwrap${m.ref ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([v, c]) => `${c} ${pct(v).toFixed(1)}%`).join(',')})"></div>${m.ref ? `<div class="refm" style="left:${pct(m.ref)}%;--p:${pct(m.ref).toFixed(0)}"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}${(() => { const x = byId.get(S.selected); const v = x && x.kind === 'ctry' ? valAt(x.code, S.met, S.year) : null; return v ? `<div class="cmark" style="left:${Math.max(0, Math.min(100, pct(v.v))).toFixed(1)}%;--p:${Math.max(0, Math.min(100, pct(v.v))).toFixed(0)}"><b>${esc(x.n)} ${m.fmt(v.v)}</b><i></i></div>` : ''; })()}</div>
     <div class="ticks">${st.filter((_, i) => i % 2 === 0 || i === st.length - 1).map(([v]) => `<span style="left:${pct(v)}%">${m.fmt(v)}</span>`).join('')}</div>
     <div class="la">Eurostat · World Bank / UN Population Division</div>`;
 }
@@ -1095,7 +1120,7 @@ const TBADGE = {ok: {l: 'Consistent', c: '#6f9cbc', v: 0}, some: {l: 'Some doubt
 const tOf = c => (TRUST.d && TRUST.d.countries[c]) || null;
 const trustV = c => { const o = tOf(c); return o && o.b ? TBADGE[o.b].v : null; };
 const ESRC = {imf: 'IMF', wb: 'World Bank'};
-const inkOf = (stops, v) => ramp(stops, v).map(x => Math.round(x + (255 - x) * .42));
+const inkOf = (stops, v) => ramp(stops, v).map(x => Math.round(x + (255 - x) * .55));
 function loadEcon() {
   if (!econP) econP = Promise.all([loadScript('data/econ.js?' + BUST()), loadScript('data/trust.js?' + BUST()).catch(() => null), loadGeo()]).then(() => {
     const d = window.GEO_ECON; ECON.d = d; ECON.s = {}; TRUST.d = window.GEO_TRUST || null;
@@ -1213,7 +1238,7 @@ function eLatest(c, k, upTo) { const s = eS(c, k), Y = upTo ?? (ECON.d ? ECON.d.
 function sbarChart(E, opt = {}) {
   const vs = E.filter(e => e.v != null).map(e => e.v);
   if (!vs.length) return '<div class="nochart">No figures published</div>';
-  const W = 360, H = 150, L = 40, R = 8, T = 10, B = 24;
+  const pj = E.findIndex(e => e.proj), W = 360, T = pj >= 0 ? 24 : 10, H = 140 + T, L = 40, R = 8, B = 24;
   let lo = Math.min(0, ...vs), hi = Math.max(0, ...vs);
   if (opt.clip && vs.length >= 12) {
     // the 90th-percentile size of a year sets the scale; anything past about twice that is off the chart
@@ -1229,10 +1254,9 @@ function sbarChart(E, opt = {}) {
   lo = Math.floor(lo / st + 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
   const ticks = []; for (let v = lo; v <= hi + st * 1e-6; v += st) ticks.push(+v.toFixed(10));
   const Y = v => T + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - T - B), slot = (W - L - R) / E.length;
-  const bw = Math.max(2, Math.min(18, slot >= 10 ? slot - 3 : slot * .72)), every = Math.ceil(E.length / 7), tick = opt.tick || (i => i % every === 0 && (E.length - 1 - i) * slot >= 34);
+  const bw = Math.max(2, Math.min(18, slot >= 10 ? slot - 3 : slot * .72)), every = Math.ceil(E.length / 7), tick = opt.tick || (i => i % every === 0 && (E.length - 1 - i) * slot >= 40);
   let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}">${fmtTick(v)}</text>`).join('');
-  const pj = E.findIndex(e => e.proj);
-  if (pj >= 0) g += `<rect class="pjz" x="${(L + pj * slot).toFixed(1)}" y="${T}" width="${((E.length - pj) * slot).toFixed(1)}" height="${H - T - B}"/><text class="pjl" x="${(W - R - 3).toFixed(1)}" y="${Y(0) > T + 18 ? T + 11 : H - B - 5}" text-anchor="end">forecast</text>`;
+  if (pj >= 0) g += `<rect class="pjz" x="${(L + pj * slot).toFixed(1)}" y="${T}" width="${((E.length - pj) * slot).toFixed(1)}" height="${H - T - B}"/><text class="pjl" x="${W - R}" y="${T - 8}" text-anchor="end">shaded: forecast</text>`;
   let last = -1; E.forEach((e, i) => { if (!e.proj && e.v != null) last = i; });
   g += E.map((e, i) => {
     const x = L + i * slot + (slot - bw) / 2, lab = tick(i) || i === E.length - 1;
@@ -1270,7 +1294,7 @@ function yearHist(c, k, to, fmt) {
   // the long-run average counts reported years only, not the IMF's estimate or projections
   const rep = ys.filter(y => y < ECON.d.year), mean = rep.length >= 10 ? {v: rep.reduce((t, y) => t + s[y], 0) / rep.length, a: rep[0], b: rep[rep.length - 1]} : null;
   const span = to - from, step = span > 30 ? 10 : span > 14 ? 5 : 2;
-  const px = 318 / (span + 1), tick = i => i === 0 || ((from + i) % step === 0 && i * px >= 26 && (span - i) * px >= 30);
+  const px = 318 / (span + 1), tick = i => i === 0 || ((from + i) % step === 0 && i * px >= 40 && (span - i) * px >= 40);
   return {html: sbarChart(E, {avg, clip: true, tick, aria: (EMET[k] ? EMET[k].long : '') + ` by year, ${from} to ${to}`}), mean};
 }
 const histHead = (t, h, fmt) => `<div class="dsec">${t}${h.mean ? `<span class="dval" title="Average of every reported year, ${h.mean.a} to ${h.mean.b}"><small>avg ${esc(fmt(h.mean.v))} since ${h.mean.a}</small></span>` : ''}</div>`;
@@ -1421,16 +1445,17 @@ function renderWorld() {
   const r = dayRange(), q = S.q.toLowerCase(), f = S.naFilter, inR = dn => !r || dn == null || (dn >= r[0] && dn <= r[1]);
   const L = [];
   if (f === 'all' || ['wh', 'fr', 'pm'].includes(f)) for (const b of naBrief()) L.push({x: b, at: b.at, lbl: BRIEF_SRC[b.src_].lbl, col: BRIEF_SRC[b.src_].c, sub: b.eo ? 'Executive Order ' + b.eo : b.sub_ || ''});
-  if ((f === 'all' && S.layers.w_news) || f === 'news') for (const n of newsFiltered()) L.push({x: n, at: n.at || n.seen, lbl: 'News', col: '#ff8a7e', sub: n.places.slice(0, 2).map(p => p.name).join(', ')});
+  if ((f === 'all' && S.layers.w_news) || f === 'news') for (const n of newsFiltered()) L.push({x: n, at: n.at || n.seen, lbl: 'News', col: '#ff8a7e', sub: n.places.slice(0, 2).map(p => p.name).join(' · ')});
   if (S.newsPlace) L.splice(0, L.length, ...L.filter(o => o.x.kind === 'news'));
   if (f === 'all' || f === 'wire') for (const x of wireFiltered()) L.push({x, at: x.at, lbl: 'S2 Wire', col: '#e9c46f', sub: x.sec || ''});
   if ((f === 'all' && S.layers.w_inc) || f === 'inc') for (const a of incFiltered('w')) L.push({x: a, at: a.at, lbl: a.t, col: incT(a).hex, sub: [REGION[a.r], casTxt(a)].filter(Boolean).join(' · ')});
-  L.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  for (const o of L) o.day = isoDay(o.x.kind === 'wire' ? o.x.date : o.at);
+  L.sort((a, b) => b.day.localeCompare(a.day) || (b.at || '').localeCompare(a.at || ''));
   const t30 = Date.now() - 30 * 864e5;
   setStats([[L.length, 'Briefing items'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).length, 'Incidents, 30d'], [(INC.w || []).filter(a => a.at && new Date(a.at) > t30).reduce((s, a) => s + a.k, 0), 'Killed, 30d']]);
   $('#feedCount').innerHTML = S.newsPlace ? `<button class="linkbtn" id="clearPlace">${esc(placeName(S.newsPlace))} · show all</button>` : 'Newest first';
-  const pin = WIRE.reports && WIRE.reports[0] && !S.q && (f === 'all' || f === 'wire') ? wireCard(WIRE.reports[0], 'Latest Wire · BLUF') : '';
-  $('#feed').innerHTML = pin + (L.length ? '' : '') + (L.length ? L.slice(0, S.feedLimit).map(o => { const d = o.at ? new Date(o.at) : null; return o.x.kind === 'news' && o.x.img ? `<button class="item brief news has-thumb${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(o.x.t)}</span><span class="m"><span style="color:${o.col}">News</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}<span>·</span><span>${ago(o.at)}</span></span></span><img class="thumb" src="${escU(o.x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm"></button>` : `<button class="item brief${o.x.id === S.selected ? ' sel' : ''}" data-id="${o.x.id}"><span class="wd"><b>${d ? d.getDate() : '–'}</b>${d ? d.toLocaleDateString('en-GB', {month: 'short'}) : ''}</span><span><span class="t">${esc(itemTitle(o.x))}</span><span class="m"><span style="color:${o.col}">${esc(o.lbl)}</span>${o.sub ? `<span>·</span><span>${esc(o.sub)}</span>` : ''}${o.at && o.x.kind !== 'inc' && o.x.kind !== 'wire' ? `<span>·</span><span>${ago(o.at)}</span>` : ''}</span></span></button>`; }).join('') + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
+  const pin = WIRE.reports && WIRE.reports[0] && !S.q && (f === 'all' || f === 'wire') ? wireCard(WIRE.reports[0], 'Latest from the S2 Wire') : '';
+  $('#feed').innerHTML = pin + (L.length ? dayRows(L.slice(0, S.feedLimit).map(o => ({id: o.x.id, t: o.x.kind === 'news' ? o.x.t : itemTitle(o.x), lbl: o.lbl, col: o.col, sub: o.sub, at: o.x.kind === 'wire' ? o.x.date : o.at, img: o.x.kind === 'news' ? o.x.img : ''}))) + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '')
     : '<div class="empty">Nothing in this period.</div>');
 }
 function naControls() {
@@ -1464,9 +1489,18 @@ function geoLayers(sel) {
       out.push(new deck.PolygonLayer({id: 'geo-sel-glow', data: selP, getPolygon: d => d.rings, filled: false, stroked: true, getLineColor: [255, 255, 255, 55], getLineWidth: 7, lineWidthUnits: 'pixels', lineJointRounded: true}));
       out.push(new deck.PolygonLayer({id: 'geo-sel', data: selP, getPolygon: d => d.rings, filled: true, getFillColor: [255, 255, 255, 22], stroked: true, getLineColor: [255, 255, 255, 240], getLineWidth: 1.8, lineWidthUnits: 'pixels', lineJointRounded: true}));
     }
-    if (tint && M.zoom >= (econ ? 4.5 : 3.5) && !(econ && m.cat)) out.push(new deck.TextLayer({id: 'geo-val', data: econ ? ECON.codes.filter(c => GEO.centre[c] && evAt(c, k, y) != null) : DEM.codes.filter(c => GEO.centre[c] && (pol || valAt(c, k, y))), getPosition: c => GEO.centre[c],
-      getText: c => econ ? m.fmt(evAt(c, k, y)) : pol ? (POL.d.countries[c] && POL.d.countries[c].hog ? POL.d.countries[c].hog.split(' ').slice(-1)[0] : '') : m.fmt(valAt(c, k, y).v), getSize: 13.5, getColor: [255, 255, 255, 240], fontWeight: 700,
-      fontFamily: FONT, characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}, updateTriggers: {getText: [econ, !!pol, k, y]}}));
+    if (tint && M.zoom >= 3 && !(econ && m.cat)) {
+      const lead = c => { const o = POL.d.countries[c]; return o && o.hog ? o.hog.split(' ').slice(-1)[0] : ''; };
+      const val = c => econ ? (evAt(c, k, y) != null ? m.fmt(evAt(c, k, y)) : '') : pol ? lead(c) : valAt(c, k, y) ? m.fmt(valAt(c, k, y).v) : '';
+      // a country is named once it is wide enough on screen to carry its label (the selected one always is)
+      const px = 256 * 2 ** M.zoom / 360, L = [];
+      for (const c of econ ? ECON.codes : DEM.codes) {
+        if (!GEO.centre[c]) continue; const t = val(c), on = isSel({code: c}); if (!t || (!on && (GEO.wide[c] || 0) * px < 44)) continue;
+        L.push({p: GEO.centre[c], t: ctryName(c) + '\n' + t, r: GEO.wide[c] || 0, must: on});
+      }
+      M.naming = L.length > 0;
+      out.push(labelLayer('geo-val', roomFor(L, M.zoom)));
+    }
   }
   if ((S.theatre === 'na' || S.theatre === 'world') && GEO.rp && NA.d) {
     if (false) out.push(new deck.PolygonLayer({id: 'reg-fill', data: GEO.rp, pickable: true, getPolygon: d => d.rings,
@@ -1620,7 +1654,7 @@ function lineChart(sets, opt = {}) {
   sets = sets.filter(s => Object.keys(s.s).length);
   const all = sets.flatMap(s => Object.entries(s.s).map(([y, v]) => [+y, v]));
   if (!all.length) return '<div class="nochart">No figures published</div>';
-  const W = 360, H = 150, L = 40, R = 52, T = 10, B = 24, fmt = opt.fmt || fmtTick;
+  const W = 360, T = opt.ref != null && opt.refLbl ? 24 : 10, H = 140 + T, L = 40, R = 52, B = 24, fmt = opt.fmt || fmtTick;
   let x0 = Math.min(...all.map(a => a[0])), x1 = Math.max(...all.map(a => a[0]));
   let lo = Math.min(...all.map(a => a[1]), opt.ref ?? Infinity, opt.zero ? 0 : Infinity), hi = Math.max(...all.map(a => a[1]), opt.ref ?? -Infinity, opt.zero ? 0 : -Infinity);
   if (opt.floor0 && lo > 0) lo = 0;
@@ -1631,11 +1665,11 @@ function lineChart(sets, opt = {}) {
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const span = x1 - x0, xs = span > 30 ? 10 : span > 14 ? 5 : span > 6 ? 2 : 1, xt = [];
   for (let y = Math.ceil(x0 / xs) * xs; y <= x1; y += xs) xt.push(y);
-  const xl = [...new Set([x0, ...xt.filter(y => X(y) - X(x0) > 30 && X(x1) - X(y) > 38), x1])];
+  const xl = [...new Set([x0, ...xt.filter(y => X(y) - X(x0) > 50 && X(x1) - X(y) > 50), x1])];
   let g = ticks.map(v => `<line class="gl${Math.abs(v) < 1e-9 && opt.zero ? ' z' : ''}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}">${fmtTick(v)}</text>`).join('');
   g += xl.map(y => `<text class="xl" x="${X(y).toFixed(1)}" y="${H - 6}" text-anchor="${y === x0 ? 'start' : y === x1 ? 'end' : 'middle'}">${y}</text>`).join('');
   if (opt.proj != null && opt.proj > x0 && opt.proj <= x1) { const px = X(opt.proj - .5); g += `<rect class="pjz" x="${px.toFixed(1)}" y="${T}" width="${(W - R - px).toFixed(1)}" height="${H - T - B}"/>`; }
-  if (opt.ref != null) g += `<line class="ref" x1="${L}" x2="${W - R}" y1="${Y(opt.ref).toFixed(1)}" y2="${Y(opt.ref).toFixed(1)}"/><text class="refl" x="${L + 4}" y="${(Y(opt.ref) - 4).toFixed(1)}">${esc(opt.refLbl || '')}</text>`;
+  if (opt.ref != null) g += `<line class="ref" x1="${L}" x2="${W - R}" y1="${Y(opt.ref).toFixed(1)}" y2="${Y(opt.ref).toFixed(1)}"/>${opt.refLbl ? `<line class="ref" x1="${L}" x2="${L + 18}" y1="${T - 12}" y2="${T - 12}"/><text class="refl" x="${L + 24}" y="${T - 8}">${esc(opt.refLbl)}</text>` : ''}`;
   const pts = s => Object.entries(s.s).map(([y, v]) => [X(+y), Y(v)]);
   if (sets.length === 1) { const p = pts(sets[0]); g += `<path class="ar" style="fill:${sets[0].c}" d="M${p[0][0].toFixed(1)},${Y(Math.max(lo, Math.min(hi, opt.zero ? 0 : lo))).toFixed(1)}${p.map(q => `L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join('')}L${p[p.length - 1][0].toFixed(1)},${Y(Math.max(lo, Math.min(hi, opt.zero ? 0 : lo))).toFixed(1)}Z"/>`; }
   g += sets.map(s => `<polyline class="ln" style="stroke:${s.c}" points="${pts(s).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`).join('');
@@ -1662,7 +1696,7 @@ function barChart(s, s2, opt = {}) {
   g += e.map(([y, v], i) => {
     const x = L + i * slot + (slot - bw) / 2, h = Y(0) - Y(v), part = s2 && s2[y] != null ? Y(0) - Y(s2[y]) : 0, last = i === e.length - 1;
     const r = `<b>${y}</b> <i style="background:${opt.c || '#8b93a1'}"></i>${opt.n || 'Total'} ${f(v)}${s2 && s2[y] != null ? ` <i style="background:${opt.c2 || '#a978e0'}"></i>${opt.n2 || 'Share'} ${f(s2[y])} (${Math.round(s2[y] / v * 100)}%)` : ''}`;
-    return `<g class="hb${last ? ' on' : ''}" data-r="${esc(r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/><path class="b" style="fill:${opt.c || '#8b93a1'}" d="${rr(+x.toFixed(1), +Y(v).toFixed(1), +bw.toFixed(1), +h.toFixed(1), 3)}"/>${part > 1 ? `<path class="b2" style="fill:${opt.c2 || '#a978e0'}" d="${rr(+x.toFixed(1), +(Y(0) - part).toFixed(1), +bw.toFixed(1), +part.toFixed(1), part < h - 2 ? 0 : 3)}"/>${part < h - 2 ? `<line class="gap" x1="${x.toFixed(1)}" x2="${(x + bw).toFixed(1)}" y1="${(Y(0) - part).toFixed(1)}" y2="${(Y(0) - part).toFixed(1)}"/>` : ''}` : ''}${(i % every === 0 && (e.length - 1 - i) * slot >= 34) || last ? `<text class="xl" x="${Math.min(x + bw / 2, W - 1).toFixed(1)}" y="${H - 6}" text-anchor="${x + bw / 2 > W - 16 ? 'end' : 'middle'}">${y}</text>` : ''}</g>`;
+    return `<g class="hb${last ? ' on' : ''}" data-r="${esc(r)}"><rect class="hit" x="${(L + i * slot).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}"/><path class="b" style="fill:${opt.c || '#8b93a1'}" d="${rr(+x.toFixed(1), +Y(v).toFixed(1), +bw.toFixed(1), +h.toFixed(1), 3)}"/>${part > 1 ? `<path class="b2" style="fill:${opt.c2 || '#a978e0'}" d="${rr(+x.toFixed(1), +(Y(0) - part).toFixed(1), +bw.toFixed(1), +part.toFixed(1), part < h - 2 ? 0 : 3)}"/>${part < h - 2 ? `<line class="gap" x1="${x.toFixed(1)}" x2="${(x + bw).toFixed(1)}" y1="${(Y(0) - part).toFixed(1)}" y2="${(Y(0) - part).toFixed(1)}"/>` : ''}` : ''}${(i % every === 0 && (e.length - 1 - i) * slot >= 40) || last ? `<text class="xl" x="${Math.min(x + bw / 2, W - 1).toFixed(1)}" y="${H - 6}" text-anchor="${x + bw / 2 > W - 16 ? 'end' : 'middle'}">${y}</text>` : ''}</g>`;
   }).join('');
   const lr = e[e.length - 1], d = `<b>${lr[0]}</b> <i style="background:${opt.c || '#8b93a1'}"></i>${opt.n || 'Total'} ${f(lr[1])}${s2 && s2[lr[0]] != null ? ` <i style="background:${opt.c2 || '#a978e0'}"></i>${opt.n2 || 'Share'} ${f(s2[lr[0]])} (${Math.round(s2[lr[0]] / lr[1] * 100)}%)` : ''}`;
   return `<div class="chart"><svg class="lc bcx" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || 'Bar chart')}">${g}</svg><div class="lcr" data-d="${esc(d)}">${d}</div></div>`;
@@ -2288,7 +2322,7 @@ function markLegend(r) {
   if (r === null || r === undefined) { m.hidden = true; return; }
   const RAMP = ASY_MODES[S.asyMode].stops.map((s, i) => [s, RAMP_P[i]]);
   let p = 100; for (let i = 0; i < RAMP.length - 1; i++) { const [a, pa] = RAMP[i], [b, pb] = RAMP[i + 1]; if (r <= b) { p = pa + (pb - pa) * (r - a) / (b - a); break; } }
-  m.hidden = false; m.style.left = p + '%'; m.querySelector('b').textContent = r.toFixed(1);
+  p = Math.max(0, Math.min(100, p)); m.hidden = false; m.style.left = p + '%'; m.style.setProperty('--p', Math.round(p)); m.querySelector('b').textContent = r.toFixed(1);
 }
 const URLS = s => (s.match(/https?:\/\/[^\s<>"']+/g) || []).slice(0, 3);
 /* the detail panel has room for context: related items around the one you opened */
@@ -2448,6 +2482,7 @@ function renderDetail(x) {
   }
   const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [];
   $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : x.kind === 'event' && REP[x.cat] ? `--tc:${REP[x.cat].c}` : ''; $('#dTag').textContent = tag;
+  if (orig.id !== $('#dBody').dataset.id) { $('#dBody').scrollTop = 0; $('#dBody').dataset.id = orig.id; }   // a new item opens at its top
   $('#dBody').innerHTML = `${hero}
     ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
     ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
@@ -2535,7 +2570,7 @@ if (S.theatre === 'uk') loadAsylum();
 // (news now lives in the World view)
 if (S.theatre === 'iran') loadInc();
 // map text (pin counts, labels) is drawn once into canvases, so wait for the font first (at most 2 s)
-const fontsP = Promise.race([Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 13px "Alte Haas Grotesk"`))), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
+const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
 loadGoogle()
   .then(() => fontsP)
   .then(() => M.init())
