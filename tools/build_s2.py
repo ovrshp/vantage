@@ -104,6 +104,27 @@ def date_of(v):
     return d.isoformat(), None
 
 
+def posted(urls):
+    """The latest day an X post linked as the source was published. The post id itself carries the time."""
+    t = [int(m.group(1)) for m in (re.search(r"//(?:www\.)?(?:x|twitter)\.com/[^/]+/status/(\d{17,20})", u) for u in urls) if m]
+    return datetime.datetime.fromtimestamp(((max(t) >> 22) + 1288834974657) / 1000, datetime.timezone.utc).date() if t else None
+
+
+def wrong_month(day, urls):
+    """The right day when S2 typed the month after the one its own source was posted in, else None.
+    An event can't happen a month after the post that reports it. Only the clear case is corrected: same day, one month out."""
+    src = posted(urls)
+    if not day or not src:
+        return None
+    typed = datetime.date.fromisoformat(day)
+    y, m = (typed.year, typed.month - 1) if typed.month > 1 else (typed.year - 1, 12)
+    try:
+        fixed = datetime.date(y, m, typed.day)
+    except ValueError:
+        return None
+    return fixed.isoformat() if abs((fixed - src).days) <= 1 else None
+
+
 # ---------------- S2's own map symbols ----------------
 ICONS, ICON_LAYERS = {}, {}
 ICON_SRC = {"irk": "Iran_Kinetic_Events/FeatureServer/3", "euk": "Kinetic_Activity_Tracker_Europe/FeatureServer/22", "ock": "KineticActivitiesTrackerOCONUS/FeatureServer/21",
@@ -206,6 +227,9 @@ def incident(a, f, src, region, tkey, dec, notes_keys, link_keys, title_key=None
     cas = {g: v for g, v in cas.items() if v[0] or v[1]}
     x = {"s": src, "r": region, "d": d, "t": NICE.get(t_raw.replace(" ", ""), words(t_raw)), "c": cat(t_raw, IR_CAT if region == "ir" else W_CAT), "tr": t_raw,
          "lat": p[0], "lng": p[1], "u": links(a, link_keys)}
+    fixed = wrong_month(d or dx, x["u"])
+    if fixed:            # dt: the day as S2 typed it, shown next to the corrected one
+        x["d"], x["dt"], dx = fixed, d or dx, None
     if dx:
         x["dx"] = dx
     mo = txt(a.get("AttackMotive") or "", 80)

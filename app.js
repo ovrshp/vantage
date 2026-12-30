@@ -33,7 +33,8 @@ const ZONE_G = {
 if (!D) { bootError('Map data is missing. Make sure the data folder sits next to index.html.'); return; }
 
 /* ---------- data ---------- */
-const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
+const isoNow = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+let todayISO = isoNow();   // moves on at midnight, see dayTurn
 const dayNum = iso => Math.round(Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10)) / DAY);
 const isoOf = n => new Date(n * DAY).toISOString().slice(0, 10);
 const prepEv = e => ({...e, kind: 'event', dn: e.date ? dayNum(e.date) : null, hay: (e.n + ' ' + (e.d || '')).toLowerCase()});
@@ -537,9 +538,30 @@ function renderIran() {
   const L = incFiltered('ir'); S.incList = L;
   setStats([[L.length, 'Events'], [L.filter(a => a.c === 'us').length, 'US strikes'], [L.filter(a => a.c === 'missile').length, 'Iranian missiles']]);
   $('#feedCount').textContent = 'S2 Underground';
-  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${INC.err || !INC.ir.length ? 'No events collected yet. The first batch arrives within 30 minutes.' : 'No events in this period.'}</div>`; return; }
-  $('#feed').innerHTML = (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + feedRows(L, incLine);
+  if (INC.err || !INC.ir.length) { $('#feed').innerHTML = '<div class="empty">No events collected yet. The first batch arrives within 30 minutes.</div>'; return; }
+  // where the log stops short of the chosen days, say so and list what the news reported there
+  const r = dayRange(), last = irLast(), gap = irBehind() && (!r || r[1] > last), none = gap && r && r[0] > last,
+    N = gap ? irNews().filter(n => { const d = newsDay(n); return (!r || (d >= r[0] && d <= r[1])) && (!S.q || n.hay.includes(S.q)); }).slice(0, 8) : [];
+  const note = gap ? `<div class="lognote"><b>${!none ? `Events are logged up to ${fmtDate(isoOf(last))}` : `Nothing logged ${{today: 'today', yesterday: 'yesterday', week: 'this week', month: 'this month'}[S.when] || 'for these days'} yet`}</b><span>S2 Underground logs these by hand and has only reached ${fmtDate(isoOf(last))}.${N.length ? ' Until it catches up, here is what the news reported.' : ''}</span></div>` + dayRows(N.map(irNewsRow)) : '';
+  if (!L.length) { $('#feed').innerHTML = note + (none ? '' : `<div class="empty">${S.q ? 'No events match your search in this period.' : 'No events of the kinds switched on in this period.'}</div>`) + (last > -Infinity && !S.q ? irLatestBtn() : ''); return; }
+  $('#feed').innerHTML = note + (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + feedRows(L, incLine);
 }
+// S2 logs Iran events by hand, often days late. The last day it covers, and whether that leaves today and yesterday out
+const irLast = () => { const T = dayNum(todayISO); return Math.max(-Infinity, ...(INC.ir || []).filter(a => a.dn != null && a.dn <= T).map(a => a.dn)); };
+const irBehind = () => { const l = irLast(); return isFinite(l) && dayNum(todayISO) - l >= 2; };
+// headlines of something that happened in Iran or the Gulf (a ship hit, an aircraft downed, a strike carried out), not talk about it
+const GULF_AT = /\biran|hormuz|persian gulf|gulf of oman|gulf region|\birgc\b|revolutionary guard|tehran/i,
+  GULF_DID = /\b(tankers?|vessels?|ships?|carriers?)\b.*\b(struck|hit|hits|hitting|mines?|fire|explodes?|sunk|sinks?|attack(ed)?|seized?|disabled?)\b|\b(disables?|seizes?|sinks?|attack(s|ed|ing)|destroy(s|ed)?|downed|downs|shoots? down|shot down|strikes?|struck|hits?|bomb(s|ed)|launch(es|ed))\b.*\b(tankers?|vessels?|ships?|carriers?|drones?|jets?|aircraft|base|missiles?|sites?|facilit(y|ies)|port|airport)\b/i,
+  GULF_TALK = /\b(weighs?|threat(s|en|ens|ened)?|warn(s|ed)?|plans?|could|would|may|might|if|over|talks?|study|condemns?|vows?|urges?|considers?|orders?|prices?)\b/i;
+const newsDay = n => { const d = isoDay(n.at || n.seen); return d ? dayNum(d) : null; };
+function irNews() {
+  if (!irBehind()) return [];
+  const l = irLast(), T = dayNum(todayISO);
+  return (NEWS.items || []).filter(n => { const d = newsDay(n); return d > l && d <= T && GULF_AT.test(n.t) && GULF_DID.test(n.t) && !GULF_TALK.test(n.t); }).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+}
+const irNewsRow = n => ({id: n.id, t: n.t, lbl: 'News', col: NEWS_HEX, at: n.at || n.seen, sub: domain(n.url)});
+const irLatestBtn = () => { const l = irLast(); return `<button class="more" id="irLatest">Show the last week logged, ${fmtDate(isoOf(l - 6))} to ${fmtDate(isoOf(l))}</button>`; };
+const irWeekLbl = () => irBehind() ? `7 days to ${fmtDate(isoOf(irLast()))}, where the log stops` : 'Last 7 days';
 
 /* ---------- The Wire: S2 Underground's daily report, paragraph by paragraph, pinned by region ---------- */
 const WIRE = {};
@@ -739,6 +761,7 @@ function renderFeed() {
 $('#feed').addEventListener('click', e => {
   if (e.target.closest('#moreBtn')) { S.feedLimit += 120; if (S.theatre === 'ua') renderFeed(); else refresh(); return; }
   if (e.target.closest('#allBtn')) { setWhen('year'); return; }
+  if (e.target.closest('#irLatest')) { const l = irLast(); S.custom = [isoOf(l - 6), isoOf(l)]; $('#dFrom').value = S.custom[0]; $('#dTo').value = S.custom[1]; setWhen('custom'); return; }
   const b = e.target.closest('.item'); if (b) select(+b.dataset.id, true);
 });
 
@@ -1528,11 +1551,12 @@ function analysisHTML(x) {
       : relHTML(social ? 'low' : 'mixed', social ? 'One social-media post, unconfirmed: treat as a lead.' : 'Mapped by hand from the linked report.');
   } else if (x.kind === 'inc') {
     const t = incT(x), same = (INC.items || []).filter(y => y.c === x.c && y.r === x.r && y.id !== x.id);
+    const late = x.r === 'ir' && irBehind(), T = late ? irLast() : dayNum(todayISO);   // compare weeks the log covers
     const s30 = same.filter(y => y.dn != null && y.dn > T - 30), near = (INC.items || []).filter(y => y.id !== x.id && kmBetween(x, y) < 50);
     rows.push(anaRow(`${t.lbl}, ${REGION[x.r]}, 30 days`, s30.length.toLocaleString(), s30.length ? `${s30.reduce((s, y) => s + (y.k || 0), 0)} killed in those` : 'none logged'));
     rows.push(anaRow('Others within 50 km', near.length.toLocaleString(), 'all time'));
     const a7 = same.filter(y => y.dn != null && y.dn > T - 7).length, b7 = same.filter(y => y.dn != null && y.dn <= T - 7 && y.dn > T - 14).length;
-    rows.push(anaRow('Same kind, this week vs last', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? '▲ picking up' : b7 > a7 * 1.5 && b7 >= 3 ? '▼ easing' : 'about steady'));
+    rows.push(anaRow(late ? `Same kind, 7 days to ${fmtDate(isoOf(T))} vs prior` : 'Same kind, this week vs last', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? '▲ picking up' : b7 > a7 * 1.5 && b7 >= 3 ? '▼ easing' : 'about steady'));
     if (x.nm && /^warning\b/i.test(x.nm)) notes.push('UKMTO (Royal Navy shipping desk): the incident is solid, blame is provisional.');
     if (x.r === 'ir') notes.push('Part of the Iran conflict: strikes, shipping attacks and losses.');
     if (x.dn == null) notes.push('Source date is in the future, likely a typo.');
@@ -1771,6 +1795,9 @@ function refreshSources() {
   loadAllSources(); setTimeout(() => { cmdRender(); }, 4000);
 }
 setInterval(refreshSources, 10 * 6e4);
+// a screen left on overnight: "today" and "yesterday" move on at midnight
+function dayTurn() { const d = isoNow(); if (d === todayISO) return; todayISO = d; $('#dFrom').max = $('#dTo').max = d; refreshSources(); refresh(); }
+setInterval(dayTurn, 3e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) dayTurn(); });
 
 /* Command view */
 const CMD = {cycle: true, order: ['ua', 'iran', 'cuba', 'world'], i: 0, t: null, left: 0, lock: null, tick: null};
@@ -1990,15 +2017,15 @@ function kpiWorld() {
 }
 function kpiIran() {
   if (!INC.ir) return group('Iran & the Gulf', [card({l: 'Loading', v: '…'})]);
-  const T = dayNum(todayISO), I = INC.ir.filter(a => a.dn != null && a.dn <= T), n = (f, a, b) => I.filter(e => f(e) && e.dn > T - a && e.dn <= T - b).length;
+  const T = irBehind() ? irLast() : dayNum(todayISO), I = INC.ir.filter(a => a.dn != null && a.dn <= T), n = (f, a, b) => I.filter(e => f(e) && e.dn > T - a && e.dn <= T - b).length;
   const daily = Array.from({length: 14}, (_, i) => I.filter(e => e.dn === T - 13 + i).length), last = I.length ? I[0] : null;
   const isUS = e => e.c === 'us', isM = e => e.c === 'missile', isSh = e => e.c === 'ship', isL = e => e.c === 'loss';
-  return group('Last 7 days', [
+  return group(irWeekLbl(), [
       card({l: 'US strikes', dot: IR_T.us.hex, v: n(isUS, 7, 0), d: delta(n(isUS, 7, 0), n(isUS, 14, 7), '', 'vs week before')}),
       card({l: 'Iranian missile strikes', dot: IR_T.missile.hex, v: n(isM, 7, 0), d: delta(n(isM, 7, 0), n(isM, 14, 7), '', 'vs week before'), tone: n(isM, 7, 0) > n(isM, 14, 7) ? 'hot' : ''}),
       card({l: 'Ships sunk or struck', dot: IR_T.ship.hex, v: n(isSh, 7, 0), d: delta(n(isSh, 7, 0), n(isSh, 14, 7), '', 'vs week before'), tone: n(isSh, 7, 0) ? 'warm' : ''})])
-    + group('Two-week trend', [card({l: 'Events, last 14 days', v: daily.reduce((a, b) => a + b, 0), viz: spark(daily, '#ff7a59'), s: last ? 'latest ' + fmtDate(last.date) : ''}),
-      card({l: 'Aircraft & warships lost', dot: IR_T.loss.hex, v: n(isL, 30, 0), s: 'last 30 days'})])
+    + group('Two-week trend', [card({l: irBehind() ? 'Events in those 14 days' : 'Events, last 14 days', v: daily.reduce((a, b) => a + b, 0), viz: spark(daily, '#ff7a59'), s: last ? 'latest ' + fmtDate(last.date) : ''}),
+      card({l: 'Aircraft & warships lost', dot: IR_T.loss.hex, v: n(isL, 30, 0), s: irBehind() ? '30 days to ' + fmtDate(isoOf(T)) : 'last 30 days'})])
     + group('Since tracking began', [card({l: 'Events logged', v: INC.ir.length.toLocaleString(), s: `${INC.ir.filter(isUS).length.toLocaleString()} US strikes · ${INC.ir.filter(isM).length} missile strikes`}),
       card({l: 'Vessels sunk', v: INC.ir.filter(e => /sunk/i.test(e.t) && isSh(e)).length, s: 'merchant ships'})]);
 }
@@ -2203,7 +2230,7 @@ const HOME = {i: 0, top: [], play: null};
 function latest(t = S.theatre) {
   const T = dayNum(todayISO), past = x => x.dn != null && x.dn <= T;
   if (t === 'ua') return events.filter(e => past(e) && !e.arch).sort((a, b) => b.dn - a.dn || b.id - a.id).map(x => ({x, row: evRow}));
-  if (t === 'iran') return (INC.ir || []).filter(past).map(x => ({x, row: incLine}));
+  if (t === 'iran') return [...irNews().map(x => ({x, row: irNewsRow, dn: newsDay(x)})), ...(INC.ir || []).filter(past).map(x => ({x, row: incLine}))];
   if (t === 'cuba') return cubaAll().map(o => ({x: o.x, row: () => cubaRow(o)}));
   if (t === 'world') return byNewest([...(NEWS.items || []).map(W_ROW.news), ...(WIRE.items || []).map(W_ROW.wire), ...(INC.w || []).filter(past).map(W_ROW.inc), ...(NA.brief || []).map(W_ROW.brief)]).map(o => ({x: o.x, row: () => worldRow(o)}));
   return [];
@@ -2212,7 +2239,8 @@ const whenTxt = at => { if (!at) return ''; const d = isoDay(at), n = dayNum(tod
 // the front page counts the last seven days, whatever range the feed is set to
 function homeWeek(L) {
   if (S.theatre === 'uk' || econOn() || !L.length) return null;
-  const since = dayNum(todayISO) - 7, W = L.map(o => o.x).filter(x => x.dn != null && x.dn > since), n = f => W.filter(f).length;
+  // the Iran log runs late: count its last seven days, not an empty week
+  const since = (S.theatre === 'iran' && irBehind() ? irLast() : dayNum(todayISO)) - 7, W = L.map(o => o.x).filter(x => x.dn != null && x.dn > since && (S.theatre !== 'iran' || x.kind === 'inc')), n = f => W.filter(f).length;
   return S.theatre === 'ua' ? [[W.length, 'Reports'], [n(e => e.cat === 'strike'), 'Strikes'], [n(e => e.cat === 'ground'), 'Ground']]
     : S.theatre === 'iran' ? [[W.length, 'Events'], [n(e => e.c === 'us'), 'US strikes'], [n(e => e.c === 'ship'), 'Ships hit']]
     : S.theatre === 'cuba' ? [[W.length, 'Reports'], [n(x => x.rel === 'confirmed'), 'Confirmed'], [n(x => x.kind === 'news' || x.rel === 'news'), 'Headlines']]
@@ -2235,7 +2263,7 @@ function homeRender() {
     h = `<h1 class="fh${t.length > 80 ? ' xl' : t.length > 48 ? ' l' : ''}"><button data-item="${head.x.id}">${esc(t)}</button></h1><p class="fm"><time>${esc(whenTxt(o.at))}</time>${homeMeta(head.x, o)}<button class="fw" data-item="${head.x.id}">Source and details</button></p>
       <div class="fs"><b>What just happened</b></div><div class="fl">${rest.map(y => { const r = y.row(y.x); return `<button data-item="${y.x.id}"><span class="fm"><time>${esc(whenTxt(r.at))}</time>${homeMeta(y.x, r)}</span><b>${esc(wireSnip(r.t, 110))}</b></button>`; }).join('')}</div>`;
   }
-  const html = `${h}${week ? '<div class="fs"><b>Last 7 days</b></div>' : ''}<div class="fk${week ? ' wk' : ''}">${stats}</div><div class="fb">${btns}</div><button class="fup iconbtn" data-pane="feed" aria-label="Open the full list"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>`;
+  const html = `${h}${week ? `<div class="fs"><b>${S.theatre === 'iran' ? irWeekLbl() : 'Last 7 days'}</b></div>` : ''}<div class="fk${week ? ' wk' : ''}" data-w="${S.theatre === 'iran' && irBehind() ? '7 days to ' + fmtDate(isoOf(irLast())) : '7 days'}">${stats}</div><div class="fb">${btns}</div><button class="fup iconbtn" data-pane="feed" aria-label="Open the full list"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>`;
   const box = $('#front'); if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
   HOME.top = top.slice(0, 12); if (HOME.i >= HOME.top.length) HOME.i = 0;
   nowRender(); daysRender(L);
@@ -2255,7 +2283,7 @@ $('#nowNext').onclick = () => { nowPlay(false); nowStep(1); };
 // reports per day over two weeks; the days inside the chosen date range are lit
 function daysRender(L) {
   const el = $('#days'), T = dayNum(todayISO), n = Array(14).fill(0); el.hidden = !L.length; if (!L.length) return;
-  for (const {x} of L) { const i = x.dn == null ? -1 : x.dn - T + 13; if (i >= 0 && i < 14) n[i]++; }
+  for (const {x, dn = x.dn} of L) { const i = dn == null ? -1 : dn - T + 13; if (i >= 0 && i < 14) n[i]++; }
   const mx = Math.max(...n, 1), r = dayRange(), sum = n.reduce((a, b) => a + b, 0);
   el.innerHTML = `<div class="dn"><b>${sum.toLocaleString()}</b><span>in 14 days</span></div><div class="db">${n.map((v, i) => { const d = T - 13 + i, iso = isoOf(d); return `<button data-day="${iso}" class="${!r || (d >= r[0] && d <= r[1]) ? 'on' : ''}" aria-label="${fmtDate(iso)}: ${plural(v, 'report')}" title="${fmtDate(iso)}: ${plural(v, 'report')}"><i style="height:${v ? Math.max(6, v / mx * 100).toFixed(0) : 0}%"></i></button>`; }).join('')}<div class="dx"><span>${fmtDate(isoOf(T - 13))}</span><span>${fmtDate(isoOf(T - 6))}</span><span>Today</span></div></div>`;
 }
@@ -2295,7 +2323,7 @@ function setTheatre(t, fly = true) {
   closeDetail();
   if (t === 'uk') loadAsylum();
   if (t === 'news') { S.newsPlace = null; loadNews(); }
-  if (t === 'iran') { loadInc(); loadRef('iran'); }
+  if (t === 'iran') { loadInc(); loadNews(); loadRef('iran'); }
   S.cuPlace = null; cubaControls(); if (t === 'cuba') { loadCuba(); loadNews(); loadWire(); }
   if (t === 'eu' || t === 'world') loadDem();
   if (t === 'na' || t === 'world') loadNA();
@@ -2561,7 +2589,7 @@ function splitTitle(s) {
 function select(id, fly) {
   const x = byId.get(id); if (!x) return;
   S.selected = id;
-  if (ready) { M.restyle(); if (fly) M.flyTo(x); }
+  if (ready) { M.restyle(); if (fly && !(S.theatre === 'iran' && x.kind === 'news')) M.flyTo(x); }   // Iran headlines have no exact spot
   document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel'));
   const it = document.querySelector(`.item[data-id="${id}"]`);
   if (it) { it.classList.add('sel'); const f = $('#feed'), top = it.offsetTop - f.offsetTop; if (top < f.scrollTop || top + it.offsetHeight > f.scrollTop + f.clientHeight) f.scrollTo({top: top - 40, behavior: 'smooth'}); }
@@ -2658,6 +2686,7 @@ function renderDetail(x) {
     hero = x.date ? `<div class="dhero">${icH}<div class="dday">${new Date(x.date + 'T12:00:00').getDate()}</div><div><div class="dmon">${new Date(x.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${REGION[x.r]} · ${ago_ === 0 ? 'today' : ago_ === 1 ? 'yesterday' : ago_ + ' days ago'}</div></div></div>`
       : `<div class="dhero und">${icH}<div class="dday">Date unclear</div><div><div class="dwk">Entered as ${esc(fmtLong(x.dx))}, which hasn't happened yet: likely a typo at the source</div></div></div>`;
     title = x.n !== x.t ? x.n : ''; body = x.o && x.o.replace(/\.$/, '') !== x.n ? x.o : ''; if (x.nm && /^warning\b/i.test(x.nm)) body = (body ? body + '\n\n' : '') + 'UKMTO ' + x.nm.toLowerCase() + '.';
+    if (x.dt) body = (body ? body + '\n\n' : '') + `S2 entered this as ${fmtLong(x.dt)}. The post it links to is a month older, so the month is corrected here.`;
     const CL = {civilian: 'Civilians', friendly: 'Friendly', enemy: 'Enemy', neutral: 'Neutral', unknown: 'Unknown'};
     const cas = Object.entries(x.cas || {});
     x = {...x, l: x.u || [], img: [], _bars: (cas.length ? `<div class="dsec">Reported casualties</div><div class="wxgrid">${cas.map(([g, [k, w]]) => `<div><span>${CL[g] || g}</span><b>${k} killed</b><small>${w} wounded</small></div>`).join('')}</div>` : '')
@@ -2826,7 +2855,7 @@ document.body.dataset.theatre = S.theatre; document.querySelectorAll('#when butt
 if (S.layers.archive) loadArchive();
 if (S.theatre === 'uk') loadAsylum();
 // (news now lives in the World view)
-if (S.theatre === 'iran') loadInc();
+if (S.theatre === 'iran') { loadInc(); loadNews(); }
 // map text (pin counts, labels) is drawn once into canvases, so wait for the font first (at most 2 s)
 const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
 fontsP
