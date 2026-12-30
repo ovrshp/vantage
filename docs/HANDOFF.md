@@ -14,7 +14,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **Repository secrets** (GitHub → Settings → Secrets; never put them in code):
   - `FIRMS_KEY`: the NASA FIRMS key, used by `fires.yml`.
   - `AISSTREAM_KEY`: set up but not used yet. Ship tracking is still waiting on this key.
-- **Google Maps key:** in `config.js`. It is public by design. It should be limited to the referrer `https://ovrshp.github.io/*` in Google Cloud.
+- **Google Maps key:** in `config.js`. It is public by design. It should be limited to the referrer `https://ovrshp.github.io/*` in Google Cloud. On 30 Dec 2026 it was still a Maps Demo Key, capped at 100 map loads a day: automated tests must stub Google Maps, or the live site goes down for the day.
 - **Cloudflare relay for live flights:** `https://vantage-relay.peppethefroggo.workers.dev`. It forwards adsb.lol and only answers requests from ovrshp.github.io.
 - **Data hosts:** the cloud workspace can't reach most of them (arcgis.com, obsidian, Wikidata and so on). Collectors therefore run in **GitHub Actions**. Inspect data hosts from the **built-in browser**, using fetch inside the page.
 - **Testing:** serve the repo with `python3 -m http.server 8765`, then run Playwright with system Chrome (`/usr/bin/google-chrome`), stubbing Google Maps and deck.gl. The test scripts lived in `/home/claude/test` in the old session and will need recreating: `sweep.py` (full click-through at 1600/1280/390, overlap and error checks) and `deckstub2.js` (runs every layer accessor to catch errors). Then check the live site in the built-in browser.
@@ -81,8 +81,8 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **Bottom bar:** top stories (with a play button), the key figures, and a 14-day bar chart where clicking a day filters the feed. The figures scroll with the wheel, drag or arrow. Hidden on phones.
 - **Right rail:** basemap, layer shortcuts, then zoom and full map.
 - **Phones:** tabs sit in a bottom bar, the headline is a card above it, and the panel and details open as sheets.
-- **Toasts and the colour key:** small solid cards.
-- **Visual language:** navy background (`#030817`), solid dark cards with a blue glow at the top (no glass), warm white text. White = selected or the main button. Cyan (`#79d8ee`) = data, news and switches. Amber, green and red are for reliability and event types only. Gold is kept for the logo, the S2 Wire and the ring on a clicked pin.
+- **Toasts and the colour key:** small glass cards.
+- **Visual language:** glass panels over a navy map (Pavle, 30 Dec 2026): the map shows through blurred, a coloured glow drifts across the top, a soft light follows the pointer, and the detail panel's glow takes the colour of the open story. The recipe is one block in `app.css` ("glass"), with a solid fallback. Keep small grey text at 4.5:1 or better over the light Economy map. White = selected or the main button. Cyan (`#79d8ee`) = data, news and switches. Amber, green and red are for reliability and event types only. Gold is kept for the logo, the S2 Wire and the ring on a clicked pin.
 - **Logo:** a glass and gold eight-pointed Star of Bethlehem. Favicon and app icons are in `icons/`.
 
 ## Security in place
