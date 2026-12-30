@@ -12,7 +12,8 @@ ARC = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services"
 UA = {"User-Agent": "Mozilla/5.0 (Vantage census layer)"}
 log = []
 
-# TS021 categories grouped for the panel
+# TS021 categories grouped for the panel. The table also carries a subtotal per heading ("Asian, Asian British or Asian Welsh")
+# next to its parts ("Asian, Asian British or Asian Welsh: Indian"); only the parts, which have a colon, are counted.
 GROUPS = [
     ("White British", r"^White: English, Welsh, Scottish, Northern Irish or British"),
     ("White Irish", r"^White: Irish"),
@@ -73,9 +74,13 @@ def main():
             lab, v = r["C2021_ETH_20_NAME"], float(r["OBS_VALUE"] or 0)
             if lab.lower().startswith("total"):
                 a["total"] = v; continue
+            if ":" not in lab: continue
             for g, rx in GROUPS:
                 if re.match(rx, lab):
                     a["g"][g] += v; break
+        # every resident is in exactly one group, so the groups must add up to the council's total (ONS rounding aside)
+        off = [f"{a['n']} {sum(a['g'].values()) / a['total']:.3f}" for a in areas.values() if a["total"] and abs(sum(a["g"].values()) / a["total"] - 1) > .005]
+        if off: raise RuntimeError(f"groups do not add up to the total in {len(off)} councils: {off[:5]}")
         # districts merged in April 2023: add them up into today's councils
         MERGE = {"E06000063": ("Cumberland", ["E07000026", "E07000028", "E07000029"]),
                  "E06000064": ("Westmorland and Furness", ["E07000027", "E07000030", "E07000031"]),
