@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' blob: https://maps.googleapis.com https://*.googleapis.com https://*.gstatic.com https://*.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://vantage-relay.peppethefroggo.workers.dev https://api.open-meteo.com https://api.ioda.inetintel.cc.gatech.edu https://api.bigdatacloud.net https://api.rainviewer.com https://ais.openwaters.io https://api.adsbdb.com https://en.wikipedia.org; worker-src 'self' blob:; frame-src https://*.google.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' blob: https://maps.googleapis.com https://*.googleapis.com https://*.gstatic.com https://*.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://tiles.openfreemap.org https://tiles.maps.eox.at https://vantage-relay.peppethefroggo.workers.dev https://api.open-meteo.com https://api.ioda.inetintel.cc.gatech.edu https://api.bigdatacloud.net https://ais.openwaters.io https://api.adsbdb.com https://en.wikipedia.org; worker-src 'self' blob:; frame-src https://*.google.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>North Star · Live intelligence map</title>
@@ -15,11 +15,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="North Star">
 <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=1798605886">
+<link rel="stylesheet" href="vendor/maplibre-gl-5.24.2.css">
+<link rel="stylesheet" href="app.css?v=1798606088">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
 <div id="vignette"></div>
+<div id="credit"></div>
 
 <!-- Top bar -->
 <header id="topbar">
@@ -201,12 +203,14 @@
   </div>
 </div>
 
+<script src="vendor/maplibre-gl-5.24.2.min.js"></script>
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1798605886"></script>
-<script src="data/data.js?v=1798605886"></script>
-<script src="data/icons.js?v=1798605886"></script>
-<script src="pins.js?v=1798605886"></script>
-<script src="same-story.js?v=1798605886"></script>
-<script src="app.js?v=1798605886"></script>
+<script src="config.js?v=1798606088"></script>
+<script src="data/data.js?v=1798606088"></script>
+<script src="data/icons.js?v=1798606088"></script>
+<script src="pins.js?v=1798606088"></script>
+<script src="same-story.js?v=1798606088"></script>
+<script src="basemap.js?v=1798606088"></script>
+<script src="app.js?v=1798606088"></script>
 </body>
 </html>
