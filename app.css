@@ -7,12 +7,15 @@
    ===================================================================== */
 
 /* ---------- tokens ---------- */
-/* Look modelled on cubasitrep.com (Dec 2026): near-black navy, solid surfaces without gloss, a faint blue glow at the
-   top of cards, white for what is selected, cyan for live data, amber for caution, large tight headlines. */
+/* Look modelled on cubasitrep.com (Dec 2026): near-black navy, a blue glow at the top of cards, white for what is
+   selected, cyan for live data, amber for caution, large tight headlines. Surfaces are glass (Pavle, 30 Dec 2026):
+   the map shows through blurred, and the glow drifts, follows the pointer and takes the colour of the open story. */
+@property --gl{syntax:"<color>";inherits:true;initial-value:#2450ab}
+@property --lit{syntax:"<number>";inherits:false;initial-value:0}
 :root{
   color-scheme:dark;
   /* ink */
-  --ink:#faf9f4; --ink2:#ccd6ea; --ink3:#9aa8c3;
+  --ink:#faf9f4; --ink2:#ccd6ea; --ink3:#b0bdd5;
   /* accent: cyan for data, links and focus; white fills mark what is selected; gold belongs to the star and the S2 Wire */
   --cyan:#79d8ee; --cyan-a:rgba(121,216,238,.14); --on:#e9eef7; --on-ink:#0b1120;
   --gold:#e9c46f; --gold-a:rgba(233,196,111,.14);
@@ -22,8 +25,12 @@
   --bg:#030817;
   --hair:rgba(214,230,255,.09); --hair2:rgba(214,230,255,.16);
   --fill:rgba(214,230,255,.055); --fill2:rgba(214,230,255,.1); --fill3:rgba(214,230,255,.15);
-  --card:radial-gradient(130% 260px at 50% 0,#1c3a7a,transparent 74%),#070d1c;
-  --bar-bg:rgba(16,23,30,.96); --plate:#0d1322;
+  /* glass: the blur dims what is behind it as well, so text stays readable over the light economy map */
+  --blur:blur(24px) saturate(2.1) brightness(.66);
+  --card:rgba(17,28,57,.6); --bar-bg:rgba(22,34,62,.5); --plate:rgba(18,28,54,.7);
+  --sheen:linear-gradient(152deg,rgba(226,238,255,.13),rgba(226,238,255,.03) 24%,transparent 46%,rgba(226,238,255,.045));
+  --soft:--lit .45s,--gl .7s;   /* fades for the light and the glow; add it to any transition set on a glass element */
+  --edge:inset 0 1px 0 rgba(226,238,255,.3),inset 0 0 0 1px rgba(214,230,255,.13);
   --drop:0 1px 3px rgba(0,0,0,.45),0 22px 54px -14px rgba(0,0,0,.75);
   /* shape */
   --r-xl:26px; --r-lg:20px; --r-md:14px; --r-sm:12px; --r-xs:8px;
@@ -69,10 +76,27 @@ body.nopanel:not(.bare):not(.cmd) #vignette::after{opacity:1}
 gmp-map-3d{--gmp-map-3d-background:var(--bg)}
 
 /* ---------- shared parts ---------- */
-/* two solid surfaces: cards (panels you read) carry the blue glow, bars and pills (controls) are plain */
-#panel,#detail,#cmdSide,#away .sheet,#bomb.list{background:var(--card);box-shadow:var(--drop)}
-.seg,.pill3d,.rgrp,#base,.legendcard,#cmdTicker{background:var(--bar-bg);box-shadow:var(--drop)}
-#tip,#toast,#bomb.one{background:var(--plate);box-shadow:var(--drop)}
+/* glass. Cards (panels you read) carry the coloured glow, bars and pills (controls) are plain, plates (small pop-ups)
+   are the densest. Never put opacity, a mask or a filter on a parent of these: it switches the blur off */
+#panel,#detail,#cmdSide,#away .sheet,#bomb.list,.seg,.pill3d,.rgrp,#base,.legendcard,#cmdTicker,#tip,#toast,#bomb.one{
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),var(--drop);
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,0px),rgba(190,216,255,calc(var(--lit)*.17)),transparent 72%),var(--sheen),var(--tint);
+  transition:var(--soft)}
+#panel,#detail,#cmdSide,#away .sheet,#bomb.list{--tint:var(--card)}
+.seg,.pill3d,.rgrp,#base,.legendcard,#cmdTicker{--tint:var(--bar-bg)}
+#tip,#toast,#bomb.one{--tint:var(--plate)}
+.lit{--lit:1}
+/* the glow: two lights that take turns, so it seems to drift across the top. Only opacity moves, a few steps a second,
+   which keeps an all-day wall screen cool */
+:is(#panel,#detail,#cmdSide,#away .sheet,#bomb.list)::before,:is(#panel,#detail,#cmdSide,#away .sheet,#bomb.list)::after{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;animation:drift 9s steps(54) infinite alternate}
+:is(#panel,#detail,#cmdSide,#away .sheet,#bomb.list)::before{background:radial-gradient(105% 270px at 12% -10px,color-mix(in srgb,var(--gl) 88%,transparent),transparent 76%)}
+:is(#panel,#detail,#cmdSide,#away .sheet,#bomb.list)::after{animation-direction:alternate-reverse;
+  background:radial-gradient(105% 250px at 92% -10px,color-mix(in srgb,var(--gl) 72%,#3fa9d6 18%),transparent 74%),radial-gradient(90% 200px at 100% 104%,color-mix(in srgb,var(--gl) 38%,transparent),transparent 72%)}
+@keyframes drift{from{opacity:.95}to{opacity:.22}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--card:rgba(7,13,28,.97);--bar-bg:rgba(16,23,30,.96);--plate:#0d1322}}
+@media (prefers-reduced-transparency:reduce){:root{--card:rgba(7,13,28,.97);--bar-bg:rgba(16,23,30,.96);--plate:#0d1322}}
+#cmdSide,#away .sheet,#bomb.list{isolation:isolate}
 #topbar,#panel,#detail{isolation:isolate}
 
 /* icon buttons */
@@ -206,7 +230,7 @@ body.cmd #front{display:none}
 
 /* ---------- left panel ---------- */
 #panel{position:fixed;top:var(--top);left:var(--gap);bottom:calc(var(--foot) + var(--base) + 12px);width:var(--pw);z-index:4;display:flex;flex-direction:column;padding-bottom:4px;overflow:hidden;
-  border-radius:var(--r-xl);transition:transform .35s var(--ease),opacity .3s,visibility .35s}
+  border-radius:var(--r-xl);transition:var(--soft),transform .35s var(--ease),opacity .3s,visibility .35s}
 #panel>*{flex:none}
 #panel>#feed,#panel>.pane{flex:1 1 auto;min-height:0}
 body.nopanel #panel{transform:translateX(calc(-100% - 40px));opacity:0;pointer-events:none;visibility:hidden}
@@ -399,7 +423,7 @@ body[data-theatre=uk] .range{display:none}
 
 /* ---------- detail panel (right) ---------- */
 #detail{position:fixed;top:var(--top);right:var(--gap);bottom:var(--foot);width:var(--dw);z-index:4;display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r-xl);
-  transform:translateX(calc(100% + 40px));opacity:0;transition:transform .4s var(--ease),opacity .3s}
+  transform:translateX(calc(100% + 40px));opacity:0;transition:var(--soft),transform .4s var(--ease),opacity .3s}
 #detail.open{transform:none;opacity:1}
 .dtop{display:flex;justify-content:space-between;align-items:center;padding:12px 10px 4px 16px}
 .dnav{display:flex;gap:6px}
@@ -620,7 +644,7 @@ body:has(#detail.open) .rail{right:calc(var(--dw) + var(--gap) + 12px)}
 body:not([data-theatre=world]) #dock .wonly-btn{display:none}
 
 /* ---------- bottom bar: top stories | key figures | reports per day ---------- */
-#base{position:fixed;left:var(--gap);right:var(--gap);bottom:var(--foot);height:var(--base);z-index:4;display:flex;align-items:center;padding:0 20px 0 8px;border-radius:var(--r-xl);transition:right .3s var(--ease),opacity .2s;container:base/inline-size}
+#base{position:fixed;left:var(--gap);right:var(--gap);bottom:var(--foot);height:var(--base);z-index:4;display:flex;align-items:center;padding:0 20px 0 8px;border-radius:var(--r-xl);transition:var(--soft),right .3s var(--ease),opacity .2s;container:base/inline-size}
 body:has(#detail.open) #base{right:calc(var(--dw) + var(--gap) + 12px)}
 #nowPlay{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:88px;font-size:13px;font-weight:600}
 #nowPlay i{display:grid;place-items:center;width:34px;height:28px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--hair2)}
@@ -682,7 +706,7 @@ button.nt:hover b{text-decoration:underline;text-decoration-thickness:1px;text-u
 body.bare :is(#panel,#front,#base,.legendcard){display:none!important}
 
 /* ---------- legends (colour keys) ---------- */
-.legendcard{position:fixed;left:calc(var(--pw) + var(--gap) + 12px);bottom:calc(var(--foot) + var(--base) + 12px);z-index:4;width:236px;padding:10px 12px 10px;border-radius:16px;font-size:12px;color:var(--ink2);transition:left .3s var(--ease)}
+.legendcard{position:fixed;left:calc(var(--pw) + var(--gap) + 12px);bottom:calc(var(--foot) + var(--base) + 12px);z-index:4;width:236px;padding:10px 12px 10px;border-radius:16px;font-size:12px;color:var(--ink2);transition:var(--soft),left .3s var(--ease)}
 body.nopanel .legendcard{left:calc(var(--gap) + 460px)}
 .legendcard .lt{margin-bottom:6px;color:var(--ink2)}
 .legendcard .ramp{height:7px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);background:linear-gradient(90deg,#28344a,#2c5e7a 8%,#348c92 17%,#8cc46e 33%,#f6ce58 58%,#ff7846)}
@@ -757,7 +781,7 @@ body.nopanel .legendcard{left:calc(var(--gap) + 460px)}
 #view3d .close{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:2}
 
 /* ---------- While you were away ---------- */
-#away{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,6,9,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#away{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,8,20,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #away .sheet{width:min(640px,100%);max-height:88vh;overflow:auto;padding:22px 22px 18px;border-radius:26px}
 #away header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
 #away h2{margin:0;font-size:23px;font-weight:600}
@@ -856,9 +880,7 @@ body.cmd .rail{margin-top:-30px}
   #topbar>.pill3d{width:var(--bar);padding:0;justify-content:center;font-size:0}
   .tbmid .search{display:none}
   /* the views are the app's tab bar, in thumb reach */
-  .seg.theatre{position:fixed;left:var(--gap);right:var(--gap);bottom:var(--foot);z-index:6;height:var(--nav);gap:2px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:31px;background:#10171e}
-  .seg.theatre::before{content:"";position:fixed;z-index:-1;left:0;right:0;bottom:0;height:calc(var(--foot) + var(--nav) + 26px);pointer-events:none}
-  body:is(:not(.nopanel),:has(#detail.open)) .seg.theatre::before{background:linear-gradient(0deg,#070d1c calc(100% - 26px),transparent)}
+  .seg.theatre{position:fixed;left:var(--gap);right:var(--gap);bottom:var(--foot);z-index:6;height:var(--nav);gap:2px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:31px}
   .seg.theatre button{flex-direction:column;gap:6px;height:auto;padding:0!important;border-radius:27px;font-size:12.5px;line-height:1.1}
   .seg.theatre button .flag{display:block;width:22px;height:15px}
   .seg.theatre button svg{display:block;width:18px;height:18px;margin:-1px 0 -2px}
@@ -866,7 +888,7 @@ body.cmd .rail{margin-top:-30px}
   .seg.lens{position:fixed;top:62px;left:var(--gap);height:38px}
   .seg.lens button{height:30px;padding:0 14px!important;font-size:13.5px}
   /* front page: a card above the tab bar, opens into the full list */
-  body.nopanel #front{display:block;left:var(--gap);right:var(--gap);bottom:var(--stack);width:auto;padding:13px 16px 14px;border-radius:24px;background:var(--card);box-shadow:var(--drop)}
+  body.nopanel #front{display:block;left:var(--gap);right:var(--gap);bottom:var(--stack);width:auto;padding:13px 16px 14px;border-radius:24px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),var(--drop);background:radial-gradient(130% 190px at 50% -10px,color-mix(in srgb,var(--gl) 80%,transparent),transparent 78%),var(--sheen),var(--card)}
   #front .fh{margin:5px 0 0;font-size:19px;font-weight:600;line-height:1.24;letter-spacing:-.014em}
   #front .fh button{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   #front :is(.fs,.fl,.fb,.fw){display:none}
@@ -882,13 +904,15 @@ body.cmd .rail{margin-top:-30px}
   .fup{display:grid;position:absolute;top:11px;right:11px;width:38px;height:38px;background:var(--fill3)}
   /* the panel and the detail are bottom sheets that run under the tab bar */
   #panel,#detail{left:0;right:0;bottom:0;width:auto;border-radius:26px 26px 0 0}
-  #panel{top:42dvh;transition:transform .35s var(--ease),opacity .3s,top .3s var(--ease),visibility .35s}
+  #panel{top:42dvh;transition:var(--soft),transform .35s var(--ease),opacity .3s,top .3s var(--ease),visibility .35s}
   body.tall #panel{top:var(--top)}
   body.nopanel #panel{transform:translateY(100%)}
   #panel>:is(#feed,.pane){padding-bottom:calc(var(--stack) + 6px)}
   #grab{display:block;height:20px;touch-action:none}
   #grab::before{content:"";display:block;width:44px;height:5px;margin:8px auto 0;border-radius:3px;background:rgba(214,230,255,.45)}
   .ptabs{margin-top:2px}
+  /* lists fade out before the tab bar, so nothing reads through or under it */
+  #panel>:is(#feed,.pane),#dBody{-webkit-mask-image:linear-gradient(0deg,transparent calc(var(--stack) - 22px),#000 calc(var(--stack) + 14px));mask-image:linear-gradient(0deg,transparent calc(var(--stack) - 22px),#000 calc(var(--stack) + 14px))}
   #detail{top:auto;max-height:calc(100dvh - var(--top));transform:translateY(100%)}
   #detail.open{transform:none}
   #dBody{padding-bottom:calc(var(--stack) + 6px)}
