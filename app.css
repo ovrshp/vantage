@@ -866,7 +866,8 @@ body[data-theatre=news]:not(.cmd){background:radial-gradient(900px 420px at 74% 
 #news .item.line{padding:11px 10px;border-radius:var(--r-sm)}
 #news .item .m .k::before{display:none}
 #news .item .m .k{color:var(--ink2)}
-.nfull{color:var(--cyan)}
+#news .item .m em{font-style:normal}
+.item .m .nfull{color:var(--cyan)}
 .nfull::before{content:"·";margin-right:6px;color:var(--ink3)}
 #newsRead{min-height:0;overflow-y:auto;padding:6px 32px 60px;outline:0}
 #newsRead>*{max-width:680px;margin-left:auto;margin-right:auto}

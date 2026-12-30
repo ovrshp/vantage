@@ -2870,6 +2870,7 @@ document.body.dataset.theatre = S.theatre; document.querySelectorAll('#when butt
 if (S.layers.archive) loadArchive();
 if (S.theatre === 'uk') loadAsylum();
 if (S.theatre === 'iran') loadInc();
+if (S.theatre === 'news') { loadNews(); loadCuba(); loadWire(); newsTab().load(); }   // text needs no map, so it does not wait for one
 // map text (pin counts, labels) is drawn once into canvases, so wait for the font first (at most 2 s)
 const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
 loadGoogle()

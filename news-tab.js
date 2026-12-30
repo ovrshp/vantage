@@ -4,7 +4,7 @@
 (function (root) {
 'use strict';
 root.NewsTab = function (A) {
-  const {$, S, esc, escU, SameStory} = A, box = $('#news'), list = $('#newsList'), read = $('#newsRead');
+  const {$, S, esc, escU} = A, box = $('#news'), list = $('#newsList'), read = $('#newsRead');
   const N = {sel: null, filt: 'all', limit: 80, arts: null, artP: null, pubs: null, pubP: null, bodies: new Map(), pub: null, list: []};
   const LINK = '<svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg>', BACK = '<svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>';
   const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
@@ -52,8 +52,10 @@ root.NewsTab = function (A) {
   const shown = () => stories().filter(o => FILT[N.filt][1](o) && (!S.q || o.hay.includes(S.q)));
 
   /* ---------- the list ---------- */
-  const put = (el, html) => { if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; return true; } return false; };
-  const rowHTML = o => `<button class="item line${o.id === N.sel ? ' sel' : ''}" data-story="${esc(o.id)}"><span><span class="t">${esc(o.t)}</span><span class="m"><span class="k">${esc(o.lead.name)}</span>${o.names.length > 1 ? `<span>+${o.names.length - 1}</span>` : ''}${o.full ? `<span class="nfull">Full text, ${mins(o.w)} min</span>` : ''}<time>${esc(A.rowTime(o.at))}</time></span></span></button>`;
+  const last = new Map();
+  const put = (el, html) => { if (last.get(el) === html) return false; const y = el.scrollTop; last.set(el, html); el.innerHTML = html; el.scrollTop = y; return true; };
+  const mark = () => { let hit = null; for (const n of list.querySelectorAll('[data-story]')) if (n.classList.toggle('sel', n.dataset.story === N.sel)) hit = n; return hit; };
+  const rowHTML = o => `<button class="item line" data-story="${esc(o.id)}"><span><span class="t">${esc(o.t)}</span><span class="m"><span class="k">${esc(o.lead.name)}</span>${o.names.length > 1 ? `<em>+${o.names.length - 1}</em>` : ''}${o.full ? `<em class="nfull">Full text, ${mins(o.w)} min</em>` : ''}<time>${esc(A.rowTime(o.at))}</time></span></span></button>`;
   function render() {
     if (S.theatre !== 'news') return;
     const all = stories(), L = N.list = shown(), chips = Object.entries(FILT).filter(([k]) => k === N.filt || k === 'all' || all.some(FILT[k][1]));
@@ -62,7 +64,7 @@ root.NewsTab = function (A) {
     put(list, L.length ? L.slice(0, N.limit).map(o => { const d = A.isoDay(o.at), h = d !== day ? `<div class="dayh">${A.dayLabel(d)}</div>` : ''; day = d; return h + rowHTML(o); }).join('') + (L.length > N.limit ? '<button class="more" data-more>Show more</button>' : '')
       : `<div class="empty">${!N.arts ? 'Loading the news…' : S.q ? 'No story matches that search.' : 'No stories here yet.'}</div>`);
     if (!all.some(o => o.id === N.sel)) { N.sel = null; if (!A.isPhone() && L[0]) { open(L[0].id, true); return; } }
-    article();
+    mark(); article();
   }
 
   /* ---------- the reader ---------- */
@@ -74,6 +76,8 @@ root.NewsTab = function (A) {
       out += k === 'h' ? `<h2>${h}</h2>` : k === 'q' ? `<blockquote>${h}</blockquote>` : k === 'l' ? `<li>${h}</li>` : `<p>${h}</p>`; }
     return out + (li ? '</ul>' : '');
   }
+  // summaries are cut to length when they are collected: stop at the last whole sentence rather than in the middle of one
+  const whole = d => { if (!/…$/.test(d)) return d; const m = d.match(/^[\s\S]{70,}[.!?]["'”’)]?(?=\s)/); return m ? m[0] : d; };
   function article() {
     const o = stories().find(x => x.id === N.sel); box.classList.toggle('reading', !!o && N.opened);
     if (!o) { put(read, '<div class="empty">Pick a story to read it here.</div>'); return; }
@@ -83,14 +87,14 @@ root.NewsTab = function (A) {
       if (b && b.b) text = bodyHTML(b.b) + (b.px ? `<img class="npx" src="${escU(b.px)}" alt="" width="1" height="1">` : '');
       else { text = `<p>${esc(o.d)}</p><p class="nnote">${b ? 'The text could not be loaded. Use the link to the original.' : 'Loading the article…'}</p>`;
         if (!b) { N.bodies.set(o.art.id, {}); json(`data/articles/${o.art.id}.json`).then(d => N.bodies.set(o.art.id, d)).catch(() => N.bodies.set(o.art.id, {err: 1})).then(article); } } }
-    else text = (o.d ? `<p>${esc(o.d)}</p>` : '') + `<p class="nnote">${o.by ? `Short summary by ${esc(o.by)}. ` : o.d ? 'The outlet\'s own short description. ' : ''}${esc(o.lead.name)} has not opened its articles for republishing, so the full text is on its site.</p>`;
+    else text = (o.d ? `<p>${esc(whole(o.d))}</p>` : '') + `<p class="nnote">${o.by ? `Short summary by ${esc(o.by)}. ` : o.d ? 'The outlet\'s own short description. ' : ''}${esc(o.lead.name)} has not opened its articles for republishing, so the full text is on its site.</p>`;
     const names = o.names.filter(n => outlet(n) !== o.lead && n !== o.lead.name);
     const lic = o.lic ? `<p class="nnote">${o.full ? 'Republished' : 'Introduction republished'} from ${esc(o.lead.name)} under <a href="${escU(o.lic[1])}" target="_blank" rel="noopener noreferrer">${esc(o.lic[0])}</a>. Pictures and embeds left out.</p>` : '';
     const html = `<button class="nback" data-back>${BACK}All stories</button>
       <div class="fm"><b class="npub">${esc(o.lead.name)}</b><time>${esc(A.whenTxt(o.at))}</time>${o.rel}${o.full ? `<span>${mins(o.w)} min read</span>` : ''}</div>
       <h1>${esc(o.t)}</h1>${o.by_ ? `<p class="nby">${esc(o.by_)}</p>` : ''}
       <div class="ntext">${text}</div>${lic}
-      <a class="cta" href="${escU(o.url)}" target="_blank" rel="noopener noreferrer"><span class="ct"><b>${o.full ? 'Open the original' : 'Read the full article'}</b><small>${esc(A.domain(o.url))}</small></span>${LINK}</a>
+      <a class="cta" href="${escU(o.url)}" target="_blank" rel="noopener noreferrer"><span class="ct"><b>${o.full ? 'Open the original' : `Read the full article at ${esc(o.lead.name)}`}</b><small>${esc(A.domain(o.url))}</small></span>${LINK}</a>
       ${o.also.length ? `<h3>Other reports of this story</h3><div class="nalso">${o.also.slice(0, 8).map(r => `<a href="${escU(r.url)}" target="_blank" rel="noopener noreferrer"><b>${esc((r.o || []).slice(0, 2).join(', ') || (r.src === 'afpost' ? 'AF Post' : 'Disclose.tv'))}</b><span>${esc(r.t)}</span></a>`).join('')}</div>`
         : names.length ? `<p class="nnote">Also reported by ${esc(names.join(', '))}.</p>` : ''}
       ${behind(o)}${more(o)}`;
@@ -103,6 +107,7 @@ root.NewsTab = function (A) {
 
   /* ---------- who is behind the outlet: bias, leaning, money ---------- */
   const BIAS = ['None found', 'Slight', 'Some', 'Clear', 'Strong', 'Very strong'];
+  const LEAN = {center: 'Centre', 'lean left': 'Leans left', 'lean right': 'Leans right'};
   const KIND = {owner: 'Owner', shareholder: 'Shareholder', state: 'State money', licence_fee: 'Licence fee', grant: 'Grant', donation: 'Donation', subscribers: 'Subscribers', advertising: 'Advertising', commercial: 'Commercial income'};
   const src = s => s && s.url ? `<a href="${escU(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label || A.domain(s.url))}</a>` : '';
   const money = f => f.text || (f.amount != null ? (() => { try { return new Intl.NumberFormat('en-GB', {style: 'currency', currency: f.currency || 'USD', currencyDisplay: 'narrowSymbol', notation: 'compact', maximumFractionDigits: 1}).format(f.amount); } catch (_) { return f.amount.toLocaleString() + ' ' + (f.currency || ''); } })() : f.share != null ? `${f.share}% owned` : 'Amount not published');
@@ -113,8 +118,8 @@ root.NewsTab = function (A) {
     const le = p.leaning || {}, sc = le.score, sig = p.bias ? p.bias.signals || [] : null, pts = sig ? Math.min(5, sig.reduce((s, x) => s + (x.points || 0), 0)) : 0;
     const bias = `<div class="nmeter"><div class="nmh"><span>Bias</span><b>${sig ? BIAS[Math.round(pts)] : 'Not assessed'}</b></div>
       <div class="nseg s${Math.round(pts)}" role="img" aria-label="${sig ? `Bias ${pts} out of 5` : 'Bias not assessed'}">${[1, 2, 3, 4, 5].map(i => `<i class="${sig && i <= Math.round(pts) ? 'on' : ''}"></i>`).join('')}</div>
-      ${sig && sig.length ? `<ul>${sig.map(x => `<li><b>+${x.points}</b><span>${esc(x.text)} ${src(x.source)}</span></li>`).join('')}</ul>` : `<p class="nnote">${sig ? 'No sign of bias met our tests.' : 'Not enough public evidence to score it.'}</p>`}</div>`;
-    const lean = `<div class="nmeter"><div class="nmh"><span>Political leaning</span><b>${sc == null ? 'Not rated' : esc(le.label || (Math.abs(sc) < 1 ? 'Centre' : sc < 0 ? 'Left' : 'Right'))}</b></div>
+      ${sig && sig.length ? `<ul>${sig.map(x => `<li><b>+${x.points}</b><span>${esc(x.text)}${x.source && x.source.url ? ` ${src(x.source.label && x.text.includes(x.source.label.replace(/ \d{4}$/, '')) ? {...x.source, label: 'source'} : x.source)}` : ''}</span></li>`).join('')}</ul>` : `<p class="nnote">${sig ? 'No sign of bias met our tests.' : 'Not enough public evidence to score it.'}</p>`}</div>`;
+    const lean = `<div class="nmeter"><div class="nmh"><span>Political leaning</span><b>${sc == null ? 'Not rated' : esc(LEAN[(le.label || '').toLowerCase()] || le.label || (Math.abs(sc) < 1 ? 'Centre' : sc < 0 ? 'Left' : 'Right'))}</b></div>
       <div class="nlean${sc == null ? ' none' : le.approx ? ' soft' : ''}" role="img" aria-label="${sc == null ? 'Leaning not rated' : `Leaning ${sc} on a scale from -6, left, to 6, right`}">${sc == null ? '' : `<i style="left:${((Math.max(-6, Math.min(6, sc)) + 6) / 12 * 100).toFixed(1)}%"></i>`}</div><div class="nlx"><span>Left</span><span>Centre</span><span>Right</span></div>
       ${(le.ratings || []).length ? `<ul>${le.ratings.map(r => `<li><span>${esc(r.by)}: ${esc(r.label)}${r.year ? ', ' + esc(r.year) : ''} ${r.source && r.source.url ? `<a href="${escU(r.source.url)}" target="_blank" rel="noopener noreferrer">see rating</a>` : ''}</span></li>`).join('')}</ul>` : `<p class="nnote">${esc(le.basis || 'No rater we can quote has scored this outlet.')}</p>`}</div>`;
     const F = p.funders || [], cur = F.find(f => f.amount) && F.find(f => f.amount).currency, mx = Math.max(...F.filter(f => f.currency === cur).map(f => f.amount || 0), 0);
@@ -128,7 +133,7 @@ root.NewsTab = function (A) {
   }
 
   /* ---------- opening and moving between stories ---------- */
-  function open(id, quiet) { N.sel = id; N.pub = null; N.opened = !quiet; list.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); const b = [...list.querySelectorAll('[data-story]')].find(n => n.dataset.story === id); if (b) { b.classList.add('sel'); if (!quiet) b.scrollIntoView({block: 'nearest'}); } delete list.dataset.h; article(); }
+  function open(id, quiet) { N.sel = id; N.pub = null; N.opened = !quiet; const b = mark(); if (b && !quiet) b.scrollIntoView({block: 'nearest'}); article(); }
   const close = () => { N.opened = false; box.classList.remove('reading'); };
   const step = d => { const i = N.list.findIndex(o => o.id === N.sel), o = N.list[Math.max(0, Math.min(N.list.length - 1, i + d))]; if (o && o.id !== N.sel) open(o.id); };
   box.addEventListener('click', e => {
