@@ -49,7 +49,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('northstar.basemap') || 'sat'; } catch (_) { return 'sat'; } })(), q: '', when: 'week', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_news: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true, cu_strike: true, cu_pins: true, cu_faa: true, cu_sites: true},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_news: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true, cu_strike: true, cu_pins: true, cu_faa: true, cu_sites: true, sea: false, ships: true, nota: false, bases: false},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
@@ -59,6 +59,8 @@ if (S.theatre === 'news') S.theatre = 'world';
 for (const k of ['w_inc', 'w_wire', 'w_news', 'i_sites', 'i_mines']) if (S.layers[k] === undefined) S.layers[k] = true;
 // countries are plain and clickable by default; colouring is a switch (one-time reset of the old default)
 try { if (!localStorage.getItem('vantage.ctryv2')) { S.layers.w_ctry = false; localStorage.setItem('vantage.ctryv2', '1'); } } catch (_) { S.layers.w_ctry = false; }
+// planes, ships, airspace and bases came in switched on for everyone once; after that the switches are the reader's own
+try { if (!localStorage.getItem('northstar.sky1')) { for (const k of ['mil', 'sea', 'ships', 'nota', 'bases']) S.layers[k] = true; localStorage.setItem('northstar.sky1', '1'); } } catch (_) {}
 // the left side shows either the front page (latest headline, "nopanel") or the panel (feed, countries, layers)
 const isPhone = () => innerWidth <= 900;
 document.body.classList.toggle('nopanel', (() => { try { return isPhone() || localStorage.getItem('northstar.panel') !== '1'; } catch (_) { return true; } })());
@@ -193,14 +195,14 @@ const M = {
     });
     this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { if (info.layer.id === 'cuba-pins') setCubaPlace(info.object.k); else select(info.object.id, true); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry && !econOn()) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { showTip(cubaTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry && !econOn()) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: DEM.d && DEM.d.data[x.code] ? 'Click for economy, population and government' : 'Click for the economy'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { if (info.layer.id === 'cuba-pins') setCubaPlace(info.object.k); else select(info.object.id, true); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry && !econOn()) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells|sea-ships|base-pins|as-.*)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { showTip(cubaTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry && !econOn()) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: DEM.d && DEM.d.data[x.code] ? 'Click for economy, population and government' : 'Click for the economy'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells|sea-ships|base-pins|as-.*)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.overlay.setMap(this.map);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
     this.zoom = 7;
-    this.map.addListener('idle', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
-    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (this.ownNames && Math.round(oz * 2) !== Math.round(z * 2)) || (S.theatre === 'ua' && S.layers.belt && Math.round(oz * 2) !== Math.round(z * 2)) || [3, 3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t)) || (((S.theatre === 'world' && S.layers.w_news) || S.theatre === 'cuba') && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
+    this.map.addListener('idle', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); if (S.layers.sea) setTimeout(seaPoll, 1200); });
+    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (this.ownNames && Math.round(oz * 2) !== Math.round(z * 2)) || (S.theatre === 'ua' && S.layers.belt && Math.round(oz * 2) !== Math.round(z * 2)) || [3, 3.5, 4, 4.4, 4.5, 4.6, 5, 6, 6.5, 7, 7.5, 8.5, 9].some(t => (oz >= t) !== (z >= t)) || (((S.theatre === 'world' && S.layers.w_news) || S.theatre === 'cuba' || S.layers.bases) && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
@@ -283,7 +285,7 @@ const M = {
     layers.push(...geoLayers(sel));
     layers.push(...liveLayers(sel, b)); renderDock();
     { const sx = sel != null ? byId.get(sel) : null;
-      if (sx && Number.isFinite(sx.lat) && !['ctry', 'fed', 'region', 'zone', 'news', 'wirerep', 'brief', 'asylum', 'net', 'gps'].includes(sx.kind) && !((sx.kind === 'wire' || isCu(sx)) && !sx.placed)) {
+      if (sx && Number.isFinite(sx.lat) && !['ctry', 'fed', 'region', 'zone', 'news', 'wirerep', 'brief', 'asylum', 'net', 'gps', 'notam', 'base'].includes(sx.kind) && !((sx.kind === 'wire' || isCu(sx)) && !sx.placed)) {
         layers.push(new deck.ScatterplotLayer({id: 'sel-glow', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 30, getFillColor: [233, 196, 111, 46], stroked: false}));
         layers.push(new deck.ScatterplotLayer({id: 'sel-ring', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 21, filled: false, stroked: true, getLineColor: [248, 222, 160, 255], getLineWidth: 2.4, lineWidthUnits: 'pixels'}));
         layers.push(new deck.ScatterplotLayer({id: 'sel-ring2', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 26, filled: false, stroked: true, getLineColor: [248, 222, 160, 90], getLineWidth: 1, lineWidthUnits: 'pixels'}));
@@ -298,7 +300,7 @@ const M = {
       layers.splice(at >= 0 ? at + 1 : 0, 0, ...bl);
     }
     // the economy lens keeps the news and incidents visible but steps them back behind the country colours
-    if (econOn()) for (let i = 0; i < layers.length; i++) { const l = layers[i]; if (l && /^(news-dots|wire-pins|inc-|ref-|bwt$)/.test(l.id)) layers[i] = l.clone({opacity: .2}); }
+    if (econOn()) for (let i = 0; i < layers.length; i++) { const l = layers[i]; if (l && /^(news-dots|wire-pins|inc-|ref-|bwt$|aircraft|sea-|as-|base-|lv-)/.test(l.id)) layers[i] = l.clone({opacity: .2}); }
     // satellite pictures are toned down to deep navy so the reports stand out; less so close in, where the picture itself matters
     if (S.basemap === 'sat') layers.unshift(new deck.SolidPolygonLayer({id: 'shade', data: [-180, -90, 0, 90].map(x => [[x, -85], [x + 90, -85], [x + 90, 85], [x, 85]]), getPolygon: d => d, getFillColor: [3, 9, 27, [128, 118, 104, 84, 56][b]], updateTriggers: {getFillColor: b}}));
     this.overlay.setProps({layers: layers.filter(Boolean)});
@@ -449,22 +451,20 @@ async function showForecast(lat, lng) {
 /* ---------- live overlays: fires (NASA FIRMS), aircraft (adsb.lol via relay), GPS interference, internet outages (IODA) ---------- */
 const RELAY = 'https://vantage-relay.peppethefroggo.workers.dev';
 const LIVE = {fires: null, near: new Map(), mil: new Map(), net: null, countries: null, timers: {}};
-const PLANE = (c) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24"><path d="M12 1.5c.8 0 1.3.8 1.3 1.8v6.1l8.2 4.6v2.2l-8.2-2.4v4.6l2.4 1.8V22L12 20.9 8.3 22v-1.8l2.4-1.8v-4.6l-8.2 2.4V14l8.2-4.6V3.3c0-1 .5-1.8 1.3-1.8z" fill="${c}" stroke="#06080b" stroke-width=".9" stroke-linejoin="round"/></svg>`);
-const ICON_CIV = PLANE('#bfe3ff'), ICON_MIL = PLANE('#ffb02e');
 const isMil = a => (a.dbFlags & 1) === 1;
 LIVE.pollNear = async function () {
   if (!ready) return;
-  const c = M.map.getCenter(), lat = Math.max(-85, Math.min(85, c.lat())), lng = ((c.lng() + 540) % 360 + 360) % 360 - 180;
+  const [lat, lng] = viewCentre();
   const key = lat.toFixed(1) + lng.toFixed(1);
   if (this._lastNear && this._lastNear.key === key && Date.now() - this._lastNear.t < 9000) return;
   this._lastNear = {key, t: Date.now()};
   try {
     const j = await getJSON(`${RELAY}/v2/lat/${lat.toFixed(3)}/lon/${lng.toFixed(3)}/dist/250`);
-    this.near = new Map((j.ac || []).filter(a => a.lat != null).map(a => [a.hex, a])); setLive('air', 'ok'); setLive('gps', 'ok'); M.draw();
+    this.near = acList(j); setLive('air', 'ok'); setLive('gps', 'ok'); M.draw(); acRefresh();
   } catch (e) { this._lastNear = null; setLive('air', 'err'); }
 };
 LIVE.pollMil = async function () {
-  try { const j = await getJSON(`${RELAY}/v2/mil`); this.mil = new Map((j.ac || []).filter(a => a.lat != null).map(a => [a.hex, a])); setLive('mil', 'ok'); M.draw(); }
+  try { const j = await getJSON(`${RELAY}/v2/mil`); this.mil = acList(j); setLive('mil', 'ok'); M.draw(); acRefresh(); kpiSoon(); }
   catch (e) { setLive('mil', 'err'); }
 };
 // fetch JSON, retrying once on a hiccup
@@ -478,7 +478,7 @@ LIVE.state = {};
 function setLive(k, st) { LIVE.state[k] = st; renderDock(); }
 const kfmt = n => n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'k' : String(n);
 function renderDock() {
-  const cnt = {fires: LIVE.fires && LIVE.fires.length, air: LIVE.near.size, mil: LIVE.mil.size, gps: S.layers.gps ? gpsCells().filter(c => c.pct > 2).length : 0, net: LIVE.net && LIVE.net.length};
+  const cnt = {fires: LIVE.fires && LIVE.fires.length, air: LIVE.near.size, mil: LIVE.mil.size, gps: S.layers.gps ? gpsCells().filter(c => c.pct > 2).length : 0, net: LIVE.net && LIVE.net.length, sea: SEA.at ? navyIn().length : null, nota: SKY.notes ? notesNow().length + warnsNow().length : null};
   const why = {err: 'Feed unreachable, retrying automatically', load: 'Loading…'};
   document.querySelectorAll('#dock button[data-k]').forEach(b => {
     const k = b.dataset.k, on = !!S.layers[k], st = on ? (LIVE.state[k] || 'ok') : '';
@@ -491,6 +491,7 @@ function renderDock() {
 async function liveToggle(k) {
   if (S.layers[k] && k !== 'borders') setLive(k, 'load'); else renderDock();
   const on = S.layers[k], T = LIVE.timers;
+  skyToggle(k);
   if (k === 'fires' && on && !LIVE.fires) { try { await loadScript('data/fires.js?' + Math.floor(Date.now() / 6e5)); LIVE.fires = (window.GEO_FIRES || {}).pts || []; } catch (e) { LIVE.fires = null; setLive('fires', 'err'); } }
   if (k === 'fires' && LIVE.fires) setLive('fires', 'ok');
   if (k === 'gps' && S.layers.gps) setLive('gps', 'ok');
@@ -534,26 +535,355 @@ function liveLayers(sel, b) {
       getRadius: p => Math.min(14, 2.5 + Math.sqrt(p[2]) * .7) * (b >= 3 ? 1.3 : 1),
       getFillColor: p => (now - new Date(p[4])) < 12 * 3600e3 ? [255, 214, 10, 235] : [255, 120, 30, 190], stroked: true, getLineColor: [40, 10, 0, 200], getLineWidth: .8, lineWidthUnits: 'pixels'}));
   }
-  const ac = [...(L.air ? LIVE.near.values() : []), ...(L.mil ? LIVE.mil.values() : [])];
-  if (ac.length) out.push(new deck.IconLayer({id: 'aircraft', data: ac, pickable: true, sizeUnits: 'pixels', getPosition: a => [a.lon, a.lat],
-    getIcon: a => isMil(a) ? {id: 'mil', url: ICON_MIL, width: 64, height: 64} : {id: 'civ', url: ICON_CIV, width: 64, height: 64},
-    getSize: a => (isMil(a) ? 30 : 24) * (a.hex === LIVE.sel ? 1.4 : 1), getAngle: a => -(a.track ?? a.true_heading ?? 0), updateTriggers: {getSize: LIVE.sel}}));
+  out.push(...skyLayers(sel));
   return out;
 }
 function liveTip(id, o) {
   if (id === 'fires') return {n: 'Heat detected', kind: 'live', sub: `${new Date(o[4]).toUTCString().slice(5, 22)} UTC · ${o[2]} MW`};
-  if (id === 'aircraft') return {n: (o.flight || '').trim() || o.r || o.hex, kind: 'live', sub: `${o.t || 'Aircraft'}${isMil(o) ? ' · military' : ''} · ${o.alt_baro === 'ground' ? 'on ground' : (o.alt_baro || 0).toLocaleString() + ' ft'}`};
+  if (SKY_ID.test(id)) return skyTip(id, o);
+  if (id === 'aircraft') return {n: acName(o), kind: 'live', sub: [acRole(o), acCall(o), acAlt(o)].join(' · ')};
   if (id === 'net-dots') return {n: o.name, kind: 'live', sub: `Internet outage · ${o.ev.length} signal${o.ev.length > 1 ? 's' : ''}`};
   return {n: 'GPS interference', kind: 'live', sub: `${Math.round(o.pct)}% of ${o.n} aircraft degraded`};
 }
 function openLive(id, o) {
-  let x;
+  let x; SKY.follow = false; LIVE.sel = SEA.sel = null; hideTip();
+  if (SKY_ID.test(id)) x = skyOpen(id, o);
   if (id === 'fires') x = {id: -800001, kind: 'fire', lat: o[0], lng: o[1], frp: o[2], conf: o[3], at: o[4], sat: o[5], dn_: o[6]};
-  if (id === 'aircraft') { LIVE.sel = o.hex; x = {id: -800002, kind: 'ac', lat: o.lat, lng: o.lon, a: o}; }
+  if (id === 'aircraft') { LIVE.sel = o.hex; x = {id: -800002, kind: 'ac', lat: o.lat, lng: o.lon, a: o, typed: !!SKY.types, owned: !!SKY.owner.get(o.hex), n: acName(o)}; }
   if (id === 'net-dots') x = {id: -800003, kind: 'net', lat: o.lat, lng: o.lng, o};
   if (id === 'gps-cells') x = {id: -800004, kind: 'gps', lat: o.lat + .5, lng: o.lng + .5, o};
-  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) { M.draw(); if (x.kind === 'fire') M.flyTo(x); else M.map.panTo({lat: x.lat, lng: x.lng}); }
+  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) { M.draw(); if (x.kind === 'fire') M.flyTo(x); else if (!['notam', 'base', 'ship', 'ac'].includes(x.kind)) M.map.panTo({lat: x.lat, lng: x.lng}); }
 }
+
+/* ---------- air, sea, airspace and forces ----------
+   Aircraft: adsb.lol through the relay (military worldwide, all traffic near the map centre). Ships: Open Waters AIS, asked straight from
+   the browser and never stored, as its terms require. Airspace: data/airspace.json and data/sua.json (tools/build_airspace.py).
+   Bases: data/bases.json (tools/build_bases.py). Nothing here depends on which map library is underneath. */
+const oneOf = (p, k) => typeof p[k] === 'function' ? p[k]() : p[k];
+// what the map shows, as [south, west, north, east], and its centre as [lat, lng]
+function viewBox() {
+  const b = M.map && M.map.getBounds && M.map.getBounds(); if (!b) return null;
+  if (!b.getSouthWest) return [b.south, b.west, b.north, b.east];
+  const a = b.getSouthWest(), c = b.getNorthEast(); return [oneOf(a, 'lat'), oneOf(a, 'lng'), oneOf(c, 'lat'), oneOf(c, 'lng')];
+}
+function viewCentre() { const c = M.map.getCenter(); return [Math.max(-85, Math.min(85, oneOf(c, 'lat'))), ((oneOf(c, 'lng') + 540) % 360 + 360) % 360 - 180]; }
+const inBox = (b, lat, lng) => lat >= b[0] && lat <= b[2] && lng >= b[1] && lng <= b[3];
+const SKY_ID = /^(sea-ships|base-pins|as-)/;
+const SKY = {types: null, owner: new Map(), photo: new Map(), notes: null, sua: null, bases: null, follow: false};
+const countryName = c => c ? ctryName(c) || c : '';
+
+/* aircraft: a silhouette for each kind, so a helicopter never looks like a tanker */
+const AC_SHAPE = {
+  heli: '<circle cx="12" cy="9" r="7.6" fill="C" fill-opacity=".2" stroke="none"/><path d="M4.9 2.6 6 1.5l6 6.1 6-6.1 1.1 1.1L13.4 9l5.7 6.4-1.1 1.1-6-6.1-6 6.1-1.1-1.1L10.6 9z"/><path d="M12 4.2c1.7 0 2.7 1.9 2.7 4.6 0 2.4-.7 4.3-1.8 5l-.3 6h2v1.6H9.4v-1.6h2l-.3-6c-1.1-.7-1.8-2.6-1.8-5 0-2.7 1-4.6 2.7-4.6z"/>',
+  jet: '<path d="M12 1.2c.5 0 .9.8 1.1 1.8l.7 4.2 1 3 6 5.6v2.1l-5.8-1.3-.5 2.3 2.3 2v1.4l-4-.9-.8.9-.8-.9-4 .9v-1.4l2.3-2-.5-2.3-5.8 1.3v-2.1l6-5.6 1-3 .7-4.2c.2-1 .6-1.8 1.1-1.8z"/>',
+  big: '<path d="M12 1c1 0 1.6 1.1 1.6 2.4v4.9l3 1.9V8.8h1.6v2.4l4.3 2.7v2.2l-8.9-2.6v4.9l2.9 2.1v1.7L12 21.2l-4.5 1v-1.7l2.9-2.1v-4.9l-8.9 2.6v-2.2l4.3-2.7V8.8h1.6v1.4l3-1.9V3.4C10.4 2.1 11 1 12 1z"/>',
+  prop: '<path d="M12 1.6c.9 0 1.5 1 1.5 2.3v3.3h2.2V5.6h1.5v1.6h5.3v2.7l-9 1.1v6.4l3.1 1.3v1.8H7.4v-1.8l3.1-1.3V11l-9-1.1V7.2h5.3V5.6h1.5v1.6h2.2V3.9c0-1.3.6-2.3 1.5-2.3z"/>',
+  small: '<path d="M12 1.5c.8 0 1.3.8 1.3 1.8v6.1l8.2 4.6v2.2l-8.2-2.4v4.6l2.4 1.8V22L12 20.9 8.3 22v-1.8l2.4-1.8v-4.6l-8.2 2.4V14l8.2-4.6V3.3c0-1 .5-1.8 1.3-1.8z"/>',
+  drone: '<path d="M12 3.2c.8 0 1.2.8 1.2 1.8v3.9l10.3 1v1.5l-10.3.7v5.2l2.9 2.8v1.2L12 20.1l-4.1 1.2v-1.2l2.9-2.8v-5.2L.5 11.4V9.9l10.3-1V5c0-1 .4-1.8 1.2-1.8z"/>',
+};
+const AC_ICON = {};
+function acIcon(shape, mil) {
+  const k = shape + (mil ? 'M' : 'C'); if (AC_ICON[k]) return AC_ICON[k];
+  const c = mil ? '#ffb02e' : '#bfe3ff';
+  return AC_ICON[k] = {id: 'ac' + k, width: 72, height: 72, url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24"><g fill="${c}" stroke="#06080b" stroke-width=".8" stroke-linejoin="round">${AC_SHAPE[shape].replace('"C"', `"${c}"`)}</g></svg>`)};
+}
+const acType = a => (SKY.types && SKY.types[a.t]) || null;
+const acShape = a => { const T = acType(a), c = a.category; return (T && AC_SHAPE[T[2]] && T[2]) || (c === 'A7' ? 'heli' : c === 'B6' ? 'drone' : /^A[345]$/.test(c || '') ? 'big' : 'small'); };
+const acRole = a => { const T = acType(a); return T ? T[1] : {heli: 'Helicopter', drone: 'Drone', big: 'Large aircraft'}[acShape(a)] || (isMil(a) ? 'Military aircraft' : 'Aircraft'); };
+// some types have a civil and a US military name: "767-200 / KC-46"
+const acName = a => { const T = acType(a), p = T ? T[0].split(' / ') : []; return T ? (p[1] && isMil(a) && hexCountry(a.hex) === 'US' ? p[1] : p[0]) : a.t || acRole(a); };
+const acPic = a => { const T = acType(a); return T && (!T[0].includes(' / ') || acShape(a) !== 'big' || isMil(a)) ? T[3] : ''; };
+const flightOf = a => (a.flight || '').replace(/@/g, '').trim(), acCall = a => flightOf(a) || a.r || a.hex.toUpperCase();
+const acAlt = a => a.alt_baro === 'ground' ? 'On the ground' : a.alt_baro != null ? a.alt_baro.toLocaleString() + ' ft' : a.alt_geom != null ? a.alt_geom.toLocaleString() + ' ft' : 'Not sent';
+// ground stations and airport vehicles use the same signal; they are not aircraft
+const acList = j => { const t = Date.now(); return new Map((j.ac || []).filter(a => a.lat != null && a.t !== 'TWR' && a.t !== 'GND' && !/^C/.test(a.category || '')).map(a => { a._at = t - (a.seen_pos || 0) * 1000; trail('a' + a.hex, a.lon, a.lat, a._at); return [a.hex, a]; })); };
+function loadTypes() { if (!SKY.typesP) SKY.typesP = fetch('data/aircraft-types.json?' + Math.floor(Date.now() / 864e5)).then(r => r.json()).then(j => { SKY.types = j; if (ready) M.draw(); acRefresh(); }).catch(() => { SKY.typesP = null; }); }
+// both feeds together, each aircraft once, the fresher position
+function acOnMap() {
+  const m = new Map(), add = (a, on) => { const o = m.get(a.hex); if (on && (!o || a._at > o._at)) m.set(a.hex, a); };
+  for (const a of LIVE.near.values()) add(a, S.layers.air || (S.layers.mil && isMil(a)));
+  for (const a of LIVE.mil.values()) add(a, S.layers.mil);
+  if (SKY.one && SKY.one.hex === LIVE.sel) add(SKY.one, true);
+  return [...m.values()];
+}
+const acFind = h => [LIVE.near.get(h), LIVE.mil.get(h), SKY.one && SKY.one.hex === h ? SKY.one : null].filter(Boolean).sort((a, b) => b._at - a._at)[0] || null;
+
+/* the path flown or sailed since this page was opened */
+const TRAIL = new Map();
+function trail(k, lng, lat, at) {
+  const t = TRAIL.get(k), l = t && t.p[t.p.length - 1];
+  if (!t) { TRAIL.set(k, {k, p: [[lng, lat]], at}); return; }
+  if (at <= t.at) return; t.at = at;
+  if (Math.abs(l[0] - lng) > 90) { t.p = [[lng, lat]]; return; }
+  if (Math.abs(l[0] - lng) + Math.abs(l[1] - lat) > .002) { t.p.push([lng, lat]); if (t.p.length > 500) t.p.shift(); }
+}
+setInterval(() => { const old = Date.now() - 45 * 6e4; for (const [k, t] of TRAIL) if (t.at < old && k !== 'a' + LIVE.sel && k !== 's' + SEA.sel) TRAIL.delete(k); }, 5 * 6e4);
+
+// country of registration, from the block the 24-bit address belongs to (ICAO Annex 10)
+const HEX_CC = [['0AC000', '0ACFFF', 'CO'], ['0B0000', '0B0FFF', 'CU'], ['0D0000', '0D7FFF', 'MX'], ['0D8000', '0DFFFF', 'VE'], ['100000', '1FFFFF', 'RU'], ['300000', '33FFFF', 'IT'], ['340000', '37FFFF', 'ES'], ['380000', '3BFFFF', 'FR'], ['3C0000', '3FFFFF', 'DE'],
+  ['400000', '43FFFF', 'GB'], ['440000', '447FFF', 'AT'], ['448000', '44FFFF', 'BE'], ['458000', '45FFFF', 'DK'], ['460000', '467FFF', 'FI'], ['468000', '46FFFF', 'GR'], ['470000', '477FFF', 'HU'], ['478000', '47FFFF', 'NO'], ['480000', '487FFF', 'NL'], ['488000', '48FFFF', 'PL'], ['490000', '497FFF', 'PT'], ['498000', '49FFFF', 'CZ'],
+  ['4A0000', '4A7FFF', 'RO'], ['4A8000', '4AFFFF', 'SE'], ['4B0000', '4B7FFF', 'CH'], ['4B8000', '4BFFFF', 'TR'], ['508000', '50FFFF', 'UA'], ['706000', '706FFF', 'KW'], ['710000', '717FFF', 'SA'], ['718000', '71FFFF', 'KR'], ['730000', '737FFF', 'IR'], ['738000', '73FFFF', 'IL'], ['780000', '7BFFFF', 'CN'], ['7C0000', '7FFFFF', 'AU'],
+  ['800000', '83FFFF', 'IN'], ['840000', '87FFFF', 'JP'], ['896000', '896FFF', 'AE'], ['A00000', 'AFFFFF', 'US'], ['C00000', 'C3FFFF', 'CA'], ['C80000', 'C87FFF', 'NZ'], ['E00000', 'E3FFFF', 'AR'], ['E40000', 'E7FFFF', 'BR']].map(([a, b, c]) => [parseInt(a, 16), parseInt(b, 16), c]);
+const hexCountry = h => { const n = /^[0-9a-f]{6}$/i.test(h) ? parseInt(h, 16) : -1, r = HEX_CC.find(x => n >= x[0] && n <= x[1]); return r ? r[2] : ''; };
+// who flies it. Asked only for military and airliner-sized aircraft: a small private plane's owner is a person, and stays out
+async function acOwner(a) {
+  if (SKY.owner.has(a.hex) || !(isMil(a) || acShape(a) === 'big') || !/^[0-9a-f]{6}$/i.test(a.hex)) return;
+  SKY.owner.set(a.hex, null);
+  try { const r = await fetch('https://api.adsbdb.com/v0/aircraft/' + a.hex), j = r.ok ? await r.json() : null, o = j && j.response && j.response.aircraft; if (o && o.registered_owner) { SKY.owner.set(a.hex, o); acRefresh(); } } catch (_) { SKY.owner.delete(a.hex); }
+}
+// a picture of the type or place from Wikipedia, always with its photographer and licence
+async function wikiPhoto(title) {
+  if (!title || SKY.photo.has(title)) return; SKY.photo.set(title, null);
+  const q = p => fetch('https://en.wikipedia.org/w/api.php?origin=*&format=json&formatversion=2&action=query&redirects=1&' + p).then(r => r.json());
+  try {
+    const f = (await q('prop=pageimages&piprop=name&pilicense=free&titles=' + encodeURIComponent(title))).query.pages[0].pageimage; if (!f || /\.svg$/i.test(f)) return;
+    const i = (await q('prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|LicenseShortName&iiurlwidth=640&titles=' + encodeURIComponent('File:' + f))).query.pages[0].imageinfo[0], md = i.extmetadata || {};
+    const txt = h => { const d = new DOMParser().parseFromString(h || '', 'text/html'); return d.body.textContent.replace(/\s+/g, ' ').trim().slice(0, 70); };
+    SKY.photo.set(title, {src: i.thumburl || i.url, page: i.descriptionurl, by: txt(md.Artist && md.Artist.value), lic: txt(md.LicenseShortName && md.LicenseShortName.value)});
+    const el = $('#lvPhoto'); if (el && el.dataset.t === title) el.innerHTML = photoHTML(title);
+  } catch (_) { SKY.photo.delete(title); }
+}
+const photoHTML = t => { const p = SKY.photo.get(t); return p ? `<img class="newsimg" src="${escU(p.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm"><div class="srcl"><a href="${escU(p.page)}" target="_blank" rel="noopener noreferrer">Photo: ${esc([p.by, p.lic].filter(Boolean).join(', ') || 'Wikimedia Commons')}</a></div>` : ''; };
+const photoBox = t => { if (!t) return ''; wikiPhoto(t); return `<div id="lvPhoto" data-t="${esc(t)}">${photoHTML(t)}</div>`; };
+const DIRS8 = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const headTxt = d => d == null ? '' : `heading ${DIRS8[Math.round(d / 45) % 8]}, ${Math.round(d)}°`;
+const lastHeard = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 90 ? `${s} seconds ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
+const lvCta = (u, b, s) => `<a class="cta" href="${escU(u)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>${esc(b)}</b><small>${esc(s)}</small></span>${ARROW}</a>`;
+const kvRow = (k, v) => v ? `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>` : '';
+const followBtn = () => `<button class="lvfollow${SKY.follow ? ' on' : ''}" data-follow aria-pressed="${SKY.follow}">${SKY.follow ? 'Following on the map' : 'Follow on the map'}</button>`;
+// the parts that change while the panel is open
+function acNumbers(a) {
+  const old = Date.now() - a._at > 9e4, up = a.baro_rate || a.geom_rate || 0, alarm = a.emergency && a.emergency !== 'none' ? a.emergency : {7500: 'hijack', 7600: 'radio failure', 7700: 'general emergency'}[a.squawk];
+  return `${alarm ? `<div class="lvalarm">Emergency code: ${esc(alarm)}</div>` : ''}<div class="wxgrid"><div><span>Height</span><b>${esc(acAlt(a))}</b><small>${Math.abs(up) > 150 ? `${up > 0 ? 'climbing' : 'descending'} ${Math.abs(up).toLocaleString()} ft/min` : a.alt_baro === 'ground' ? '' : 'level'}</small></div>
+    <div><span>Speed</span><b>${a.gs != null ? Math.round(a.gs * 1.852).toLocaleString() + ' km/h' : 'Not sent'}</b><small>${a.gs != null ? Math.round(a.gs) + ' knots' : ''}</small></div>
+    <div><span>Direction</span><b>${a.track != null ? Math.round(a.track) + '°' : '–'}</b><small>${a.track != null ? DIRS8[Math.round(a.track / 45) % 8] : ''}</small></div></div>
+    <div class="lvheard${old ? ' old' : ''}"><i></i>${old ? 'Signal lost. Last heard ' : 'Live. Last heard '}${lastHeard(a._at)}</div>`;
+}
+function acDetail(x) {
+  const a = x.a, O = SKY.owner.get(a.hex), mil = isMil(a), cc = hexCountry(a.hex); acOwner(a);
+  return {tag: mil ? (acShape(a) === 'heli' ? 'Military helicopter' : 'Military aircraft') : acShape(a) === 'heli' ? 'Helicopter' : 'Aircraft',
+    hero: `<div class="dhero"><img id="acImg" src="${acIcon(acShape(a), mil).url}" width="48" height="48" alt="" style="transform:rotate(${Number(a.track) || 0}deg)"><div><div class="dmon">${esc(acName(a))}</div><div class="dwk">${esc(acRole(a))}</div></div></div>`,
+    bars: `<div id="acLive">${acNumbers(a)}</div>${followBtn()}${photoBox(acPic(a))}
+      <div class="kv">${kvRow('Call sign', flightOf(a))}${kvRow('Operator', O && O.registered_owner)}${kvRow('Registered in', countryName(cc))}${kvRow('Registration', a.r)}${kvRow('Transponder code', a.squawk)}${kvRow('Aircraft address', a.hex.toUpperCase())}</div>`
+      + lvCta('https://globe.adsb.lol/?icao=' + a.hex, 'Full track', 'adsb.lol') + `<div class="srcl">Position <a href="https://www.adsb.lol/" target="_blank" rel="noopener noreferrer">adsb.lol</a>, open data (ODbL)${O ? ' · operator adsbdb.com' : ''}${acPic(a) ? ' · picture shows the type' : ''}</div>`};
+}
+// new positions arrive every few seconds: update the open panel in place instead of rebuilding it
+function acRefresh() {
+  if (!LIVE.sel || S.selected !== -800002) return;
+  const x = byId.get(-800002), a = acFind(LIVE.sel); if (!x || !$('#acLive')) return;
+  const typed = SKY.types && !x.typed, own = SKY.owner.get(LIVE.sel) && !x.owned;
+  if (a) { x.a = a; x.lat = a.lat; x.lng = a.lon; }
+  if (typed || own) { x.typed = !!SKY.types; x.owned = !!SKY.owner.get(LIVE.sel); renderDetail(x); }
+  else { $('#acLive').innerHTML = acNumbers(x.a); const im = $('#acImg'); if (im) im.style.transform = `rotate(${Number(x.a.track) || 0}deg)`; }
+  if (a && SKY.follow && ready) M.map.panTo({lat: a.lat, lng: a.lon});
+}
+// while an aircraft is open, ask for just the sky around it every 10 seconds
+LIVE.pollSel = async function () {
+  const x = byId.get(-800002); if (!LIVE.sel || S.selected !== -800002 || document.hidden || !x) return;
+  try {
+    const h = LIVE.sel, j = await (await fetch(`${RELAY}/v2/lat/${x.lat.toFixed(3)}/lon/${x.lng.toFixed(3)}/dist/250`)).json(), a = acList(j).get(h);
+    if (a && LIVE.sel === h) { SKY.one = a; M.draw(); }
+  } catch (_) {}
+  acRefresh();
+};
+setInterval(() => { if (ready) LIVE.pollSel(); }, 10000);
+setInterval(() => { if (LIVE.sel && S.selected === -800002 && !document.hidden) { const x = byId.get(-800002), el = $('#acLive'); if (x && el) el.innerHTML = acNumbers(x.a); } }, 5000);
+
+/* ships: Open Waters AIS. One question at a time, at least 4 s apart (its limit is 20 a minute), and only while the page is visible */
+const SEA = {ships: new Map(), sel: null, q: [], done: {}, busy: false, wait: 0, at: 0};
+const SEA_NAVY = '35,51,55,58', SEA_TRADE = Array.from({length: 30}, (_, i) => 60 + i).join(',');
+const SEA_HOME = {cuba: [[18.5, -86, 26.5, -73.5], [26.5, -86, 31.5, -74]], iran: [[23, 47.5, 30.5, 60.5], [11, 39, 20, 50]], ua: [[40.9, 27.4, 47.3, 42]], uk: [[49.5, -7, 56, 3]]};
+const SEA_WORLD = [[18.5, -86, 26.5, -73.5], [23, 47.5, 30.5, 60.5], [40.9, 27.4, 47.3, 42], [34, -78, 42, -66], [26.5, -82, 34, -72], [31, -121, 38, -116], [18, -161, 23, -154], [49.5, -7, 56, 3], [53.5, 9, 60, 24], [35, -7, 44, 4], [33, 10, 41, 22], [31, 23, 41, 33], [11, 39, 20, 50], [31, 129, 36, 141], [20, 115, 28, 127], [10, 114, 18, 122], [12, 143, 15, 146], [0, 102, 6, 106]];
+function seaAsk() {   // decide what to ask for next
+  const now = Date.now(), add = (b, trade, every) => { const k = b.map(v => v.toFixed(1)).join() + (trade ? 't' : 'n'); if (!(now - (SEA.done[k] || 0) < every) && !SEA.q.some(q => q.k === k)) SEA.q.push({k, b, trade}); };
+  SEA.q = [];
+  const v = viewBox(), z = M.zoom;
+  if (v && v[3] > v[1] && z >= 5) {   // the view itself, snapped to half degrees so small moves don't ask again
+    const f = [Math.floor(v[0] * 2) / 2, Math.floor(v[1] * 2) / 2, Math.ceil(v[2] * 2) / 2, Math.ceil(v[3] * 2) / 2];
+    if ((f[2] - f[0]) * (f[3] - f[1]) <= 100) { add(f, false, 9e4); if (S.layers.ships) add(f, true, 9e4); }
+  }
+  for (const b of SEA_HOME[S.theatre] || []) { add(b, false, 18e4); if (S.layers.ships && ['cuba', 'iran'].includes(S.theatre)) add(b, true, 18e4); }
+  if (S.theatre === 'world') for (const b of SEA_WORLD) add(b, false, 6e5);
+}
+async function seaPoll() {
+  if (!ready || !S.layers.sea || SEA.busy || document.hidden || Date.now() < SEA.wait || Date.now() - (SEA.last || 0) < 3500) return;
+  seaAsk(); const q = SEA.q.shift(); if (!q) return;
+  SEA.busy = true; SEA.last = Date.now();
+  try {
+    const r = await fetch(`https://ais.openwaters.io/v1/vessels?bbox=${q.b.join()}&type=${q.trade ? SEA_TRADE : SEA_NAVY}&max_age=${q.trade ? 1800 : 86400}`);
+    if (r.status === 429) { SEA.wait = Date.now() + 45000; throw new Error('busy'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    for (const f of (await r.json()).features || []) {
+      const p = f.properties || {}, c = f.geometry && f.geometry.coordinates; if (!c || !p.mmsi || p.source === 'aisstream') continue;   // aisstream gives no right to reuse
+      // lifeboats, fireboats and harbour launches are not what this layer is for
+      if (p.type < 60 && ((p.type === 51 && !/^(US)?CGC? ?|COAST ?GUARD/i.test(p.name || '')) || /FIRE|FDNY|LIFEBOAT|\bAUX\b/i.test(p.name || '') || (p.length && p.length < 15))) continue;
+      const at = Date.parse(p.position_at) || 0, o = SEA.ships.get(p.mmsi); if (o && o.at > at) continue;
+      SEA.ships.set(p.mmsi, {...p, lng: c[0], lat: c[1], at, trade: p.type >= 60}); trail('s' + p.mmsi, c[0], c[1], at);
+    }
+    SEA.done[q.k] = SEA.at = Date.now(); setLive('sea', 'ok'); M.draw(); shipRefresh(); kpiSoon();
+  } catch (e) { SEA.done[q.k] = Date.now() - 6e4; if (!SEA.at || Date.now() - SEA.at > 5 * 6e4) setLive('sea', 'err'); }
+  SEA.busy = false;
+}
+setInterval(seaPoll, 4000);
+const SHIP_COL = {navy: '#6db3ff', guard: '#f4f7fb', tanker: '#ff9fae', cargo: '#9fb4cc', pax: '#a7f3d0'};
+const shipKind = s => s.type === 35 ? 'navy' : !s.trade ? 'guard' : s.type >= 80 ? 'tanker' : s.type >= 70 ? 'cargo' : 'pax';
+const shipLbl = s => (!s.trade && s.flag === 'US' && /^(US)?CGC? /i.test(s.name || '') ? 'US Coast Guard ship' : 0) || ({35: 'Navy ship', 51: 'Coast guard ship', 55: 'Coast guard or police ship', 58: 'Hospital ship'}[s.type] || {tanker: 'Tanker', cargo: 'Cargo ship', pax: 'Passenger ship'}[shipKind(s)]);
+const SHIP_ICON = {};
+function shipIcon(k, moving) {
+  const id = 'sh' + k + (moving ? 1 : 0); if (SHIP_ICON[id]) return SHIP_ICON[id];
+  const c = SHIP_COL[k], p = moving ? '<path d="M12 1.6c2.6 2.7 4 5.9 4 9.6v9.2c0 1.1-.8 1.9-1.9 1.9H9.9c-1.1 0-1.9-.8-1.9-1.9v-9.2c0-3.7 1.4-6.9 4-9.6z"/>' : '<rect x="7" y="7" width="10" height="10" rx="2.6" transform="rotate(45 12 12)"/>';
+  return SHIP_ICON[id] = {id, width: 72, height: 72, url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24"><g fill="${c}" stroke="#06080b" stroke-width="1.1" stroke-linejoin="round">${p}</g>${k === 'navy' && moving ? '<path d="M10 11h4v2.4h-4zM11.2 15.2h1.6v3.4h-1.6z" fill="#0b1f3c"/>' : ''}</svg>`)};
+}
+const shipFresh = s => Date.now() - s.at < (s.trade ? 45 * 6e4 : 24 * 36e5);
+function shipsOnMap() { if (!S.layers.sea) return []; const z = M.zoom; return [...SEA.ships.values()].filter(s => shipFresh(s) && (!s.trade || s.mmsi === SEA.sel || (S.layers.ships && z >= 4.6))); }
+const shipMoving = s => (s.sog || 0) > .6;
+const shipName = s => (s.name || '').trim() || 'Name not sent';
+const NAV_ST = {0: 'Under way', 1: 'At anchor', 2: 'Not under command', 3: 'Limited manoeuvring', 4: 'Limited by depth', 5: 'Moored', 6: 'Aground', 7: 'Fishing', 8: 'Under sail'};
+const CU_PORT = {MAR: 'Mariel', HAV: 'Havana', CFG: 'Cienfuegos', SCU: 'Santiago de Cuba'};
+// crews type the destination by hand, so only plain cases are read as Cuba
+const toCuba = s => { const d = (s.destination || '').toUpperCase(), m = d.match(/(?:^|>|\bTO )\s*CU[ -]?([A-Z]{3})\b/); return m ? CU_PORT[m[1]] || 'Cuba' : (d.match(/\b(MARIEL|HAVANA|HABANA|CIENFUEGOS|SANTIAGO DE CUBA|MATANZAS)\b/) || [])[1] || ''; };
+function shipNumbers(s) {
+  const old = Date.now() - s.at > 36e5;
+  return `<div class="wxgrid"><div><span>Speed</span><b>${s.sog != null ? (s.sog * 1.852).toFixed(0) + ' km/h' : 'Not sent'}</b><small>${s.sog != null ? s.sog.toFixed(1) + ' knots' : ''}</small></div>
+    <div><span>Direction</span><b>${shipMoving(s) && s.cog != null ? Math.round(s.cog) + '°' : '–'}</b><small>${shipMoving(s) && s.cog != null ? DIRS8[Math.round(s.cog / 45) % 8] : 'not moving'}</small></div>
+    <div><span>Length</span><b>${s.length ? s.length + ' m' : '–'}</b><small>${s.beam ? s.beam + ' m wide' : ''}</small></div></div>
+    <div class="lvheard${old ? ' old' : ''}"><i></i>Last heard ${lastHeard(s.at)}</div>`;
+}
+function shipDetail(x) {
+  const s = x.s, k = shipKind(s), cu = toCuba(s);
+  return {tag: shipLbl(s), col: SHIP_COL[k], hero: `<div class="dhero"><img src="${shipIcon(k, true).url}" width="44" height="44" alt="" style="transform:rotate(${Number(s.heading ?? s.cog) || 0}deg)"><div><div class="dmon">${esc(shipName(s))}</div><div class="dwk">${esc([shipLbl(s), s.flag ? countryName(s.flag) + ' flag' : ''].filter(Boolean).join(' · '))}</div></div></div>`,
+    bars: `<div id="shLive">${shipNumbers(s)}</div>${followBtn()}<div class="kv">${kvRow('Status', NAV_ST[s.nav_status])}${kvRow('Destination, typed by the crew', s.destination)}${cu ? kvRow('Reads as', cu + (cu === 'Cuba' ? '' : ', Cuba')) : ''}${kvRow('Draught', s.draught ? s.draught + ' m' : '')}${kvRow('Call sign', s.callsign)}${kvRow('IMO number', s.imo ? String(s.imo) : '')}${kvRow('MMSI', String(s.mmsi))}</div>`
+      + relHTML('good', 'Broadcast by the ship itself. Crews can switch it off or enter wrong details, and warships often do. Not for navigation.')
+      + lvCta('https://www.marinetraffic.com/en/ais/details/ships/mmsi:' + s.mmsi, 'Look up this ship', 'marinetraffic.com')
+      + `<div class="srcl">Position <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a>, <a href="https://www.aishub.net" target="_blank" rel="noopener noreferrer">AISHub</a></div>`};
+}
+function shipRefresh() {
+  if (!SEA.sel || S.selected !== -800005) return;
+  const x = byId.get(-800005), s = SEA.ships.get(SEA.sel), el = $('#shLive'); if (!x || !s || !el) return;
+  x.s = s; x.lat = s.lat; x.lng = s.lng; el.innerHTML = shipNumbers(s); if (SKY.follow && ready) M.map.panTo({lat: s.lat, lng: s.lng});
+}
+// follow ends as soon as the map is moved by hand
+$('#map').addEventListener('pointerdown', () => { if (SKY.follow) { SKY.follow = false; const b = $('[data-follow]'); if (b) b.outerHTML = followBtn(); } }, true);
+$('#dBody').addEventListener('click', e => { const b = e.target.closest('[data-follow]'); if (!b) return; SKY.follow = !SKY.follow; b.outerHTML = followBtn(); const x = byId.get(S.selected); if (SKY.follow && ready && x) M.map.panTo({lat: x.lat, lng: x.lng}); });
+
+/* airspace: closures and warnings. Drone-only limits (up to 400 ft) are left out */
+const NOTE_COL = '#ff6b5e', WARN_COL = '#ffb02e';
+const loadJ = (u, k, every) => fetch(`${u}?${Math.floor(Date.now() / every)}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { SKY[k] = j; if (ready) M.draw(); return j; });
+function loadNotes() { return loadJ('data/airspace.json', 'notes', 6e5).then(() => { SKY.air = SKY.airDot = SKY.czPaths = null; setLive('nota', 'ok'); kpiSoon(); }).catch(() => setLive('nota', 'err')); }
+setInterval(() => { if (S.layers.nota && !document.hidden) loadNotes(); }, 10 * 6e4);
+const suaP = () => { if (!SKY.suaP) SKY.suaP = loadJ('data/sua.json', 'sua', 864e5).catch(() => { SKY.suaP = null; }); };
+const loadBases = () => { if (!SKY.basesP) SKY.basesP = loadJ('data/bases.json', 'bases', 864e5).catch(() => { SKY.basesP = null; }); };
+const lowOnly = n => { const m = (n.hi || '').match(/^([\d,]+) ft above ground/); return !!m && +m[1].replace(/,/g, '') <= 400; };
+const noteOn = n => (!n.from || Date.parse(n.from) < Date.now()) && (!n.to || Date.parse(n.to.length > 10 ? n.to : n.to + 'T23:59:59Z') > Date.now());
+const notesNow = () => ((SKY.notes && SKY.notes.tfr) || []).filter(n => !lowOnly(n) && (!n.to || Date.parse(n.to) > Date.now()));
+const warnsNow = () => ((SKY.notes && SKY.notes.czib) || []).filter(noteOn);
+const NOTE_TY = {SECURITY: 'Security closure', VIP: 'VIP closure', HAZARDS: 'Hazard closure', 'SPACE OPERATIONS': 'Space launch closure'};
+const SUA_TY = {W: 'Military warning area', R: 'Restricted area', P: 'Prohibited area', D: 'Danger area', A: 'Alert area'};
+const ringMid = r => { let a = 90, b = 180, c = -90, d = -180; for (const [x, y] of r) { a = Math.min(a, y); b = Math.min(b, x); c = Math.max(c, y); d = Math.max(d, x); } return [(b + d) / 2, (a + c) / 2]; };
+function airLayers(sel) {
+  const out = [], z = M.zoom, on = S.selected === -800006 ? (byId.get(-800006) || {}).key : null, dash = {getDashArray: [5, 4], dashJustified: true, extensions: [new deck.PathStyleExtension({dash: true})]};
+  if (SKY.notes && !SKY.air) SKY.air = {n: notesNow().flatMap(n => n.p.map(p => ({n, p})))};
+  if (GEO.cp && warnsNow().length) {   // whole-country warnings: a dashed outline, so the country itself stays clickable
+    if (!SKY.czPaths) { const by = new Map(warnsNow().flatMap(n => n.c.map(c => [c, n]))); SKY.czPaths = GEO.cp.filter(f => by.has(f.code)).map(f => ({n: by.get(f.code), p: f.rings[0]})); }
+    out.push(new deck.PathLayer({id: 'as-warn', data: SKY.czPaths, pickable: true, getPath: d => d.p, getColor: d => hex(WARN_COL, d.n.n === on ? 255 : z < 4 ? 105 : 170), getWidth: d => d.n.n === on ? 3 : z < 4 ? 1.1 : 1.5, widthUnits: 'pixels', updateTriggers: {getColor: [on, z < 4], getWidth: [on, z < 4]}, ...dash}));
+  }
+  if (z >= 5) {
+    suaP();
+    if (SKY.sua) { const W = SKY.suaW || (SKY.suaW = SKY.sua.filter(a => a.ty === 'W').flatMap(n => n.p.map(p => ({n, p})))), R = SKY.suaR || (SKY.suaR = SKY.sua.filter(a => a.ty === 'R' || a.ty === 'P').flatMap(n => n.p.map(p => ({n, p}))));
+      out.push(new deck.PathLayer({id: 'as-sua-w', data: W, pickable: true, getPath: d => d.p, getColor: d => hex(WARN_COL, d.n.n === on ? 255 : 80), getWidth: d => d.n.n === on ? 2.6 : 1, widthUnits: 'pixels', updateTriggers: {getColor: on, getWidth: on}, ...dash}));
+      if (z >= 6) out.push(new deck.PathLayer({id: 'as-sua-r', data: R, pickable: true, getPath: d => d.p, getColor: d => hex(NOTE_COL, d.n.n === on ? 255 : 95), getWidth: d => d.n.n === on ? 2.6 : 1, widthUnits: 'pixels', updateTriggers: {getColor: on, getWidth: on}, ...dash})); }
+  }
+  if (SKY.air) {
+    if (z >= 4) out.push(new deck.PolygonLayer({id: 'as-tfr', data: SKY.air.n, pickable: true, getPolygon: d => d.p, getFillColor: d => hex(NOTE_COL, d.n.n === on ? 70 : noteOn(d.n) ? 34 : 14), getLineColor: d => hex(NOTE_COL, noteOn(d.n) ? 235 : 130), getLineWidth: d => d.n.n === on ? 2.6 : 1.5, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: on, getLineWidth: on}}));
+    // too small to see from here: a dot marks the spot
+    if (z >= 4 && z < 7.5) out.push(new deck.ScatterplotLayer({id: 'as-tfr-dot', data: SKY.airDot || (SKY.airDot = notesNow().map(n => ({n, p: ringMid(n.p[0])}))), pickable: true, getPosition: d => d.p, radiusUnits: 'pixels', getRadius: 4, getFillColor: hex(NOTE_COL, 230), stroked: true, getLineColor: [8, 10, 14, 220], getLineWidth: 1, lineWidthUnits: 'pixels'}));
+  }
+  return out;
+}
+const utc = s => { const d = new Date(s); return isNaN(d) ? '' : s.length > 10 ? cuWhen(s) : fmtDate(s); };
+const feet = (v, u) => !v || v === '0' ? '' : u === 'FL' ? 'flight level ' + v : /^\d+$/.test(v) ? (+v).toLocaleString() + ' ft' : v;
+function noteDetail(x) {
+  const n = x.n_, head = (col, a, b) => `<div class="dhero"><span class="zbig" style="background:${col}"></span><div><div class="dmon">${esc(a)}</div><div class="dwk">${esc(b)}</div></div></div>`;
+  if (x.w === 'tfr') return {tag: 'Airspace closure', col: NOTE_COL, hero: head(NOTE_COL, n.city || n.t, `${NOTE_TY[n.ty] || 'Closure'} · ${noteOn(n) ? 'in force' : 'starts later'}`),
+    bars: `<div class="kv">${kvRow(n.from ? 'From' : 'In force since', utc(n.from || n.issued))}${kvRow('Until', n.to ? utc(n.to) : 'No end date')}${kvRow('Height', [n.lo, n.hi].filter(Boolean).join(' to '))}${kvRow('Notice', 'FAA ' + n.n)}</div>` + relHTML('high', `Official FAA notice. Checked ${ago(SKY.notes.at.tfr)}.`) + lvCta(n.u, 'Read the notice', 'tfr.faa.gov')};
+  if (x.w === 'warn') return {tag: 'Airspace warning', col: WARN_COL, hero: head(WARN_COL, n.t.replace(/^Airspace of (the )?/i, ''), `Conflict-zone warning to airlines, valid to ${fmtDate(n.to)}`), body: n.rec,
+    bars: `<div class="kv">${kvRow('First issued', fmtDate(n.from))}${kvRow('Bulletin', n.n)}</div><p class="ddesc"><small>${esc(n.area)}</small></p>` + relHTML('high', `Official EASA bulletin. The outline is the country, not the exact airspace. Checked ${ago(SKY.notes.at.czib)}.`) + lvCta(n.u, 'Read the bulletin', 'European Union Aviation Safety Agency') + '<div class="srcl">Source: EASA</div>'};
+  return {tag: SUA_TY[n.ty], col: n.ty === 'W' ? WARN_COL : NOTE_COL, hero: head(n.ty === 'W' ? WARN_COL : NOTE_COL, n.n, `${SUA_TY[n.ty]}${n.at ? ' · ' + n.at : ''}`),
+    bars: `<div class="kv">${kvRow('Up to', feet(n.hi, n.hu))}${kvRow('Used', (n.when || '').toLowerCase())}${kvRow('Controlled by', n.who)}</div>` + relHTML('high', 'Permanent FAA training airspace. Being drawn here does not mean it is in use now.') + lvCta('https://sua.faa.gov/', 'Check if it is active', 'sua.faa.gov')};
+}
+
+/* bases: naval stations and air bases, each at its published position */
+const BASE_ICON = {};
+const baseIcon = (ty, on) => BASE_ICON[ty + on] || (BASE_ICON[ty + on] = {id: 'base' + ty + on, width: 64, height: 64, url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="#12254a" fill-opacity=".94" stroke="${on ? '#f8dea0' : '#9cc4ff'}" stroke-width="1.5"/>${ty === 'naval'
+  ? '<path d="M12 7.6V18.4M8.8 10.4h6.4M6.4 13.4c.3 3 2.6 5 5.6 5s5.3-2 5.6-5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="6.2" r="1.5" fill="none" stroke="#fff" stroke-width="1.5"/>'
+  : '<path d="M12 4.6c.6 0 1 .6 1 1.4v4l5.6 3.2v1.6L13 13.2v3.1l1.7 1.3v1.2L12 18l-2.7.8v-1.2l1.7-1.3v-3.1l-5.6 1.6v-1.6L11 10V6c0-.8.4-1.4 1-1.4z" fill="#fff"/>'}</svg>`)});
+// the Cuba tab has its own hand-checked sites; don't mark the same base twice
+const basesHere = () => (SKY.bases || []).filter(b => !(S.theatre === 'cuba' && CUBA.sites && S.layers.cu_sites && CUBA.sites.some(s => Math.abs(s.lat - b.lat) < .08 && Math.abs(s.lng - b.lng) < .08)));
+function baseLayers() {
+  if (M.zoom < 4.4 || !SKY.bases) return [];
+  const on = S.selected === -800007 ? (byId.get(-800007) || {}).key : null, D_ = basesHere();
+  return [new deck.IconLayer({id: 'base-pins', data: D_, pickable: true, sizeUnits: 'pixels', getPosition: d => [d.lng, d.lat], getIcon: d => baseIcon(d.ty === 'naval' ? 'naval' : 'air', d.n === on ? 1 : 0), getSize: M.zoom < 6 ? 16 : 22, updateTriggers: {getIcon: on, getSize: M.zoom < 6}}),
+    M.zoom >= 6.5 && labelLayer('base-names', roomFor(D_.map(d => ({p: [d.lng, d.lat], t: d.n, r: d.ty === 'naval' ? 1 : 0, dy: 23, must: d.n === on})), M.zoom), [214, 230, 255, 255])];
+}
+function nearNow(x, km = 40) {
+  const p = [...new Map([...LIVE.mil, ...[...LIVE.near].filter(([, a]) => isMil(a))]).values()].filter(a => kmBetween(x, {lat: a.lat, lng: a.lon}) < km).length, s = [...SEA.ships.values()].filter(v => !v.trade && shipFresh(v) && kmBetween(x, v) < km).length;
+  return `<div class="dsec">Broadcasting within ${km} km</div><div class="wxgrid two"><div><span>Military aircraft</span><b>${S.layers.mil ? p : '–'}</b></div><div><span>Navy and coast guard ships</span><b>${S.layers.sea ? s : '–'}</b></div></div>`;
+}
+function baseDetail(x) {
+  const b = x.b;
+  return {tag: {naval: 'Naval base', air: 'Air base', joint: 'Joint base'}[b.ty] || 'Base', col: '#9cc4ff', hero: `<div class="dhero"><img class="dsym" src="${baseIcon(b.ty === 'naval' ? 'naval' : 'air', 0).url}" alt=""><div><div class="dmon">${esc(b.n)}</div><div class="dwk">${esc(countryName(b.c))}</div></div></div>`, body: b.d,
+    bars: photoBox(decodeURIComponent((b.u.split('/wiki/')[1] || '').replace(/_/g, ' '))) + nearNow(b) + relHTML('good', 'Published position of the base. Not a sign of activity there.') + lvCta(b.u, 'About this base', 'Wikipedia')};
+}
+
+/* opening, hover text and switches for all of the above */
+const LV_KIND = {ac: acDetail, ship: shipDetail, notam: noteDetail, base: baseDetail};
+function skyOpen(id, o) {
+  if (/^sea-/.test(id)) { SEA.sel = o.mmsi; return {id: -800005, kind: 'ship', lat: o.lat, lng: o.lng, s: o, n: shipName(o)}; }
+  if (id === 'base-pins') return {id: -800007, kind: 'base', lat: o.lat, lng: o.lng, b: o, key: o.n, n: o.n};
+  const m = ringMid(Array.isArray(o.p[0]) ? o.p : [o.p]); return {id: -800006, kind: 'notam', w: id === 'as-warn' ? 'warn' : /^as-tfr/.test(id) ? 'tfr' : 'sua', lat: m[1], lng: m[0], n_: o.n, key: o.n.n, n: o.n.n};
+}
+function skyTip(id, o) {
+  if (/^sea-/.test(id)) return {n: shipName(o), kind: 'live', sub: [shipLbl(o), countryName(o.flag), shipMoving(o) ? Math.round(o.sog) + ' knots' : 'not moving'].filter(Boolean).join(' · ')};
+  if (id === 'base-pins') return {n: o.n, kind: 'live', sub: o.d};
+  if (id === 'as-warn') return {n: o.n.t, kind: 'live', sub: 'EASA warning to airlines'};
+  if (/^as-tfr/.test(id)) return {n: o.n.city || o.n.t, kind: 'live', sub: `${NOTE_TY[o.n.ty] || 'Closure'} · ${o.n.lo || 'ground'} to ${o.n.hi || '?'}`};
+  return {n: o.n.n, kind: 'live', sub: SUA_TY[o.n.ty]};
+}
+function skyToggle(k) {
+  if ((k === 'mil' || k === 'air') && S.layers[k]) loadTypes();
+  if (k === 'sea' && S.layers.sea) { if (SEA.at) setLive('sea', 'ok'); seaPoll(); }
+  if (k === 'nota' && S.layers.nota) { if (SKY.notes) setLive('nota', 'ok'); else loadNotes(); loadGeo().then(() => { SKY.czPaths = null; if (ready) M.draw(); }).catch(() => {}); }
+  if (k === 'bases' && S.layers.bases) loadBases();
+}
+function skyLayers(sel) {
+  const L = S.layers, out = [], tr = [];
+  if (L.nota) out.push(...airLayers(sel));
+  if (L.bases) out.push(...baseLayers());
+  const sh = shipsOnMap(), ac = acOnMap();
+  if (LIVE.sel && TRAIL.has('a' + LIVE.sel)) tr.push({...TRAIL.get('a' + LIVE.sel), c: [255, 214, 130, 255], w: 3});
+  if (SEA.sel && TRAIL.has('s' + SEA.sel)) tr.push({...TRAIL.get('s' + SEA.sel), c: [170, 210, 255, 255], w: 3});
+  for (const a of ac) if (isMil(a) && a.hex !== LIVE.sel) { const t = TRAIL.get('a' + a.hex); if (t && t.p.length > 1) tr.push({...t, c: [255, 176, 46, 95], w: 1.4}); }
+  if (tr.length) out.push(new deck.PathLayer({id: 'lv-trails', data: tr.filter(t => t.p.length > 1), getPath: d => d.p, getColor: d => d.c, getWidth: d => d.w, widthUnits: 'pixels', capRounded: true, jointRounded: true}));
+  if (sh.length) out.push(new deck.IconLayer({id: 'sea-ships', data: sh.sort((a, b) => (a.trade ? 0 : 1) - (b.trade ? 0 : 1)), pickable: true, sizeUnits: 'pixels', getPosition: d => [d.lng, d.lat], getIcon: d => shipIcon(shipKind(d), shipMoving(d)),
+    getSize: d => (d.trade ? (M.zoom < 7 ? 12 : M.zoom < 9 ? 17 : 24) : 25) * (shipMoving(d) ? 1 : .8) * (d.mmsi === SEA.sel ? 1.4 : 1), getAngle: d => shipMoving(d) ? -(Number(d.heading ?? d.cog) || 0) : 0, getColor: d => [255, 255, 255, Date.now() - d.at > 36e5 ? 130 : 255], updateTriggers: {getSize: [SEA.sel, M.zoom < 7, M.zoom < 9]}}));
+  if (ac.length) out.push(new deck.IconLayer({id: 'aircraft', data: ac, pickable: true, sizeUnits: 'pixels', getPosition: a => [a.lon, a.lat], getIcon: a => acIcon(acShape(a), isMil(a)),
+    getSize: a => ({heli: 30, big: 34, jet: 27, prop: 30, drone: 30, small: 25}[acShape(a)]) * (isMil(a) ? 1 : .85) * (M.zoom < 4 ? .75 : 1) * (a.hex === LIVE.sel ? 1.35 : 1), getAngle: a => -(a.track ?? a.true_heading ?? 0), getColor: a => [255, 255, 255, a.alt_baro === 'ground' ? 150 : 255], updateTriggers: {getSize: [LIVE.sel, M.zoom < 4], getIcon: !!SKY.types}}));
+  return out;
+}
+const CU_SEA = [18.5, -86, 26.5, -73.5];
+const milIn = b => [...LIVE.mil.values()].filter(a => !b || inBox(b, a.lat, a.lon)), navyIn = b => [...SEA.ships.values()].filter(s => !s.trade && shipFresh(s) && (!b || inBox(b, s.lat, s.lng)));
+function kpiLive(b, name) {
+  const m = milIn(b), n = navyIn(b), h = m.filter(a => acShape(a) === 'heli').length, cu = b === CU_SEA ? [...SEA.ships.values()].filter(s => s.trade && shipFresh(s) && toCuba(s)) : [];
+  return group('Live now', [S.layers.mil && LIVE.mil.size ? card({l: 'Military aircraft', dot: '#ffb02e', v: m.length, s: `${name}${h ? ', ' + plural(h, 'helicopter') : ''}`}) : '', S.layers.sea && SEA.at ? card({l: 'Navy and coast guard', dot: SHIP_COL.navy, v: n.length, s: name + ', last 24 h'}) : '',
+    b === CU_SEA && S.layers.sea && S.layers.ships && cu.length ? card({l: 'Ships bound for Cuba', dot: SHIP_COL.cargo, v: cu.length, s: 'destination typed by crew'}) : '', !b && S.layers.nota && SKY.notes ? card({l: 'Conflict-zone warnings', dot: WARN_COL, v: warnsNow().length, s: 'EASA, to airlines'}) : ''].filter(Boolean));
+}
+const skyRows = () => row('mil', 'Military aircraft', `<img class="pinsw" src="${acIcon('jet', true).url}" alt="">`, LIVE.mil.size || '', 'Every military plane and helicopter that is broadcasting, worldwide. Click one for its type, height, speed and operator')
+  + row('air', 'All flights in view', `<img class="pinsw" src="${acIcon('big', false).url}" alt="">`, '', 'All aircraft within about 450 km of the map centre. Refreshes every 12 seconds')
+  + row('sea', 'Navy and coast guard ships', `<img class="pinsw" src="${shipIcon('navy', true).url}" alt="">`, navyIn().length || '', 'Government ships that broadcast their position. Faded if not heard for an hour')
+  + row('ships', 'Cargo ships and tankers', `<img class="pinsw" src="${shipIcon('tanker', true).url}" alt="">`, '', 'Merchant ships, shown with the ship layer on and once you zoom in')
+  + row('nota', 'Airspace closures and warnings', `<span class="pinsw"><span class="zsw"><i style="background:${NOTE_COL}"></i><i style="background:${WARN_COL}"></i></span></span>`, SKY.notes ? notesNow().length + warnsNow().length : '', 'Red: areas the FAA has closed. Amber dashes: EASA conflict-zone warnings and military warning areas')
+  + row('bases', 'Naval stations and air bases', `<img class="pinsw" src="${baseIcon('naval', 0).url}" alt="">`, SKY.bases ? SKY.bases.length : '', 'Major bases at their published position. Appear as you zoom in');
+const skyNote = () => `<div class="lnote">Aircraft: <a href="https://www.adsb.lol/" target="_blank" rel="noopener noreferrer">adsb.lol</a> (ODbL). Ships: <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a> and <a href="https://www.aishub.net" target="_blank" rel="noopener noreferrer">AISHub</a>, volunteer receivers, so open sea has gaps. Airspace: FAA and EASA. Only craft that choose to broadcast appear. Not for navigation or flight planning.</div>`;
 
 /* ---------- incidents: S2 Underground Common Intelligence Picture ---------- */
 const IR_T = {us: {lbl: 'US strikes', hex: '#5aa9ff'}, missile: {lbl: 'Iranian missile strikes', hex: '#ff483a'}, ship: {lbl: 'Ships sunk or struck', hex: '#ffb02e'},
@@ -2061,7 +2391,7 @@ function kpiWorld() {
       mb ? card({l: `Immigrant background · ${yb}`, v: mb.toFixed(1), u: '%', d: delta(+mb.toFixed(1), mbp && +mbp.toFixed(1), ' pts', `vs ${yb - 3}`)}) : ''].filter(Boolean);
   }
   return group('Briefing', [card({l: 'Items, last 2 days', v: brief, s: 'White House, US orders, Canada PM'}), card({l: 'Incidents, 30 days', dot: '#ff483a', v: inc, d: delta(inc, incPrev, '', 'vs 30 days before'), tone: inc > incPrev ? 'hot' : ''}), card({l: 'US · Europe, 30 days', v: `${us30} · ${eu30}`, s: 'S2 Underground trackers'})])
-    + kpiNewsGroup() + group('Markets', mk) + group('Europe', eu);
+    + kpiLive(null, 'worldwide') + kpiNewsGroup() + group('Markets', mk) + group('Europe', eu);
 }
 function kpiIran() {
   if (!INC.ir) return group('Iran & the Gulf', [card({l: 'Loading', v: '…'})]);
@@ -2198,12 +2528,16 @@ function cubaPins() {
   const s = CUBA.strike;
   return out.map(e => ({...e, k: e.names.join('|'), off: s && S.layers.cu_strike && Math.hypot((s.lng - e.lng) * k, (s.lat - e.lat) * k * 1.08) < 34 ? [-38, -12] : [0, 0]}));
 }
+// ships and units stay on the map for two weeks after the report that placed them
+const cuSiteOn = d => !d.seen || dayNum(todayISO) - dayNum(d.seen) <= 14;
 function cubaLayers(sel) {
   const out = [], L = S.layers;
   if (L.cu_faa && faaOn() && CUBA.faa.area) out.push(new deck.PolygonLayer({id: 'cuba-faa', data: [CUBA.faa], getPolygon: d => d.area, pickable: true, getFillColor: hex(CU_AMBER, sel === CUBA.faa.id ? 60 : 34), getLineColor: hex(CU_AMBER, 230), getLineWidth: 1.8, lineWidthUnits: 'pixels', updateTriggers: {getFillColor: sel}}));
   if (L.cu_sites && CUBA.sites) {
-    out.push(new deck.ScatterplotLayer({id: 'cuba-sites', data: CUBA.sites, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 5.5, getFillColor: d => hex(CU_SIDE[d.side][1], 240), stroked: true, getLineColor: [255, 255, 255, 230], getLineWidth: 1.4, lineWidthUnits: 'pixels'}));
-    if (M.zoom >= 7.5) out.push(new deck.TextLayer({id: 'cuba-site-names', data: CUBA.sites, getPosition: d => [d.lng, d.lat], getText: d => d.n, getSize: 12.5, getColor: [255, 255, 255, 240], fontWeight: 700, fontFamily: FONT, getPixelOffset: [0, 16], characterSet: 'auto', outlineWidth: 3, outlineColor: [8, 10, 14, 230], fontSettings: {sdf: true}}));
+    const D_ = CUBA.sites.filter(cuSiteOn), fixed = D_.filter(d => !d.seen), seen = D_.filter(d => d.seen);
+    out.push(new deck.ScatterplotLayer({id: 'cuba-sites', data: fixed, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 5.5, getFillColor: d => hex(CU_SIDE[d.side][1], 240), stroked: true, getLineColor: [255, 255, 255, 230], getLineWidth: 1.4, lineWidthUnits: 'pixels'}));
+    if (seen.length) out.push(new deck.ScatterplotLayer({id: 'cuba-seen', data: seen, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 8, getFillColor: d => hex(CU_SIDE[d.side][1], 70), stroked: true, getLineColor: d => hex(CU_SIDE[d.side][1], 255), getLineWidth: 2.6, lineWidthUnits: 'pixels'}));
+    if (M.zoom >= 5.5) out.push(labelLayer('cuba-site-names', roomFor([...(CUBA.strike && L.cu_strike ? [{p: [CUBA.strike.lng, CUBA.strike.lat], t: 'strike', r: 9, must: 1, hide: 1}] : []), ...D_.map(d => ({p: [d.lng, d.lat], t: d.seen ? `${d.n}\n${fmtDate(d.seen)}` : d.n, r: d.seen ? 3 : d.side === 'us' ? 1 : 0, dy: d.seen ? 30 : 21, must: d.id === sel}))], M.zoom).filter(d => !d.hide)));
   }
   if (L.cu_pins) { const act = S.cuPlace;
     out.push(new deck.IconLayer({id: 'cuba-pins', data: cubaPins(), pickable: true, sizeUnits: 'pixels', getPosition: d => [d.lng, d.lat], getPixelOffset: d => d.off, getIcon: d => newsPinIcon(d.n, d.k === act), getSize: d => newsPinIcon(d.n, d.k === act).height / NP_SCALE, updateTriggers: {getIcon: act, getSize: act}})); }
@@ -2217,7 +2551,7 @@ function cubaTip(id, o) {
   if (id === 'cuba-pins') return {n: o.names.slice(0, 3).join(', '), kind: 'live', sub: `${plural(o.n, 'report')} · click to filter`};
   if (id === 'cuba-faa') return {n: `US flight ban · ${o.where}`, kind: 'live', sub: `FAA notice ${o.num}${o.end ? ' · until ' + cuWhen(o.end) : ''}`};
   if (id === 'cuba-strike') return {n: o.n, kind: 'live', sub: 'US strike · ' + fmtDate(o.date)};
-  return {n: o.n, kind: 'live', sub: o.sub};
+  return {n: o.n, kind: 'live', sub: o.seen ? `${o.where}, reported ${fmtDate(o.seen)}` : o.sub};
 }
 function setCubaPlace(k) { S.cuPlace = S.cuPlace === k ? null : k; S.feedLimit = 120; if (S.cuPlace) setPanel(true); if (S.pane !== 'feed') setPane('feed'); refresh(); if (ready) M.draw(); }
 const cuPower = () => { for (const x of CUBA.items || []) { const m = x.c === 'power' && x.dn > dayNum(todayISO) - 7 && (x.t + ' ' + x.d).match(/(\d[\d.,]*)\s*MW/); if (m) return {x, v: m[1]}; } return null; };
@@ -2251,6 +2585,7 @@ function kpiCuba() {
   const st = CUBA.strike, days = st ? T - dayNum(st.date) : 0;
   return group('Strikes', st ? [card({l: 'US strike', dot: '#ff483a', v: fmtDate(st.date), s: 'Port of Havana', open: st.id, tone: days < 3 ? 'hot' : ''})] : [])
     + group('Airspace', F ? [card({l: 'US flight ban', dot: CU_AMBER, v: faaOn() ? esc(F.where) : 'Check FAA', s: F.end ? (faaOn() ? 'until ' : 'last notice ran to ') + cuWhen(F.end) : 'FAA ' + F.num, open: (faaNews() || F).id, tone: faaOn() ? 'warm' : ''})] : [])
+    + kpiLive(CU_SEA, 'around Cuba')
     + group('Power', P ? [card({l: 'Shortfall forecast', dot: '#facc15', v: esc(P.v), u: ' MW', s: fmtDate(P.x.date) + ' · ' + P.x.src.split(',')[0], open: P.x.id})] : [])
     + group('Reports', [card({l: 'Confirmed, last 7 days', dot: CU_REL.confirmed.hex, v: conf.filter(o => o.x.dn > T - 7).length, s: 'checked against the source'}),
       card({l: 'Headlines, 24 h', v: n1, d: delta(n1, n0, '', 'vs day before'), viz: spark(Array.from({length: 7}, (_, i) => news.filter(o => o.x.dn === T - 6 + i).length), '#ff6b5e')})]);
@@ -2260,6 +2595,8 @@ function cubaDetail(x) {
   const day = (iso, sub) => { const d = new Date(iso.length > 10 ? iso : iso + 'T12:00:00'); return `<div class="dhero"><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${esc(sub)}</div></div></div>`; };
   if (x.kind === 'custrike') return {tag: 'US strike', hero: day(x.date, 'Casablanca, Regla, Havana'), title: x.n,
     bars: `<div class="dsec">What is known</div><div class="cufacts">${x.facts.map(f => `<a href="${escU(f.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(f.k)}</span><b>${esc(f.v)}</b><small>${esc(f.s)}</small></a>`).join('')}</div>` + relHTML('good', `Both governments confirm the strike. What the buildings held is disputed. Facts as of ${fmtDate(x.asof)}.`), chips: ''};
+  if (x.kind === 'cusite' && x.seen) return {tag: 'US forces, reported', hero: day(x.seen, `Last reported ${ago(x.seen + 'T12:00:00')}`), title: x.n, body: x.sub,
+    bars: `<div class="kv">${kvRow('Where', x.where)}</div>` + relHTML(x.rel || 'good', x.why) + cta(x.u, 'Read the report', x.s), chips: ''};
   if (x.kind === 'cusite') return {tag: x.side === 'us' ? 'US base' : 'Cuban site', hero: `<div class="dhero"><span class="zbig" style="background:${cuCol(x)}"></span><div><div class="dmon">${esc(x.n)}</div><div class="dwk">${esc(x.sub)}</div></div></div>`,
     bars: relHTML('good', 'Public location. Not a sign of activity there.') + cta(x.u, 'Open source', x.s), chips: ''};
   if (x.kind === 'cufaa') return {tag: 'Airspace', hero: `<div class="dhero"><span class="zbig" style="background:${CU_AMBER}"></span><div><div class="dmon">US flight ban</div><div class="dwk">${esc(x.where)} · ${faaOn() ? 'in force' : 'notice has run out'}</div></div></div>`,
@@ -2409,15 +2746,7 @@ function section(id, title, inner, def = true) {
   const open = OPEN[id] ?? def;
   return `<details class="lsec" data-sec="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="lbody">${inner}</div></details>`;
 }
-const liveNote = () => '';
-function overlays() {
-  return section('live2', 'Live intelligence', row('fires', 'Fires & heat (NASA)', '<span class="pinsw"><i class="sdot" style="background:#ffd60a;box-shadow:0 0 6px #ff7a1e"></i></span>', '', 'Satellite fire and heat detections from the last 48 hours (VIIRS). Bright yellow: last 12 hours')
-    + row('air', 'Air traffic in view', `<img class="pinsw" src="${ICON_CIV}" alt="">`, '', 'Live aircraft within ~450 km of the map centre (adsb.lol). Refreshes every 12 seconds')
-    + row('mil', 'Military aircraft (worldwide)', `<img class="pinsw" src="${ICON_MIL}" alt="">`, '', 'Every aircraft flagged military that is broadcasting, worldwide. Refreshes every 30 seconds')
-    + row('gps', 'GPS interference', '<span class="pinsw"><span class="zsw"><i style="background:#34c759"></i><i style="background:#ffc400"></i><i style="background:#ff3b30"></i></span></span>', '', 'Share of aircraft in each 1° square reporting degraded GPS accuracy, from the live aircraft feeds')
-    + row('net', 'Internet outages (24h)', '<span class="pinsw"><i class="sdot" style="background:#af52de"></i></span>', '', 'Country-level connectivity drops detected by IODA (Georgia Tech) in the last 24 hours'), true)
-  + section('live', 'Map', row('borders', 'Country borders', '<span class="pinsw"><i class="lsw" style="background:#fff;box-shadow:0 0 0 1.5px #06080b"></i></span>', '', 'Crisp borders drawn over the map so they stay visible under zones and markers') + `<button class="lrow locked" title="Needs a small free relay; see the setup note"><span class="pinsw"><i class="lsw" style="background:#c4b5fd"></i></span><span class="lbl">Air traffic</span><span class="note">Setup</span></button>`, true);
-}
+const skySection = (open = true) => section('sky', 'Air, sea and bases', skyRows() + skyNote(), open);
 /* one-tap layer presets; the individual switches stay below under "Customize" */
 const W_CATS = Object.keys(W_T).map(k => 'wc_' + k), I_CATS = Object.keys(IR_T).map(k => 'i_' + k);
 const PRESETS = {
@@ -2428,19 +2757,20 @@ const PRESETS = {
       on: ['w_inc', 'w_wire', ...W_CATS], off: ['w_news', 'w_ctry', 'w_cab', 'w_pla', 'w_sau', 'us_pow', 'us_grid', 'us_pipe', 'us_mil', 'na_bwt']},
     {k: 'infra', lbl: 'Infrastructure', sub: 'Power, pipes, cables', ic: '<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>',
       on: ['us_pow', 'us_grid', 'us_pipe', 'w_cab'], off: ['w_news', 'w_wire', 'w_inc', 'w_ctry', 'w_pla', 'w_sau', 'us_mil', 'na_bwt']},
-    {k: 'mil', lbl: 'Military', sub: 'Bases & strategic sites', ic: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>',
-      on: ['us_mil', 'w_pla', 'w_sau', 'w_wire'], off: ['w_news', 'w_inc', 'w_ctry', 'w_cab', 'us_pow', 'us_grid', 'us_pipe', 'na_bwt']},
+    {k: 'mil', lbl: 'Military', sub: 'Aircraft, ships, bases', ic: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>',
+      on: ['mil', 'sea', 'nota', 'bases', 'us_mil', 'w_pla', 'w_sau', 'w_wire'], off: ['w_news', 'w_inc', 'w_ctry', 'w_cab', 'us_pow', 'us_grid', 'us_pipe', 'na_bwt']},
     {k: 'all', lbl: 'Everything', sub: 'Every layer on', ic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
-      on: ['w_news', 'w_wire', 'w_inc', 'na_bwt', 'w_cab', 'w_pla', 'w_sau', 'us_pow', 'us_grid', 'us_pipe', 'us_mil', ...W_CATS], off: ['w_ctry']},
+      on: ['w_news', 'w_wire', 'w_inc', 'na_bwt', 'w_cab', 'w_pla', 'w_sau', 'us_pow', 'us_grid', 'us_pipe', 'us_mil', 'mil', 'sea', 'ships', 'nota', 'bases', ...W_CATS], off: ['w_ctry']},
   ],
   cuba: [
-    {k: 'sit', lbl: 'Situation', sub: 'Strike, reports, airspace', ic: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', on: ['cu_strike', 'cu_pins', 'cu_faa'], off: ['cu_sites']},
-    {k: 'all', lbl: 'Everything', sub: 'Bases and sites too', ic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', on: ['cu_strike', 'cu_pins', 'cu_faa', 'cu_sites'], off: []},
+    {k: 'sit', lbl: 'Situation', sub: 'Strike, reports, airspace', ic: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', on: ['cu_strike', 'cu_pins', 'cu_faa', 'nota'], off: ['cu_sites', 'mil', 'sea', 'bases']},
+    {k: 'forces', lbl: 'Forces', sub: 'Aircraft, ships, bases', ic: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>', on: ['cu_strike', 'cu_faa', 'cu_sites', 'mil', 'sea', 'ships', 'nota', 'bases'], off: ['cu_pins']},
+    {k: 'all', lbl: 'Everything', sub: 'Reports and forces', ic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', on: ['cu_strike', 'cu_pins', 'cu_faa', 'cu_sites', 'mil', 'sea', 'ships', 'nota', 'bases'], off: []},
   ],
   iran: [
     {k: 'strikes', lbl: 'Strikes', sub: 'Events only', ic: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', on: I_CATS, off: ['i_sites', 'i_infra', 'i_pipes', 'i_mines']},
     {k: 'targets', lbl: 'Targets', sub: 'Events + military sites', ic: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>', on: [...I_CATS, 'i_sites', 'i_mines'], off: ['i_infra', 'i_pipes']},
-    {k: 'energy', lbl: 'Energy & shipping', sub: 'Rigs, pipelines, ships', ic: '<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>', on: ['i_ship', 'i_naval', 'i_infra', 'i_pipes', 'i_mines'], off: ['i_us', 'i_missile', 'i_drone', 'i_loss', 'i_other', 'i_sites']},
+    {k: 'energy', lbl: 'Energy & shipping', sub: 'Rigs, pipelines, ships', ic: '<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>', on: ['i_ship', 'i_naval', 'i_infra', 'i_pipes', 'i_mines', 'sea', 'ships'], off: ['i_us', 'i_missile', 'i_drone', 'i_loss', 'i_other', 'i_sites']},
     {k: 'all', lbl: 'Everything', sub: 'Every layer on', ic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', on: [...I_CATS, 'i_sites', 'i_infra', 'i_pipes', 'i_mines'], off: []},
   ],
 };
@@ -2453,12 +2783,14 @@ function presetBar() {
 }
 function applyPreset(k) {
   const p = (PRESETS[S.theatre] || []).find(x => x.k === k); if (!p) return;
+  const live = ['mil', 'sea', 'nota', 'bases'].filter(x => (p.on.includes(x) && !S.layers[x]) || (p.off.includes(x) && S.layers[x]));
   for (const x of p.on) S.layers[x] = true;
   for (const x of p.off) S.layers[x] = false;
   try { localStorage.setItem('vantage.layers.v6', JSON.stringify(S.layers)); } catch (_) {}
   if (p.on.some(x => ['w_cab', 'w_pla', 'w_sau'].includes(x))) loadRef('world');
   if (p.on.some(x => x.startsWith('us_'))) loadRef('us');
   if (S.theatre === 'iran') loadRef('iran');
+  live.forEach(liveToggle);
   demLegend(); renderDock(); renderLayers(); if (ready) M.draw(); refresh();
   toast(p.lbl + ' view', 1400);
 }
@@ -2480,6 +2812,7 @@ function renderLayers() {
         + row('i_pipes', 'Pipelines', lsw('#facc15'), refCt('iran', R => R.pipes.length), 'Existing (solid) and proposed (faint) gas and oil pipelines, Persian Gulf and Caspian')
         + row('i_mines', 'Reported minefields', dot('#ff483a'), refCt('iran', R => R.mines.length), 'Areas S2 marks as mined by the IRGC Navy')
         + `<div class="pinkey">${['nuclear', 'missile', 'air', 'ad', 'naval', 'bunker', 'ammo', 'energy', 'ground'].map(k => `<span><i class="sdot" style="background:${SITE_T[k].hex}"></i>${SITE_T[k].lbl}</span>`).join('')}</div>`)
+      + skySection()
       + libSection()
       + section('iabout', 'Source', `<div class="lnote">S2 Underground Common Intelligence Picture, a volunteer OSINT map maintained by hand. Entries often rest on a single social-media post and are not independently verified. Licensed CC BY-NC-SA 4.0.</div>`, false);
     return;
@@ -2490,16 +2823,16 @@ function renderLayers() {
       row('cu_strike', 'US strike', `<img class="pinsw" src="${badgeUri('strike', 'blast', '')}" alt="">`, '', 'The Port of Havana shipyard hit on 28 December')
       + row('cu_pins', 'Reports by place', dot('#ff6b5e'), '', 'Reports pinned to the place they name; click a pin to filter')
       + row('cu_faa', 'US flight ban area', lsw(CU_AMBER), '', 'The area the FAA closed to US airlines, shown until its notice runs out')
-      + row('cu_sites', 'Bases and sites', multi([CU_SIDE.cu[1], CU_SIDE.us[1]]), CUBA.sites ? CUBA.sites.length : '', 'Red: Cuban sites. Blue: US bases')
-      + row('mil', 'Military aircraft, live', `<img class="pinsw" src="${ICON_MIL}" alt="">`, '', 'Every aircraft flagged military that is broadcasting (adsb.lol). Aircraft can switch their signal off')
+      + row('cu_sites', 'Bases and sites', multi([CU_SIDE.cu[1], CU_SIDE.us[1]]), CUBA.sites ? CUBA.sites.filter(cuSiteOn).length : '', 'Red: Cuban sites. Blue: US bases. A ring marks US ships and units at the exact place news reports last put them')
       + row('fires', 'Fires and heat', dot('#ffd60a'), '', 'NASA satellite detections, last 48 hours'))
+      + skySection()
       + section('cul', 'Labels', `<div class="lnote"><b style="color:${CU_REL.confirmed.hex}">Confirmed</b>: the named source was opened and says so.</div><div class="lnote"><b style="color:${CU_REL.reported.hex}">One report</b>: a single named source, not confirmed.</div><div class="lnote"><b style="color:${CU_REL.news.hex}">Headline</b>: straight from the outlet, not checked.</div>`)
       + section('cus', 'Sources', '<div class="lnote">Event log: <a href="https://cubasitrep.com/log" target="_blank" rel="noopener">Cuba Sitrep</a>, linked to the original source. Headlines: BBC, France 24, Al Jazeera, NPR, CBS, UN News, The Guardian and the World news feed. Sites: CSIS, DoD. Refreshed every 30 minutes. The strike facts and the FAA flight ban are checked by hand. Not for travel or safety decisions.</div>', false);
     return;
   }
   if (S.theatre === 'news') {
     $('#layerList').innerHTML = section('news', 'About', ''
-      + `<div class="lnote">Checked every 30 minutes and pinned to the place each story names. Dots are sized by the number of stories; click one to filter. These outlets move fast and have their own slant, so check the original reporting before you rely on a story.</div>`) + liveNote();
+      + `<div class="lnote">Checked every 30 minutes and pinned to the place each story names. Dots are sized by the number of stories; click one to filter. These outlets move fast and have their own slant, so check the original reporting before you rely on a story.</div>`) + skySection();
     return;
   }
   if (S.theatre === 'world') {
@@ -2510,6 +2843,7 @@ function renderLayers() {
       + row('w_wire', 'S2 Wire reports', `<img class="pinsw" src="${WIRE_ICON}" alt="">`, wireOnMap().length || '', 'One pin per place S2 reported on in the last 7 days: the latest paragraph and analyst comment')
       + row('w_inc', 'Incidents', dot('#ff483a'), (INC.w || []).length || '', 'Attacks, violent crime and unrest in Europe, the US and elsewhere, logged by S2 Underground')
       + row('na_bwt', 'US–Canada border waits', dot('#34c759'), (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
+      + skySection()
       + section('winc', 'Incident types', Object.entries(W_T).filter(([k]) => c(k)).map(([k, t]) => row('wc_' + k, t.lbl, dot(t.hex), c(k))).join('')
         + '<div class="lnote">Ukraine war strikes are left out here; they are in the Ukraine view. US locations are rounded to about 100 m and no names or addresses are shown.</div>', false)
       + section('wus', 'US infrastructure',
@@ -2540,7 +2874,7 @@ function renderLayers() {
   if (S.theatre === 'uk') {
     $('#layerList').innerHTML = section('uk', 'Layers',
       row('asylum', 'Ethnicity by council', '<span class="pinsw"><span class="zsw"><i style="background:#2c5e7a"></i><i style="background:#348c92"></i><i style="background:#8cc46e"></i><i style="background:#f6ce58"></i></span></span>', (ASY.all || []).length || '', 'Census 2021, ONS table TS021')
-      + `<div class="lnote">White British share of residents by council, Census 2021 (England and Wales). Click a council for its full ethnic-group breakdown.</div>`) + liveNote();
+      + `<div class="lnote">White British share of residents by council, Census 2021 (England and Wales). Click a council for its full ethnic-group breakdown.</div>`) + skySection();
     return;
   }
   const n = c => events.filter(e => e.cat === c).length, evIc = events[0] && events[0].ic;
@@ -2571,7 +2905,7 @@ function renderLayers() {
     + section('lines', 'Lines',
       row('lines', 'Rail & infrastructure lines', '<span class="pinsw"><i class="lsw" style="background:#ffd600"></i></span>', '')
       + row('forts', 'Fortification lines', '<span class="pinsw"><i class="lsw" style="background:#ffff8d"></i></span>', '', 'Trenches, wire and anti-tank lines. Zoom in to see them'), false)
-    + liveNote();
+    + skySection();
 }
 $('#layerList').addEventListener('click', e => { const b = e.target.closest('#asyMode button'); if (b && b.dataset.m !== S.asyMode) setAsyMode(b.dataset.m); });
 $('#layerList').addEventListener('toggle', e => { const d = e.target.closest('details.lsec'); if (d) { OPEN[d.dataset.sec] = d.open; try { localStorage.setItem('vantage.sections', JSON.stringify(OPEN)); } catch (_) {} } }, true);
@@ -2583,7 +2917,7 @@ function toggleLayer(k) {
   renderLayers();
   if (k === 'archive' && S.layers.archive) loadArchive();
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
-  if (['fires', 'air', 'mil', 'gps', 'net', 'borders'].includes(k)) liveToggle(k);
+  if (['fires', 'air', 'mil', 'gps', 'net', 'borders', 'sea', 'nota', 'bases'].includes(k)) liveToggle(k);
   if (k.startsWith('n_')) { renderLayers(); }
   if (k.startsWith('na_') || k.startsWith('w_')) { renderLayers(); }
   if (k === 'w_ctry') { demLegend(); renderDock(); toast(S.layers.w_ctry ? 'Country colours on' : 'Country colours off', 1600); }
@@ -2679,6 +3013,7 @@ function relatedHTML(x) {
 }
 function renderDetail(x) {
   const orig = x;
+  if (x.kind !== 'ac') LIVE.sel = null; if (x.kind !== 'ship') SEA.sel = null; if (x.kind !== 'ac' && x.kind !== 'ship') SKY.follow = false;
   const src = SRC[x.src] || SRC.main;
   let tag, hero = '', title = '', body = '';
   if (x.kind === 'event') {
@@ -2709,14 +3044,9 @@ function renderDetail(x) {
     hero = `<div class="dhero"><div class="dday">${d.getUTCDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'})}</div><div class="dwk">${d.toISOString().slice(11, 16)} UTC · ${hrs < 1 ? 'within the hour' : hrs + ' h ago'}</div></div></div>`;
     title = `${x.frp} MW fire radiative power`;
     body = `${x.sat === 'N' ? 'Suomi NPP' : x.sat === '1' || x.sat === 'N20' ? 'NOAA-20' : x.sat === 'N21' ? 'NOAA-21' : x.sat} satellite (VIIRS), ${x.dn_ === 'N' ? 'night' : 'day'} pass, ${x.conf === 'h' ? 'high' : 'nominal'} confidence.`;
-  } else if (x.kind === 'ac') {
-    const a = x.a, mil = isMil(a);
-    tag = mil ? 'Military aircraft' : 'Aircraft';
-    hero = `<div class="dhero"><img src="${mil ? ICON_MIL : ICON_CIV}" width="48" height="48" alt="" style="transform:rotate(${Number(a.track) || 0}deg)"><div><div class="dmon">${esc((a.flight || '').trim() || a.r || a.hex)}</div><div class="dwk">${esc([a.t, a.r].filter(Boolean).join(' · '))}</div></div></div>`;
-    x = {...x, _bars: `<div class="wxgrid"><div><span>Altitude</span><b>${a.alt_baro === 'ground' ? 'Ground' : (a.alt_baro || 0).toLocaleString() + ' ft'}</b><small>${a.baro_rate ? (a.baro_rate > 0 ? '▲ ' : '▼ ') + Math.abs(a.baro_rate) + ' ft/min' : 'level'}</small></div>
-      <div><span>Speed</span><b>${Math.round(a.gs || 0)} kt</b><small>heading ${Math.round(a.track || 0)}°</small></div>
-      <div><span>Squawk</span><b>${esc(a.squawk || '—')}</b><small>${a.emergency && a.emergency !== 'none' ? 'EMERGENCY: ' + esc(a.emergency) : 'no emergency'}</small></div></div>
-      <a class="cta" href="https://globe.adsb.lol/?icao=${esc(a.hex)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>Track on ADSB.lol</b><small>hex ${esc(a.hex)}</small></span>${ARROW}</a>`};
+  } else if (LV_KIND[x.kind]) {
+    const g = LV_KIND[x.kind](x); tag = g.tag; hero = g.hero; title = g.title || ''; body = g.body || '';
+    x = {...x, l: [], img: [], _bars: g.bars, _col: g.col, _chips: ''};
   } else if (x.kind === 'net') {
     const o = x.o; tag = 'Internet outage';
     hero = `<div class="dhero"><div class="dday" style="font-size:34px">${o.ev.length}</div><div><div class="dmon">${esc(o.name)}</div><div class="dwk">outage signal${o.ev.length > 1 ? 's' : ''} in the last 24 hours</div></div></div>`;
@@ -2810,7 +3140,7 @@ function renderDetail(x) {
     body = x.d || '';
   }
   const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [];
-  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : x.kind === 'event' && REP[x.cat] ? `--tc:${REP[x.cat].c}` : isCu(x) ? `--tc:${cuCol(x)}` : ''; $('#dTag').textContent = tag;
+  $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : x.kind === 'event' && REP[x.cat] ? `--tc:${REP[x.cat].c}` : isCu(x) ? `--tc:${cuCol(x)}` : x._col ? `--tc:${x._col}` : ''; $('#dTag').textContent = tag;
   if (orig.id !== $('#dBody').dataset.id) { $('#dBody').scrollTop = 0; $('#dBody').dataset.id = orig.id; }   // a new item opens at its top
   $('#dBody').innerHTML = `${hero}
     ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
@@ -2836,7 +3166,7 @@ function renderDetail(x) {
   document.querySelectorAll('#dBody [data-wire]').forEach(b => b.onclick = () => { const id = +b.dataset.wire; if (id) select(id, true); });
   document.querySelectorAll('#dBody [data-rel]').forEach(b => b.onclick = () => select(+b.dataset.rel, true));
 }
-function closeDetail() { LIVE.sel = null; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
+function closeDetail() { LIVE.sel = SEA.sel = null; SKY.follow = false; markLegend(null); setTimeout(() => { if (typeof demLegend === 'function') demLegend(); }, 0); S.selected = null; if (ready) M.restyle(); $('#detail').classList.remove('open'); $('#detail').setAttribute('aria-hidden', 'true'); document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel')); }
 function step(d) {
   if (S.theatre === 'iran' || S.theatre === 'cuba') { const L = (S.theatre === 'cuba' ? S.cuList : S.incList) || [], i = L.findIndex(a => a.id === S.selected), n = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i) + d))]; if (n) select(n.id, true); return; }
   const i = S.list.findIndex(e => e.id === S.selected), n = S.list[Math.max(0, Math.min(S.list.length - 1, (i < 0 ? 0 : i) + d))];
@@ -2905,6 +3235,6 @@ const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(
 loadGoogle()
   .then(() => fontsP)
   .then(() => M.init())
-  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net', 'sea', 'nota', 'bases'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
 })();
