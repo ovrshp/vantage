@@ -1,0 +1,5024 @@
+{
+ "updated": "2026-12-30",
+ "bias_method": "North Star's own measure. It adds points for signs of bias that a reader can check: how far the outlet leans (up to 3), a state or organisation controlling what it publishes (2), an owner with a political role, $1 million or more in recent political gifts, or a record of steering the outlet's politics (1), and penalties or settlements for false reporting (1 or 2). Public money alone adds nothing where the law protects editors. Penalties are included where we found them, so the list is not complete.",
+ "leaning_method": "Political leaning from -6 (left) to 6 (right). Uses AllSides ratings, which judge outlets in US terms. European papers without one use the eurotopics description, placed on the scale by us. Outlets with no published rating are shown as not rated.",
+ "credit": {
+  "text": "AllSides Media Bias Ratings by AllSides.com, CC BY-NC 4.0",
+  "url": "https://www.allsides.com/media-bias/ratings"
+ },
+ "publishers": {
+  "abc": {
+   "name": "ABC News",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "abcnews.go.com",
+    "abcnews.com",
+    "abcnews.link"
+   ],
+   "aliases": [
+    "abc",
+    "abc news",
+    "abcnews"
+   ],
+   "summary": "Part of The Walt Disney Company, which is listed and has no controlling owner.",
+   "funders": [
+    {
+     "name": "Vanguard",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 8.5,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Disney proxy statement",
+      "url": "https://s206.q4cdn.com/979796730/files/doc_events/2026/Mar/18/2026-Proxy-Statement.pdf"
+     },
+     "note": "Index funds, held for ordinary savers"
+    },
+    {
+     "name": "BlackRock",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 6.9,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Disney proxy statement",
+      "url": "https://s206.q4cdn.com/979796730/files/doc_events/2026/Mar/18/2026-Proxy-Statement.pdf"
+     },
+     "note": "Index funds, held for ordinary savers"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -1.58,
+    "label": "Lean Left",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.58,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/abc-news-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/abc-news-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "afp": {
+   "name": "AFP",
+   "iso": "FR",
+   "type": "public",
+   "domains": [
+    "afp.com",
+    "u.afp.com"
+   ],
+   "aliases": [
+    "afp",
+    "agence france-presse"
+   ],
+   "summary": "French news agency with its own legal status and no owner. The state is its largest customer and supporter.",
+   "funders": [
+    {
+     "name": "French state, for its public mission",
+     "kind": "state",
+     "amount": 124000000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "French National Assembly finance report",
+      "url": "https://www.assemblee-nationale.fr/dyn/17/rapports/cion_fin/l17b1996-tiii-a30_rapport-fond.pdf"
+     },
+     "note": "All public money together is about 43% of its income"
+    },
+    {
+     "name": "French state, as a subscriber",
+     "kind": "state",
+     "amount": 23200000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "French National Assembly finance report",
+      "url": "https://www.assemblee-nationale.fr/dyn/17/rapports/cion_fin/l17b1996-tiii-a30_rapport-fond.pdf"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "afpost": {
+   "name": "AF Post",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "afpost.news"
+   ],
+   "aliases": [
+    "af post",
+    "afpost"
+   ],
+   "summary": "A social media news account and website that says it exists to promote the America First movement. Run by Aidan Thompson.",
+   "funders": [
+    {
+     "name": "Aidan Thompson",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Runs it",
+     "year": "2026",
+     "source": {
+      "label": "Vanity Fair",
+      "url": "https://www.vanityfair.com/story/nick-fuentes-midterms-trump"
+     },
+     "note": "Described as the person behind it"
+    }
+   ],
+   "undisclosed": "Does not say who owns it or pays for it.",
+   "political": [],
+   "leaning": {
+    "score": 4.5,
+    "label": "Right",
+    "basis": "Placed by us from how it describes itself",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "Its own description",
+      "label": "Right",
+      "value": null,
+      "scale": "Calls itself the future of the American Right",
+      "year": "2026",
+      "source": {
+       "label": "AF Post",
+       "url": "https://www.afpost.news/editorials/What-Is-AF-Post"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Describes itself as on the right",
+      "points": 2,
+      "source": {
+       "label": "AF Post",
+       "url": "https://www.afpost.news/editorials/What-Is-AF-Post"
+      }
+     },
+     {
+      "text": "Says its mission is to promote a political movement",
+      "points": 1,
+      "source": {
+       "label": "AF Post",
+       "url": "https://www.afpost.news/editorials/What-Is-AF-Post"
+      }
+     }
+    ]
+   }
+  },
+  "agenciabrasil": {
+   "name": "Agência Brasil",
+   "iso": "BR",
+   "type": "state",
+   "domains": [
+    "agenciabrasil.ebc.com.br"
+   ],
+   "aliases": [
+    "agencia brasil",
+    "agência brasil",
+    "ebc"
+   ],
+   "summary": "Brazil's government news agency, part of the state company EBC.",
+   "funders": [
+    {
+     "name": "Brazilian federal government",
+     "kind": "state",
+     "amount": 899000000.0,
+     "currency": "BRL",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/07/empresa-brasil-de-comunicacao-ebc"
+     },
+     "note": "For the whole EBC group, approximate"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "The state controls its editorial line",
+      "points": 2,
+      "source": {
+       "label": "State Media Monitor",
+       "url": "https://statemediamonitor.com/2026/07/empresa-brasil-de-comunicacao-ebc"
+      }
+     }
+    ]
+   }
+  },
+  "aljazeera": {
+   "name": "Al Jazeera",
+   "iso": "QA",
+   "type": "state",
+   "domains": [
+    "aljazeera.com",
+    "aje.news",
+    "aljazeera.net"
+   ],
+   "aliases": [
+    "al jazeera",
+    "ajenglish",
+    "aljazeera"
+   ],
+   "summary": "Funded largely by the government of Qatar. The network says it is funded only 'in part' by the state and is editorially independent.",
+   "funders": [
+    {
+     "name": "Government of Qatar",
+     "kind": "state",
+     "amount": null,
+     "currency": "QAR",
+     "share": null,
+     "text": "Estimated above 90%",
+     "year": "2026",
+     "source": {
+      "label": "State Media Monitor 2026",
+      "url": "https://statemediamonitor.com/2026/06/al-jazeera-media-network-ajmn"
+     },
+     "note": "Outside estimate of the state's share; Al Jazeera publishes no accounts"
+    },
+    {
+     "name": "Emir of Qatar (then Hamad bin Khalifa Al Thani), start-up loan",
+     "kind": "state",
+     "amount": 500000000.0,
+     "currency": "QAR",
+     "share": null,
+     "text": null,
+     "year": "1996",
+     "source": {
+      "label": "State Media Monitor 2026",
+      "url": "https://statemediamonitor.com/2026/06/al-jazeera-media-network-ajmn"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Al Jazeera does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": -2.3,
+    "label": "Lean Left",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.3,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/al-jazeera-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/al-jazeera-media-bias"
+      }
+     },
+     {
+      "text": "State-controlled, though the network disputes this",
+      "points": 2,
+      "source": {
+       "label": "State Media Monitor 2026",
+       "url": "https://statemediamonitor.com/2026/06/al-jazeera-media-network-ajmn"
+      }
+     }
+    ]
+   }
+  },
+  "anadolu": {
+   "name": "Anadolu Agency",
+   "iso": "TR",
+   "type": "state",
+   "domains": [
+    "aa.com.tr"
+   ],
+   "aliases": [
+    "anadolu",
+    "anadolu agency",
+    "aa"
+   ],
+   "summary": "Turkish state news agency. A Turkish court found that most of its income comes from the presidency's communications budget.",
+   "funders": [
+    {
+     "name": "Turkish presidency's communications budget",
+     "kind": "state",
+     "amount": null,
+     "currency": "TRY",
+     "share": null,
+     "text": "Majority, sum not published",
+     "year": "2020",
+     "source": {
+      "label": "Constitutional Court ruling, via State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/10/anadolu-agency"
+     },
+     "note": "Most of the agency's income, per the court"
+    },
+    {
+     "name": "Turkish Treasury",
+     "kind": "owner",
+     "amount": null,
+     "currency": "TRY",
+     "share": 47.75,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Agency masthead, via State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/10/anadolu-agency"
+     },
+     "note": "Also holds rights over the agency's own 50.07%"
+    }
+   ],
+   "undisclosed": "The size of the state payment is not in any public record we found.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "State-controlled: government-directed editorial line",
+      "points": 2,
+      "source": {
+       "label": "State Media Monitor 2026",
+       "url": "https://statemediamonitor.com/2026/10/anadolu-agency"
+      }
+     }
+    ]
+   }
+  },
+  "ap": {
+   "name": "Associated Press",
+   "iso": "US",
+   "type": "nonprofit",
+   "domains": [
+    "apnews.com",
+    "ap.org"
+   ],
+   "aliases": [
+    "ap",
+    "associated press"
+   ],
+   "summary": "Not-for-profit news cooperative. Most income comes from selling its news to other outlets; foundations pay for some desks.",
+   "funders": [
+    {
+     "name": "Knight Foundation",
+     "kind": "grant",
+     "amount": 25000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Knight Foundation",
+      "url": "https://knightfoundation.org/press/releases/25-million-to-bring-ap-content-to-local-newsrooms-across-the-u-s"
+     },
+     "note": "To the AP Fund for Journalism, for local newsrooms"
+    },
+    {
+     "name": "Five climate funders together",
+     "kind": "grant",
+     "amount": 8000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2022",
+     "source": {
+      "label": "AP News",
+      "url": "https://apnews.com/article/science-business-arts-and-entertainment-journalism-united-states-087d1d5dd7189c529fe5d7a21a1ffb5f"
+     },
+     "note": "Hewlett, Howard Hughes, Quadrivium, Rockefeller and Walton; over three years, 'more than' this sum"
+    },
+    {
+     "name": "Lilly Endowment",
+     "kind": "grant",
+     "amount": 5000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Associated Press",
+      "url": "https://www.ap.org/media-center/press-releases/2025/ap-fund-for-journalism-secures-over-30-million-to-bring-ap-content-to-local-us-newsrooms"
+     },
+     "note": "Two years, to the AP Fund for Journalism"
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 2152723,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2023",
+     "source": {
+      "label": "Gates Foundation",
+      "url": "https://www.gatesfoundation.org/about/committed-grants/2023/12/inv-004582"
+     },
+     "note": "Africa and global health reporting, 40 months"
+    },
+    {
+     "name": "Knight Foundation (earlier grant)",
+     "kind": "grant",
+     "amount": 5000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "Knight Foundation",
+      "url": "https://knightfoundation.org/press/releases/25-million-to-bring-ap-content-to-local-newsrooms-across-the-u-s"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "AP lists its foundation supporters by name, but not how much each one gives.",
+   "political": [],
+   "leaning": {
+    "score": -2.93,
+    "label": "Lean Left",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.93,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/associated-press-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/associated-press-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "axios": {
+   "name": "Axios",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "axios.com"
+   ],
+   "aliases": [
+    "axios"
+   ],
+   "summary": "Majority owned by Cox Enterprises, a family-owned company, since 2022.",
+   "funders": [
+    {
+     "name": "Cox Enterprises (Cox family)",
+     "kind": "owner",
+     "amount": 525000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": "Majority",
+     "year": "2022",
+     "source": {
+      "label": "Atlanta Journal-Constitution, also owned by Cox",
+      "url": "https://ajc.com/news/cox-enterprises-acquires-media-startup-axios/RALWL4QYDNAZ7A2M4X4C3ATJ54"
+     },
+     "note": "Value put on Axios in the deal"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": -1.7,
+    "label": "Lean Left",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.7,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/axios"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/axios"
+      }
+     }
+    ]
+   }
+  },
+  "bbc": {
+   "name": "BBC News",
+   "iso": "GB",
+   "type": "public",
+   "domains": [
+    "bbc.com",
+    "bbc.co.uk",
+    "bbc.in"
+   ],
+   "aliases": [
+    "bbc",
+    "bbcworld",
+    "bbcnews",
+    "bbc news"
+   ],
+   "summary": "Paid for mainly by the UK TV licence fee, plus its own commercial arm and a Foreign Office grant for the World Service.",
+   "funders": [
+    {
+     "name": "UK households (TV licence)",
+     "kind": "licence_fee",
+     "amount": 3879000000.0,
+     "currency": "GBP",
+     "share": null,
+     "text": null,
+     "year": "2025/26",
+     "source": {
+      "label": "BBC annual report 2025/26",
+      "url": "https://www.bbc.co.uk/aboutthebbc/annualreport2025-2026/our-finances"
+     },
+     "note": ""
+    },
+    {
+     "name": "BBC Commercial (programme sales, ads abroad)",
+     "kind": "commercial",
+     "amount": 2155000000.0,
+     "currency": "GBP",
+     "share": null,
+     "text": null,
+     "year": "2025/26",
+     "source": {
+      "label": "BBC annual report 2025/26",
+      "url": "https://www.bbc.co.uk/aboutthebbc/annualreport2025-2026/our-finances"
+     },
+     "note": "Includes sales inside the BBC group"
+    },
+    {
+     "name": "UK Foreign Office",
+     "kind": "state",
+     "amount": 137000000.0,
+     "currency": "GBP",
+     "share": null,
+     "text": null,
+     "year": "2025/26",
+     "source": {
+      "label": "BBC annual report 2025/26",
+      "url": "https://www.bbc.co.uk/aboutthebbc/annualreport2025-2026/our-finances"
+     },
+     "note": "Grant for the World Service only"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -0.76,
+    "label": "Center",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": -0.76,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/bbc-news-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "bild": {
+   "name": "Bild",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "bild.de"
+   ],
+   "aliases": [
+    "bild"
+   ],
+   "summary": "Owned by Axel Springer, controlled by Mathias Döpfner and Friede Springer.",
+   "funders": [
+    {
+     "name": "Mathias Döpfner and Friede Springer",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 95,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Hengeler Mueller, law firm on the deal",
+      "url": "https://www.hengeler.com/en/articles/hengeler-mueller-advises-axel-springer-se-on-the-implementation-of-the-new-corporate-structure"
+     },
+     "note": "Through Axel Springer, together with the Springer family"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 2,
+    "label": "Conservative",
+    "basis": "eurotopics; placed by us from its description, in European terms",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "eurotopics",
+      "label": "Conservative",
+      "value": null,
+      "scale": "Political orientation, in European terms",
+      "year": "2026",
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148423/bild"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by eurotopics",
+      "points": 1,
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148423/bild"
+      }
+     },
+     {
+      "text": "Co-owner Mathias Döpfner pushed Bild to help the FDP party before the 2021 election",
+      "points": 1,
+      "source": {
+       "label": "Tagesspiegel, on his leaked messages",
+       "url": "https://www.tagesspiegel.de/politik/wahlkampfjahr-2021-axel-springer-aufseher-unterstutzten-fdp-mit-zwei-grossspenden-9696893.html"
+      }
+     },
+     {
+      "text": "The paper most often reprimanded by the German Press Council",
+      "points": 1,
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148423/bild"
+      }
+     }
+    ]
+   }
+  },
+  "bloomberg": {
+   "name": "Bloomberg",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "bloomberg.com"
+   ],
+   "aliases": [
+    "bloomberg"
+   ],
+   "summary": "Private company controlled by Michael Bloomberg, former New York mayor and 2020 presidential candidate. Pays its way mainly by selling financial data terminals.",
+   "funders": [
+    {
+     "name": "Michael Bloomberg",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 88,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "Forbes estimate, via U.S. News",
+      "url": "https://www.usnews.com/news/elections/articles/2024-11-05/the-biggest-political-donors-of-the-2024-election"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [
+    {
+     "who": "Michael Bloomberg",
+     "link": "owner",
+     "to": "Outside groups, mostly helping Democrats",
+     "amount": 83378998,
+     "currency": "USD",
+     "year": "2026 elections",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/outside-spending-2026/top-donors?cycle=2026"
+     }
+    },
+    {
+     "who": "Michael Bloomberg",
+     "link": "owner",
+     "to": "Mostly Democratic candidates and groups",
+     "amount": 64000000.0,
+     "currency": "USD",
+     "year": "2024 elections",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/news/2025/03/elon-musk-tops-list-of-2024-political-donors-but-six-others-gave-more-than-100-million"
+     }
+    }
+   ],
+   "leaning": {
+    "score": -0.87,
+    "label": "Center",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": -0.87,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/bloomberg-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Owner ran for president and is a top Democratic donor",
+      "points": 1,
+      "source": {
+       "label": "OpenSecrets",
+       "url": "https://www.opensecrets.org/outside-spending-2026/top-donors?cycle=2026"
+      }
+     }
+    ]
+   }
+  },
+  "breitbart": {
+   "name": "Breitbart",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "breitbart.com"
+   ],
+   "aliases": [
+    "breitbart",
+    "breitbartnews",
+    "breitbart news"
+   ],
+   "summary": "Owned by the founder's widow, its chief executive and the Mercer family, who are major Republican donors.",
+   "funders": [
+    {
+     "name": "Susie Breitbart",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Largest stake",
+     "year": "2017",
+     "source": {
+      "label": "Politico",
+      "url": "http://www.politico.com/blogs/on-media/2017/02/breitbart-reveals-owners-ceo-larry-solov-mercer-family-and-susie-breitrbart-235358"
+     },
+     "note": ""
+    },
+    {
+     "name": "Larry Solov, chief executive",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2017",
+     "source": {
+      "label": "Politico",
+      "url": "http://www.politico.com/blogs/on-media/2017/02/breitbart-reveals-owners-ceo-larry-solov-mercer-family-and-susie-breitrbart-235358"
+     },
+     "note": ""
+    },
+    {
+     "name": "Mercer family",
+     "kind": "shareholder",
+     "amount": 10000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "LegalClarity",
+      "url": "https://legalclarity.org/who-owns-breitbart-investors-founders-and-leadership"
+     },
+     "note": "Reported size of their investment"
+    }
+   ],
+   "undisclosed": "Private company. It has never published the exact shares.",
+   "political": [],
+   "leaning": {
+    "score": 6.0,
+    "label": "Right",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Right",
+      "value": 6.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/breitbart"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as strongly right-wing by AllSides",
+      "points": 3,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/breitbart"
+      }
+     }
+    ]
+   }
+  },
+  "cbs": {
+   "name": "CBS News",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "cbsnews.com"
+   ],
+   "aliases": [
+    "cbs",
+    "cbsnews",
+    "cbs news"
+   ],
+   "summary": "Part of Skydance (formerly Paramount), controlled by the Ellison family. Gulf state funds hold non-voting shares.",
+   "funders": [
+    {
+     "name": "Ellison family (Larry and David)",
+     "kind": "owner",
+     "amount": 14850000000.0,
+     "currency": "USD",
+     "share": 35.0,
+     "text": null,
+     "year": "Oct 2026",
+     "source": {
+      "label": "Skydance quarterly report, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/2041610/000204161026000067/skyd-20260930.htm"
+     },
+     "note": "Put this in to buy Warner Bros. Discovery; holds about 77.5% of the votes"
+    },
+    {
+     "name": "Saudi Arabia's Public Investment Fund",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 16.6,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "Skydance share filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/0002041610/000110465926132329/tm2630606-1_424b7.htm"
+     },
+     "note": "State fund; shares carry no vote"
+    },
+    {
+     "name": "Abu Dhabi state fund (L'imad)",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 14.1,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "Skydance share filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/0002041610/000110465926132329/tm2630606-1_424b7.htm"
+     },
+     "note": "State fund; shares carry no vote"
+    },
+    {
+     "name": "Qatar Investment Authority",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 11.6,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "Skydance share filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/0002041610/000110465926132329/tm2630606-1_424b7.htm"
+     },
+     "note": "State fund; shares carry no vote"
+    },
+    {
+     "name": "RedBird Capital",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Rest of the votes",
+     "year": "Oct 2026",
+     "source": {
+      "label": "Who Pays Reporters, from company filings",
+      "url": "https://whopaysreporters.com/data/who-owns-the-news"
+     },
+     "note": "Holds the voting shares the Ellisons do not"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Larry Ellison",
+     "link": "owner",
+     "to": "Nonprofit supporting Republicans and Donald Trump",
+     "amount": 45000000.0,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "Bloomberg Law",
+      "url": "https://news.bloomberglaw.com/ip-law/ellison-discloses-45-million-donation-to-trump-linked-nonprofit"
+     }
+    },
+    {
+     "who": "David Ellison",
+     "link": "owner",
+     "to": "Joe Biden's joint fundraising committee",
+     "amount": 929600,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?employ=Skydance&name=David+Ellison&order=desc&sort=A"
+     }
+    },
+    {
+     "who": "David Ellison",
+     "link": "owner",
+     "to": "Security Is Strength, backing Republican Lindsey Graham",
+     "amount": 250000,
+     "currency": "USD",
+     "year": "2025",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?employ=Skydance&name=David+Ellison&order=desc&sort=A"
+     }
+    }
+   ],
+   "leaning": {
+    "score": -2.28,
+    "label": "Lean Left",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.28,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/cbs-news-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/cbs-news-media-bias"
+      }
+     },
+     {
+      "text": "Controlling family gave $45 million to a pro-Trump group",
+      "points": 1,
+      "source": {
+       "label": "Bloomberg Law",
+       "url": "https://news.bloomberglaw.com/ip-law/ellison-discloses-45-million-donation-to-trump-linked-nonprofit"
+      }
+     }
+    ]
+   }
+  },
+  "cnbc": {
+   "name": "CNBC",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "cnbc.com"
+   ],
+   "aliases": [
+    "cnbc"
+   ],
+   "summary": "Part of Versant, split off from Comcast in January 2026. Billionaire Len Blavatnik has agreed to buy a third of the votes.",
+   "funders": [
+    {
+     "name": "Brian Roberts",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "33.3% of votes",
+     "year": "Dec 2026",
+     "source": {
+      "label": "CNBC",
+      "url": "https://www.cnbc.com/2026/12/22/comcast-brian-roberts-versant-stake-len-blavatnik.html"
+     },
+     "note": "Has agreed to sell this stake to Len Blavatnik in early 2027"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Len Blavatnik, incoming holder",
+     "link": "incoming owner",
+     "to": "Donald Trump's inauguration",
+     "amount": 1000000.0,
+     "currency": "USD",
+     "year": "2017",
+     "text": null,
+     "source": {
+      "label": "ABC News",
+      "url": "https://abcnews.go.com/Politics/investigators-follow-flow-money-trump-wealthy-donors-russian/story?id=50100024"
+     }
+    },
+    {
+     "who": "Len Blavatnik, his wife and company",
+     "link": "incoming owner",
+     "to": "Federal groups and candidates of both parties",
+     "amount": 9200000.0,
+     "currency": "USD",
+     "year": "to 2022",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/news/2022/03/russian-oligarch-made-political-contributions-to-sen-schumer-and-the-oligarchs-associates-spent-millions-on-u-s-influence?cache"
+     }
+    }
+   ],
+   "leaning": {
+    "score": -1.22,
+    "label": "Lean Left",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.22,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/cnbc"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/cnbc"
+      }
+     }
+    ]
+   }
+  },
+  "cnn": {
+   "name": "CNN",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "cnn.com",
+    "edition.cnn.com"
+   ],
+   "aliases": [
+    "cnn"
+   ],
+   "summary": "Bought in October 2026 by Skydance, controlled by the Ellison family. Gulf state funds hold non-voting shares.",
+   "funders": [
+    {
+     "name": "Ellison family (Larry and David)",
+     "kind": "owner",
+     "amount": 14850000000.0,
+     "currency": "USD",
+     "share": 35.0,
+     "text": null,
+     "year": "Oct 2026",
+     "source": {
+      "label": "Skydance quarterly report, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/2041610/000204161026000067/skyd-20260930.htm"
+     },
+     "note": "Put this in to buy Warner Bros. Discovery; holds about 77.5% of the votes"
+    },
+    {
+     "name": "Saudi Arabia's Public Investment Fund",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 16.6,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "Skydance share filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/0002041610/000110465926132329/tm2630606-1_424b7.htm"
+     },
+     "note": "State fund; shares carry no vote"
+    },
+    {
+     "name": "Abu Dhabi state fund (L'imad)",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 14.1,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "Skydance share filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/0002041610/000110465926132329/tm2630606-1_424b7.htm"
+     },
+     "note": "State fund; shares carry no vote"
+    },
+    {
+     "name": "Qatar Investment Authority",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 11.6,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "Skydance share filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/0002041610/000110465926132329/tm2630606-1_424b7.htm"
+     },
+     "note": "State fund; shares carry no vote"
+    },
+    {
+     "name": "RedBird Capital",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Rest of the votes",
+     "year": "Oct 2026",
+     "source": {
+      "label": "Who Pays Reporters, from company filings",
+      "url": "https://whopaysreporters.com/data/who-owns-the-news"
+     },
+     "note": "Holds the voting shares the Ellisons do not"
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 4600000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2020",
+     "source": {
+      "label": "Gates Foundation grant records, added up by Dave Manuel",
+      "url": "https://www.davemanuel.com/gates-foundation-media-grants.php"
+     },
+     "note": "One grant, under earlier owners"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Larry Ellison",
+     "link": "owner",
+     "to": "Nonprofit supporting Republicans and Donald Trump",
+     "amount": 45000000.0,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "Bloomberg Law",
+      "url": "https://news.bloomberglaw.com/ip-law/ellison-discloses-45-million-donation-to-trump-linked-nonprofit"
+     }
+    },
+    {
+     "who": "David Ellison",
+     "link": "owner",
+     "to": "Joe Biden's joint fundraising committee",
+     "amount": 929600,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?employ=Skydance&name=David+Ellison&order=desc&sort=A"
+     }
+    },
+    {
+     "who": "David Ellison",
+     "link": "owner",
+     "to": "Security Is Strength, backing Republican Lindsey Graham",
+     "amount": 250000,
+     "currency": "USD",
+     "year": "2025",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?employ=Skydance&name=David+Ellison&order=desc&sort=A"
+     }
+    }
+   ],
+   "leaning": {
+    "score": -1.3,
+    "label": "Lean Left",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.3,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/cnn-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/cnn-media-bias"
+      }
+     },
+     {
+      "text": "Controlling family gave $45 million to a pro-Trump group",
+      "points": 1,
+      "source": {
+       "label": "Bloomberg Law",
+       "url": "https://news.bloomberglaw.com/ip-law/ellison-discloses-45-million-donation-to-trump-linked-nonprofit"
+      }
+     }
+    ]
+   }
+  },
+  "dailymail": {
+   "name": "Daily Mail",
+   "iso": "GB",
+   "type": "private",
+   "domains": [
+    "dailymail.co.uk",
+    "dailymail.com",
+    "mailonline.co.uk"
+   ],
+   "aliases": [
+    "daily mail",
+    "dailymail",
+    "mailonline",
+    "mail online"
+   ],
+   "summary": "Owned by a family trust for Lord Rothermere, whose family started the paper in 1896.",
+   "funders": [
+    {
+     "name": "Lord Rothermere and family (trust)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "GBP",
+     "share": 100,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "DMGT annual report",
+      "url": "https://www.dmgt.com/wp-content/uploads/2026/12/DMGT-Holdings-Limited-Annual-Report-2026-vFINAL.pdf"
+     },
+     "note": "Through a Jersey holding company"
+    },
+    {
+     "name": "Readers and advertisers",
+     "kind": "commercial",
+     "amount": 600000000.0,
+     "currency": "GBP",
+     "share": null,
+     "text": null,
+     "year": "FY2025",
+     "source": {
+      "label": "Press Gazette, from company results",
+      "url": "https://pressgazette.co.uk/media_business/dmgt-reports-revenue-dip-as-google-changes-hit-traffic-for-mail-publisher"
+     },
+     "note": "All of the group's papers and websites"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Claudia Rothermere, the owner's wife",
+     "link": "family",
+     "to": "Reform UK",
+     "amount": 50000,
+     "currency": "GBP",
+     "year": "2025",
+     "text": null,
+     "source": {
+      "label": "The Guardian, from Electoral Commission data",
+      "url": "https://www.theguardian.com/politics/2025/dec/04/nigel-farage-reform-uk-donation-brexit-party-christopher-harborne-crypto-uk-politics"
+     }
+    }
+   ],
+   "leaning": {
+    "score": 1.48,
+    "label": "Lean Right",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Right",
+      "value": 1.48,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/daily-mail"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/daily-mail"
+      }
+     }
+    ]
+   }
+  },
+  "disclosetv": {
+   "name": "Disclose.tv",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "disclose.tv"
+   ],
+   "aliases": [
+    "disclose.tv",
+    "disclosetv",
+    "disclose tv"
+   ],
+   "summary": "Run by Futurebytes, a private company in Germany owned by Uwe Braun. It repeats other outlets' news on social media.",
+   "funders": [
+    {
+     "name": "Uwe Braun (Futurebytes)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "Disclose.tv legal notice",
+      "url": "https://www.disclose.tv/imprint"
+     },
+     "note": ""
+    },
+    {
+     "name": "Advertising and reader donations",
+     "kind": "donation",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "Disclose.tv legal notice",
+      "url": "https://www.disclose.tv/imprint"
+     },
+     "note": "Says it takes no money from governments, parties or non-profits"
+    }
+   ],
+   "undisclosed": "Gives no amounts and names no donors.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Spread conspiracy theories and copied other outlets' stories",
+      "points": 2,
+      "source": {
+       "label": "Deutsche Welle, 2022",
+       "url": "https://www.dw.com/en/disclosetv-english-disinformation-made-in-germany/a-60694332"
+      }
+     }
+    ]
+   }
+  },
+  "dw": {
+   "name": "Deutsche Welle",
+   "iso": "DE",
+   "type": "state",
+   "domains": [
+    "dw.com"
+   ],
+   "aliases": [
+    "dw",
+    "deutsche welle",
+    "dwnews"
+   ],
+   "summary": "Germany's international broadcaster. Paid for by the federal government, with editorial independence set in law.",
+   "funders": [
+    {
+     "name": "German federal government",
+     "kind": "state",
+     "amount": 414891000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/germany"
+     },
+     "note": "Planned federal funding"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 0,
+    "label": "Center",
+    "basis": "AllSides, low confidence; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/deutsche-welle-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "efe": {
+   "name": "EFE",
+   "iso": "ES",
+   "type": "state",
+   "domains": [
+    "efe.com"
+   ],
+   "aliases": [
+    "efe",
+    "agencia efe"
+   ],
+   "summary": "Spain's news agency, wholly owned by the state.",
+   "funders": [
+    {
+     "name": "Spanish state, for its public service",
+     "kind": "state",
+     "amount": 72000000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/09/efe/"
+     },
+     "note": "The most it can be paid this year. About 65% of income in 2025"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "elpais": {
+   "name": "El País",
+   "iso": "ES",
+   "type": "listed",
+   "domains": [
+    "elpais.com"
+   ],
+   "aliases": [
+    "el pais",
+    "el país",
+    "elpais"
+   ],
+   "summary": "Part of Prisa, a listed company led by its largest shareholder, Joseph Oughourlian.",
+   "funders": [
+    {
+     "name": "Joseph Oughourlian (Amber Capital)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 29.74,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Prisa registration document",
+      "url": "https://www.prisa.com/uploads/2026/06/prs-dru-2026-vfirma.pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "Vivendi",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 11.19,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Prisa registration document",
+      "url": "https://www.prisa.com/uploads/2026/06/prs-dru-2026-vfirma.pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "Carlos Slim",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 9.6,
+     "text": null,
+     "year": "Dec 2026",
+     "source": {
+      "label": "Economía Digital, from the Spanish regulator",
+      "url": "https://www.economiadigital.es/empresas/slim-reorganiza-capital-prisa-declara-96-superando-polanco-varela-entrecanales.html"
+     },
+     "note": ""
+    },
+    {
+     "name": "Polanco family (Rucandio)",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 7.48,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Prisa registration document",
+      "url": "https://www.prisa.com/uploads/2026/06/prs-dru-2026-vfirma.pdf"
+     },
+     "note": ""
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 5855466,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2013-2025",
+     "source": {
+      "label": "Gates Foundation grant records, added up by Who Pays Reporters",
+      "url": "http://whopaysreporters.com/reports/the-gates-foundation-has-committed-26-9-million-to-le-monde-el-pais-der-spiegel-and-the-telegraph"
+     },
+     "note": "Four grants"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -2,
+    "label": "Centre-left",
+    "basis": "eurotopics; placed by us from its description, in European terms",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "eurotopics",
+      "label": "Centre-left",
+      "value": null,
+      "scale": "Political orientation, in European terms",
+      "year": "2026",
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148524/el-pais"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by eurotopics",
+      "points": 1,
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148524/el-pais"
+      }
+     }
+    ]
+   }
+  },
+  "foxnews": {
+   "name": "Fox News",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "foxnews.com",
+    "foxbusiness.com"
+   ],
+   "aliases": [
+    "fox news",
+    "foxnews",
+    "fox"
+   ],
+   "summary": "Part of Fox Corporation. Trusts for Lachlan Murdoch and two of his sisters hold the largest block of votes.",
+   "funders": [
+    {
+     "name": "Cable and TV companies that carry Fox",
+     "kind": "commercial",
+     "amount": 8058000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "FY2026",
+     "source": {
+      "label": "Fox annual report, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1754301/000162828026053960/fox-20260630.htm"
+     },
+     "note": "Distribution fees, whole company"
+    },
+    {
+     "name": "Advertisers",
+     "kind": "advertising",
+     "amount": 7339000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "FY2026",
+     "source": {
+      "label": "Fox annual report, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1754301/000162828026053960/fox-20260630.htm"
+     },
+     "note": "Whole company"
+    },
+    {
+     "name": "Murdoch family trusts (LGC Holdco)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 38.76,
+     "text": null,
+     "year": "Sep 2026",
+     "source": {
+      "label": "Fox proxy statement",
+      "url": "https://media.investor.foxcorporation.com/wp-content/uploads/2026/09/17204820/Fox-Corporation-Proxy-2026.pdf"
+     },
+     "note": "Share of the voting stock"
+    },
+    {
+     "name": "State Street",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 6.36,
+     "text": null,
+     "year": "Sep 2026",
+     "source": {
+      "label": "Fox proxy statement",
+      "url": "https://media.investor.foxcorporation.com/wp-content/uploads/2026/09/17204820/Fox-Corporation-Proxy-2026.pdf"
+     },
+     "note": "Share of the voting stock"
+    },
+    {
+     "name": "BlackRock",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 5.19,
+     "text": null,
+     "year": "Sep 2026",
+     "source": {
+      "label": "Fox proxy statement",
+      "url": "https://media.investor.foxcorporation.com/wp-content/uploads/2026/09/17204820/Fox-Corporation-Proxy-2026.pdf"
+     },
+     "note": "Share of the voting stock"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Rupert Murdoch",
+     "link": "founder",
+     "to": "Senate Leadership Fund (Republican)",
+     "amount": 2000000.0,
+     "currency": "USD",
+     "year": "Mar 2026",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+     }
+    },
+    {
+     "who": "Rupert Murdoch",
+     "link": "founder",
+     "to": "Senate Leadership Fund (Republican)",
+     "amount": 2000000.0,
+     "currency": "USD",
+     "year": "Oct 2023",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+     }
+    }
+   ],
+   "leaning": {
+    "score": 3.13,
+    "label": "Right",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Right",
+      "value": 3.13,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/fox-news-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as right-wing by AllSides",
+      "points": 2,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/fox-news-media-bias"
+      }
+     },
+     {
+      "text": "Founder Rupert Murdoch gives millions to a Republican fund",
+      "points": 1,
+      "source": {
+       "label": "OpenSecrets",
+       "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+      }
+     },
+     {
+      "text": "Paid $787.5 million to settle a case over false 2020 election claims",
+      "points": 2,
+      "source": {
+       "label": "Reuters",
+       "url": "https://www.reuters.com/legal/dominions-defamation-case-against-fox-poised-trial-after-delay-2023-04-18"
+      }
+     }
+    ]
+   }
+  },
+  "france24": {
+   "name": "France 24",
+   "iso": "FR",
+   "type": "state",
+   "domains": [
+    "france24.com"
+   ],
+   "aliases": [
+    "france 24",
+    "france24"
+   ],
+   "summary": "Part of France Médias Monde, wholly owned and mostly funded by the French state, with an independent regulator appointing its head.",
+   "funders": [
+    {
+     "name": "French state (share of VAT)",
+     "kind": "state",
+     "amount": 303900000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "State Media Monitor 2026",
+      "url": "https://statemediamonitor.com/2026/09/france-medias-monde-fmm"
+     },
+     "note": "For the whole group: France 24, RFI and Monte Carlo Doualiya"
+    },
+    {
+     "name": "French Foreign Ministry",
+     "kind": "state",
+     "amount": 14900000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "State Media Monitor 2026",
+      "url": "https://statemediamonitor.com/2026/09/france-medias-monde-fmm"
+     },
+     "note": "Regional projects and work against disinformation"
+    },
+    {
+     "name": "French state",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 100,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "State Media Monitor 2026",
+      "url": "https://statemediamonitor.com/2026/09/france-medias-monde-fmm"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "ft": {
+   "name": "Financial Times",
+   "iso": "GB",
+   "type": "private",
+   "domains": [
+    "ft.com"
+   ],
+   "aliases": [
+    "ft",
+    "financial times",
+    "financialtimes"
+   ],
+   "summary": "Owned by Nikkei, the Japanese newspaper group.",
+   "funders": [
+    {
+     "name": "Nikkei",
+     "kind": "owner",
+     "amount": null,
+     "currency": "JPY",
+     "share": 100,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Nikkei",
+      "url": "https://www.nikkei.co.jp/nikkeiinfo/en/media/ft/"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 0,
+    "label": "Center",
+    "basis": "AllSides, low confidence; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/financial-times-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "granma": {
+   "name": "Granma",
+   "iso": "CU",
+   "type": "state",
+   "domains": [
+    "granma.cu"
+   ],
+   "aliases": [
+    "granma"
+   ],
+   "summary": "The official newspaper of the Communist Party of Cuba.",
+   "funders": [
+    {
+     "name": "Cuban state and Communist Party",
+     "kind": "state",
+     "amount": null,
+     "currency": "CUP",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2026",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/07/state-and-public-media-in-latin-america-and-the-caribbean-in-2026"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Cuba publishes no figures for its state media.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "The state controls its editorial line",
+      "points": 2,
+      "source": {
+       "label": "State Media Monitor",
+       "url": "https://statemediamonitor.com/2026/07/state-and-public-media-in-latin-america-and-the-caribbean-in-2026"
+      }
+     }
+    ]
+   }
+  },
+  "guardian": {
+   "name": "The Guardian",
+   "iso": "GB",
+   "type": "nonprofit",
+   "domains": [
+    "theguardian.com"
+   ],
+   "aliases": [
+    "the guardian",
+    "guardian"
+   ],
+   "summary": "Owned by the Scott Trust, which exists to protect its independence. Readers now pay for almost half of income.",
+   "funders": [
+    {
+     "name": "Readers online (support and subscriptions)",
+     "kind": "subscribers",
+     "amount": 126000000.0,
+     "currency": "GBP",
+     "share": null,
+     "text": null,
+     "year": "2025/26",
+     "source": {
+      "label": "Guardian Media Group accounts",
+      "url": "https://www.theguardian.com/gnm-press-office/2026/sep/10/guardian-media-group-publishes-202526-statutory-accounts"
+     },
+     "note": ""
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 17354391,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2011-2023",
+     "source": {
+      "label": "Gates Foundation grant records, added up by Who Pays Reporters",
+      "url": "https://whopaysreporters.com/reports/the-gates-foundation-has-committed-17-4-million-to-the-guardian-in-eight-grants"
+     },
+     "note": "Eight grants, mostly for global development reporting"
+    },
+    {
+     "name": "Humanity United",
+     "kind": "grant",
+     "amount": 4450000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2016-2024",
+     "source": {
+      "label": "theguardian.org grants database",
+      "url": "https://theguardian.org/our-partners"
+     },
+     "note": "Five grants, for modern slavery and rights reporting"
+    },
+    {
+     "name": "Open Society Foundations",
+     "kind": "grant",
+     "amount": 3775000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2019-2024",
+     "source": {
+      "label": "theguardian.org grants database",
+      "url": "https://theguardian.org/our-partners"
+     },
+     "note": "Fifteen grants, mostly climate and environmental justice"
+    },
+    {
+     "name": "Schmidt Family Foundation (11th Hour)",
+     "kind": "grant",
+     "amount": 2600000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2019-2024",
+     "source": {
+      "label": "theguardian.org grants database",
+      "url": "https://theguardian.org/our-partners"
+     },
+     "note": ""
+    },
+    {
+     "name": "Packard Foundation",
+     "kind": "grant",
+     "amount": 2500000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2018-2024",
+     "source": {
+      "label": "theguardian.org grants database",
+      "url": "https://theguardian.org/our-partners"
+     },
+     "note": "Fishing and ocean reporting"
+    },
+    {
+     "name": "Open Philanthropy",
+     "kind": "grant",
+     "amount": 2236600,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2017-2022",
+     "source": {
+      "label": "theguardian.org grants database",
+      "url": "https://theguardian.org/our-partners"
+     },
+     "note": "Factory farming reporting"
+    },
+    {
+     "name": "Scott Trust",
+     "kind": "owner",
+     "amount": null,
+     "currency": "GBP",
+     "share": 100,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Guardian Media Group accounts",
+      "url": "https://www.theguardian.com/gnm-press-office/2026/sep/10/guardian-media-group-publishes-202526-statutory-accounts"
+     },
+     "note": "Its endowment stood at £1,346 million in March 2026"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -2,
+    "label": "Centre-left",
+    "basis": "eurotopics; placed by us from its description, in European terms",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "eurotopics",
+      "label": "Centre-left",
+      "value": null,
+      "scale": "Political orientation, in European terms",
+      "year": "2026",
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148819/the-guardian"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by eurotopics",
+      "points": 1,
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148819/the-guardian"
+      }
+     }
+    ]
+   }
+  },
+  "haaretz": {
+   "name": "Haaretz",
+   "iso": "IL",
+   "type": "private",
+   "domains": [
+    "haaretz.com",
+    "haaretz.co.il"
+   ],
+   "aliases": [
+    "haaretz",
+    "haaretzcom",
+    "haaretz.com"
+   ],
+   "summary": "Owned by the Schocken family since the 1930s, with a minority stake held by businessman Leonid Nevzlin.",
+   "funders": [
+    {
+     "name": "Schocken family",
+     "kind": "owner",
+     "amount": null,
+     "currency": "ILS",
+     "share": 75,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Prospect",
+      "url": "https://www.prospectmagazine.co.uk/world/israel/71812/inside-haaretz-israels-voice-of-dissent"
+     },
+     "note": ""
+    },
+    {
+     "name": "Leonid Nevzlin",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "ILS",
+     "share": 25,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "LegalClarity",
+      "url": "https://legalclarity.org/who-owns-haaretz-schocken-family-and-leonid-nevzlin"
+     },
+     "note": ""
+    },
+    {
+     "name": "Israeli government advertising",
+     "kind": "state",
+     "amount": 715071,
+     "currency": "ILS",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Israel National News, from a freedom of information request",
+      "url": "https://www.israelnationalnews.com/news/426533"
+     },
+     "note": "Was 1.86 million in 2023. The High Court ruled the government boycott unlawful in December 2026"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": -1.0,
+    "label": "Lean Left",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/haaretz-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/haaretz-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "i24": {
+   "name": "i24NEWS",
+   "iso": "IL",
+   "type": "private",
+   "domains": [
+    "i24news.tv"
+   ],
+   "aliases": [
+    "i24news",
+    "i24",
+    "i24newsenglish",
+    "i24news english"
+   ],
+   "summary": "Owned by French-Israeli telecoms billionaire Patrick Drahi.",
+   "funders": [
+    {
+     "name": "Patrick Drahi",
+     "kind": "owner",
+     "amount": null,
+     "currency": "ILS",
+     "share": null,
+     "text": "Owner",
+     "year": "2026",
+     "source": {
+      "label": "The Olam",
+      "url": "https://olam.business/who-owns-israels-media-tv-newspapers"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "independent": {
+   "name": "The Independent",
+   "iso": "GB",
+   "type": "private",
+   "domains": [
+    "independent.co.uk",
+    "the-independent.com"
+   ],
+   "aliases": [
+    "the independent",
+    "independent"
+   ],
+   "summary": "Private company with three main shareholders: Lord Lebedev's company, a Saudi investor and a British entrepreneur.",
+   "funders": [
+    {
+     "name": "Evgeny Lebedev (Sovereignty Media)",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "GBP",
+     "share": null,
+     "text": "25% to 50%",
+     "year": "2026",
+     "source": {
+      "label": "UK Companies House",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/07320345/persons-with-significant-control"
+     },
+     "note": ""
+    },
+    {
+     "name": "Sultan Mohamed Abuljadayel, Saudi investor",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "GBP",
+     "share": null,
+     "text": "25% to 50%",
+     "year": "2026",
+     "source": {
+      "label": "UK Companies House",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/07320345/persons-with-significant-control"
+     },
+     "note": "The Observer reported he can buy up to 49%"
+    },
+    {
+     "name": "Justin Byam Shaw",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "GBP",
+     "share": null,
+     "text": "25% to 50%",
+     "year": "2026",
+     "source": {
+      "label": "Companies House record, via Koraso",
+      "url": "https://koraso.com/company/07320345/independent-digital-news-and-media-limited"
+     },
+     "note": ""
+    },
+    {
+     "name": "Advertising, readers and online sales",
+     "kind": "commercial",
+     "amount": 55100000.0,
+     "currency": "GBP",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Press Gazette, from company accounts",
+      "url": "https://pressgazette.co.uk/media_business/independent-doubles-revenue-in-six-years-to-reach-55m"
+     },
+     "note": "Total revenue"
+    }
+   ],
+   "undisclosed": "UK records give ownership in bands, not exact shares.",
+   "political": [],
+   "leaning": {
+    "score": -2.0,
+    "label": "Lean Left",
+    "basis": "AllSides",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/independent-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/independent-media-bias"
+      }
+     },
+     {
+      "text": "A main shareholder, Lord Lebedev, sits in the UK House of Lords",
+      "points": 1,
+      "source": {
+       "label": "UK Parliament",
+       "url": "https://members.parliament.uk/member/4900/registeredinterests"
+      }
+     }
+    ]
+   }
+  },
+  "jpost": {
+   "name": "The Jerusalem Post",
+   "iso": "IL",
+   "type": "private",
+   "domains": [
+    "jpost.com"
+   ],
+   "aliases": [
+    "jerusalem post",
+    "jpost",
+    "the jerusalem post"
+   ],
+   "summary": "Owned by Israeli businessman Eli Azur since 2004. Israeli ministries have paid it for articles and event sponsorship.",
+   "funders": [
+    {
+     "name": "Eli Azur",
+     "kind": "owner",
+     "amount": null,
+     "currency": "ILS",
+     "share": null,
+     "text": "Sole owner",
+     "year": "2026",
+     "source": {
+      "label": "The Jerusalem Post",
+      "url": "https://www.jpost.com/LandedPages/AboutUs.aspx"
+     },
+     "note": "Bought it in 2004"
+    },
+    {
+     "name": "Israel's Ministry of Strategic Affairs",
+     "kind": "state",
+     "amount": 375000,
+     "currency": "ILS",
+     "share": null,
+     "text": null,
+     "year": "2019-2020",
+     "source": {
+      "label": "The Seventh Eye, from a freedom of information request",
+      "url": "https://www.the7eye.org.il/391853"
+     },
+     "note": "Around this sum in total, for articles and conferences"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": 0,
+    "label": "Center",
+    "basis": "AllSides; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/jerusalem-post-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Ran government-paid articles without saying so online",
+      "points": 1,
+      "source": {
+       "label": "The Seventh Eye, 2020",
+       "url": "https://www.the7eye.org.il/391853"
+      }
+     }
+    ]
+   }
+  },
+  "kyivindependent": {
+   "name": "Kyiv Independent",
+   "iso": "UA",
+   "type": "private",
+   "domains": [
+    "kyivindependent.com"
+   ],
+   "aliases": [
+    "kyiv independent"
+   ],
+   "summary": "Has no single owner. Readers' memberships and donations made up 70% of income in 2025.",
+   "funders": [
+    {
+     "name": "Members and one-time donors",
+     "kind": "donation",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "70% of income",
+     "year": "2025",
+     "source": {
+      "label": "Kyiv Independent",
+      "url": "https://kyivindependent.com/about"
+     },
+     "note": "About 25,500 members by the end of 2025, most giving $5 a month"
+    },
+    {
+     "name": "Advertising, syndication, books and shop",
+     "kind": "commercial",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2025",
+     "source": {
+      "label": "Kyiv Independent",
+      "url": "https://kyivindependent.com/about"
+     },
+     "note": ""
+    },
+    {
+     "name": "Grants from donor organisations",
+     "kind": "grant",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "2% of income",
+     "year": "2024",
+     "source": {
+      "label": "Online Journalism Awards entry",
+      "url": "https://awards.journalists.org/entries/building-a-sustainable-media-business-during-war"
+     },
+     "note": "Down from 52% in 2022, when it was starting up"
+    },
+    {
+     "name": "European Endowment for Democracy",
+     "kind": "grant",
+     "amount": null,
+     "currency": "EUR",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2021",
+     "source": {
+      "label": "European Endowment for Democracy",
+      "url": "https://democracyendowment.eu/archive/kyiv-independent"
+     },
+     "note": "Emergency start-up grant"
+    }
+   ],
+   "undisclosed": "Grant givers are not listed with amounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "latimes": {
+   "name": "Los Angeles Times",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "latimes.com"
+   ],
+   "aliases": [
+    "la times",
+    "los angeles times",
+    "latimes"
+   ],
+   "summary": "Owned by Patrick Soon-Shiong, a medical billionaire who bought it in 2018.",
+   "funders": [
+    {
+     "name": "Patrick Soon-Shiong",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 100,
+     "text": null,
+     "year": "Oct 2025",
+     "source": {
+      "label": "LA Times share offer document",
+      "url": "https://ca-times-cdn.platform.californiatimes.com/c8/d0/ce8f139544f1a8efdc43c8c5aca3/506c-ppm-final-october-10-2025.pdf"
+     },
+     "note": "All of the votes. He is selling non-voting shares to investors"
+    }
+   ],
+   "undisclosed": "Says it will keep the names of new investors private.",
+   "political": [
+    {
+     "who": "Patrick Soon-Shiong",
+     "link": "owner",
+     "to": "National Republican Congressional Committee",
+     "amount": 38000,
+     "currency": "USD",
+     "year": "2025",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?order=desc&sort=A&zip=90232"
+     }
+    }
+   ],
+   "leaning": {
+    "score": -2.0,
+    "label": "Lean Left",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/los-angeles-times-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/los-angeles-times-media-bias"
+      }
+     },
+     {
+      "text": "Owner Patrick Soon-Shiong blocked an endorsement of Kamala Harris",
+      "points": 1,
+      "source": {
+       "label": "Columbia Journalism Review, 2024",
+       "url": "https://www.cjr.org/business_of_news/los-angeles-times-editorials-editor-resigns-after-owner-blocks-presidential-endorsement.php"
+      }
+     }
+    ]
+   }
+  },
+  "lemonde": {
+   "name": "Le Monde",
+   "iso": "FR",
+   "type": "nonprofit",
+   "domains": [
+    "lemonde.fr"
+   ],
+   "aliases": [
+    "le monde",
+    "lemonde"
+   ],
+   "summary": "Majority owned by a press independence fund that telecoms billionaire Xavier Niel gave his shares to. Staff and readers hold about a quarter.",
+   "funders": [
+    {
+     "name": "Fund for the Independence of the Press",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 72.5,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Le Monde",
+      "url": "https://www.lemonde.fr/actualite-medias/article/2026/06/10/l-actionnariat-du-groupe-le-monde-en-2026_6700443_3236.html"
+     },
+     "note": "Set up by Xavier Niel. The shares cannot be sold"
+    },
+    {
+     "name": "Staff, readers and founding families",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "EUR",
+     "share": 25.4,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Le Monde",
+      "url": "https://www.lemonde.fr/actualite-medias/article/2026/06/10/l-actionnariat-du-groupe-le-monde-en-2026_6700443_3236.html"
+     },
+     "note": ""
+    },
+    {
+     "name": "French state press aid",
+     "kind": "state",
+     "amount": 7796921.6,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2024",
+     "source": {
+      "label": "French culture ministry",
+      "url": "https://www.culture.gouv.fr/Media/medias-creation-rapide/tableau-des-titres-aides-en-2024"
+     },
+     "note": "Open to all qualifying papers"
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 7338232,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2014-2025",
+     "source": {
+      "label": "Gates Foundation grant records, added up by Who Pays Reporters",
+      "url": "http://whopaysreporters.com/reports/the-gates-foundation-has-committed-26-9-million-to-le-monde-el-pais-der-spiegel-and-the-telegraph"
+     },
+     "note": "Seven grants"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -4.5,
+    "label": "Left",
+    "basis": "AllSides, low confidence; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Left",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/le-monde-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as left-wing by AllSides",
+      "points": 2,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/le-monde-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "mdr": {
+   "name": "MDR",
+   "iso": "DE",
+   "type": "public",
+   "domains": [
+    "mdr.de"
+   ],
+   "aliases": [
+    "mdr",
+    "mdr aktuell"
+   ],
+   "summary": "Public broadcaster for three eastern German states and part of ARD. Paid for by a fee on every household.",
+   "funders": [
+    {
+     "name": "German households (licence fee)",
+     "kind": "licence_fee",
+     "amount": 6037866900,
+     "currency": "EUR",
+     "share": 83.7,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/09/ard"
+     },
+     "note": "For the whole ARD network, from total income of €7.21 billion"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "msnow": {
+   "name": "MS NOW",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "ms.now",
+    "msnbc.com"
+   ],
+   "aliases": [
+    "ms now",
+    "msnow",
+    "msnbc"
+   ],
+   "summary": "Formerly MSNBC. Part of Versant, split off from Comcast in January 2026. Billionaire Len Blavatnik has agreed to buy a third of the votes.",
+   "funders": [
+    {
+     "name": "Brian Roberts",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "33.3% of votes",
+     "year": "Dec 2026",
+     "source": {
+      "label": "CNBC",
+      "url": "https://www.cnbc.com/2026/12/22/comcast-brian-roberts-versant-stake-len-blavatnik.html"
+     },
+     "note": "Has agreed to sell this stake to Len Blavatnik in early 2027"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Len Blavatnik, incoming holder",
+     "link": "incoming owner",
+     "to": "Donald Trump's inauguration",
+     "amount": 1000000.0,
+     "currency": "USD",
+     "year": "2017",
+     "text": null,
+     "source": {
+      "label": "ABC News",
+      "url": "https://abcnews.go.com/Politics/investigators-follow-flow-money-trump-wealthy-donors-russian/story?id=50100024"
+     }
+    },
+    {
+     "who": "Len Blavatnik, his wife and company",
+     "link": "incoming owner",
+     "to": "Federal groups and candidates of both parties",
+     "amount": 9200000.0,
+     "currency": "USD",
+     "year": "to 2022",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/news/2022/03/russian-oligarch-made-political-contributions-to-sen-schumer-and-the-oligarchs-associates-spent-millions-on-u-s-influence?cache"
+     }
+    }
+   ],
+   "leaning": {
+    "score": -5.08,
+    "label": "Left",
+    "basis": "AllSides",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Left",
+      "value": -5.08,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/msnbc"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as strongly left-wing by AllSides",
+      "points": 3,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/msnbc"
+      }
+     }
+    ]
+   }
+  },
+  "nbc": {
+   "name": "NBC News",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "nbcnews.com"
+   ],
+   "aliases": [
+    "nbc",
+    "nbc news",
+    "nbcnews"
+   ],
+   "summary": "Part of Comcast, where chairman Brian Roberts holds a third of the votes.",
+   "funders": [
+    {
+     "name": "Brian Roberts",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "33.3% of votes",
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Holds a third of the votes"
+    },
+    {
+     "name": "Vanguard",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 10.0,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Index funds, share of Class A stock"
+    },
+    {
+     "name": "BlackRock",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 7.4,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Index funds, share of Class A stock"
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 4400000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2010-2013",
+     "source": {
+      "label": "Gates Foundation grant records, added up by Dave Manuel",
+      "url": "https://www.davemanuel.com/gates-foundation-media-grants.php"
+     },
+     "note": "Three grants to NBCUniversal"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Comcast staff and its political committee",
+     "link": "company",
+     "to": "Democrats",
+     "amount": 4579975,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/orgs/comcast-corp/totals?id=d000000461"
+     }
+    },
+    {
+     "who": "Comcast staff and its political committee",
+     "link": "company",
+     "to": "Republicans",
+     "amount": 2357214,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/orgs/comcast-corp/totals?id=d000000461"
+     }
+    }
+   ],
+   "leaning": {
+    "score": -1.48,
+    "label": "Lean Left",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.48,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/nbc-news-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/nbc-news-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "newsmax": {
+   "name": "Newsmax",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "newsmax.com"
+   ],
+   "aliases": [
+    "newsmax"
+   ],
+   "summary": "Listed company controlled by its founder, Christopher Ruddy, whose shares carry ten votes each.",
+   "funders": [
+    {
+     "name": "Christopher Ruddy",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 30.4,
+     "text": null,
+     "year": "Mar 2026",
+     "source": {
+      "label": "Newsmax proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/2026478/000202647826000033/nmax-20260327.htm"
+     },
+     "note": "All of the ten-vote shares; about 81% of the votes"
+    },
+    {
+     "name": "Thomas Peterffy (Conyers Investments)",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 20.4,
+     "text": null,
+     "year": "Mar 2026",
+     "source": {
+      "label": "Newsmax proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/2026478/000202647826000033/nmax-20260327.htm"
+     },
+     "note": "Share of Class B stock; he has sold some since"
+    },
+    {
+     "name": "Sheikh Sultan bin Jassim Al Thani of Qatar",
+     "kind": "shareholder",
+     "amount": 50000000.0,
+     "currency": "USD",
+     "share": 18.0,
+     "text": null,
+     "year": "2019-2020",
+     "source": {
+      "label": "ICIJ",
+      "url": "https://www.icij.org/inside-icij/2024/03/qatari-royal-invested-about-50-million-in-pro-trump-network-newsmax"
+     },
+     "note": "'Roughly' this sum; 18% of Class B stock in March 2026"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Christopher Ruddy",
+     "link": "owner",
+     "to": "Trump Victory committee",
+     "amount": 125000,
+     "currency": "USD",
+     "year": "2020",
+     "text": null,
+     "source": {
+      "label": "CampaignMoney, from election filings",
+      "url": "https://www.campaignmoney.com/political/contributions/christopher-ruddy.asp?cycle=20"
+     }
+    },
+    {
+     "who": "Christopher Ruddy",
+     "link": "owner",
+     "to": "Trump Victory committee",
+     "amount": 100000,
+     "currency": "USD",
+     "year": "2016",
+     "text": null,
+     "source": {
+      "label": "CampaignMoney, from election filings",
+      "url": "https://www.campaignmoney.com/political/contributions/christopher-ruddy.asp?cycle=16"
+     }
+    }
+   ],
+   "leaning": {
+    "score": 2.76,
+    "label": "Lean Right",
+    "basis": "AllSides, low confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Right",
+      "value": 2.76,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/newsmax"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/newsmax"
+      }
+     },
+     {
+      "text": "Paid $67 million and $40 million to settle cases over false 2020 election claims",
+      "points": 2,
+      "source": {
+       "label": "Newsmax annual report, SEC",
+       "url": "https://www.sec.gov/Archives/edgar/data/2026478/000202647826000026/nmax-20251231.htm"
+      }
+     }
+    ]
+   }
+  },
+  "newsnation": {
+   "name": "NewsNation",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "newsnationnow.com"
+   ],
+   "aliases": [
+    "newsnation"
+   ],
+   "summary": "Owned by Nexstar, a listed company that is the largest owner of local TV stations in the US. No one shareholder controls it.",
+   "funders": [
+    {
+     "name": "Vanguard",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 11.0,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Nexstar proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1142417/000114241726000016/nxst-20260430.htm"
+     },
+     "note": "Index funds, held for ordinary savers"
+    },
+    {
+     "name": "BlackRock",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 10.5,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Nexstar proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1142417/000114241726000016/nxst-20260430.htm"
+     },
+     "note": "Index funds, held for ordinary savers"
+    },
+    {
+     "name": "Perry Sook, chief executive",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 6.1,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Nexstar proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1142417/000114241726000016/nxst-20260430.htm"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 0.2,
+    "label": "Center",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": 0.2,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/newsnation-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "nikkei": {
+   "name": "Nikkei Asia",
+   "iso": "JP",
+   "type": "private",
+   "domains": [
+    "asia.nikkei.com",
+    "nikkei.com"
+   ],
+   "aliases": [
+    "nikkei",
+    "nikkei asia",
+    "nikkeiasia"
+   ],
+   "summary": "Japanese newspaper group whose shares can only be held by its staff and former staff.",
+   "funders": [
+    {
+     "name": "Largest single shareholder",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "JPY",
+     "share": 4.26,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Who Pays Reporters, from company filings",
+      "url": "https://whopaysreporters.com/data/who-owns-the-news"
+     },
+     "note": "Shares are spread among staff and former staff"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "npr": {
+   "name": "NPR",
+   "iso": "US",
+   "type": "nonprofit",
+   "domains": [
+    "npr.org"
+   ],
+   "aliases": [
+    "npr"
+   ],
+   "summary": "US nonprofit funded by member stations, sponsors and donors. Congress ended federal funding for public media in July 2025.",
+   "funders": [
+    {
+     "name": "Member stations (programme fees)",
+     "kind": "commercial",
+     "amount": 101000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "FY2025",
+     "source": {
+      "label": "NPR audited accounts, via State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/10/national-public-radio-npr"
+     },
+     "note": ""
+    },
+    {
+     "name": "Corporate sponsors",
+     "kind": "advertising",
+     "amount": 95700000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "FY2025",
+     "source": {
+      "label": "NPR audited accounts, via State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/10/national-public-radio-npr"
+     },
+     "note": ""
+    },
+    {
+     "name": "Donors, unrestricted gifts",
+     "kind": "donation",
+     "amount": 81900000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "FY2025",
+     "source": {
+      "label": "NPR audited accounts, via State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/10/national-public-radio-npr"
+     },
+     "note": ""
+    },
+    {
+     "name": "Connie Ballmer",
+     "kind": "donation",
+     "amount": 80000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "NPR announcement",
+      "url": "https://www.npr.org/2026/04/16/nx-s1-5787634/npr-113-million-charitable-gifts-connie-ballmer"
+     },
+     "note": "Largest gift by a living donor in NPR's history"
+    },
+    {
+     "name": "Anonymous donor",
+     "kind": "donation",
+     "amount": 33000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "NPR announcement",
+      "url": "https://www.npr.org/2026/04/16/nx-s1-5787634/npr-113-million-charitable-gifts-connie-ballmer"
+     },
+     "note": "NPR has not named this donor"
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 26100000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2000-2023",
+     "source": {
+      "label": "Gates Foundation grant records, added up by Dave Manuel",
+      "url": "https://www.davemanuel.com/gates-foundation-media-grants.php"
+     },
+     "note": "Twelve grants"
+    },
+    {
+     "name": "US public broadcasting fund (CPB)",
+     "kind": "state",
+     "amount": 35962000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/10/national-public-radio-npr"
+     },
+     "note": "Settlement for the satellite system; CPB has since closed"
+    }
+   ],
+   "undisclosed": "NPR received $33 million in 2026 from a donor it does not name.",
+   "political": [],
+   "leaning": {
+    "score": -1.88,
+    "label": "Lean Left",
+    "basis": "AllSides",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.88,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/npr-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/npr-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "nypost": {
+   "name": "New York Post",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "nypost.com"
+   ],
+   "aliases": [
+    "nyp",
+    "new york post",
+    "nypost"
+   ],
+   "summary": "Part of News Corp. The Murdoch family trusts hold the largest block of votes.",
+   "funders": [
+    {
+     "name": "Murdoch family trusts (LGC Holdco)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 34.8,
+     "text": null,
+     "year": "Aug 2026",
+     "source": {
+      "label": "News Corp proxy statement",
+      "url": "https://newscorp.com/wp-content/uploads/2026/09/News-Corp-2026-Proxy-Statement.pdf"
+     },
+     "note": "Share of the voting stock"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Rupert Murdoch",
+     "link": "founder",
+     "to": "Senate Leadership Fund (Republican)",
+     "amount": 2000000.0,
+     "currency": "USD",
+     "year": "Mar 2026",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+     }
+    },
+    {
+     "who": "Rupert Murdoch",
+     "link": "founder",
+     "to": "Senate Leadership Fund (Republican)",
+     "amount": 2000000.0,
+     "currency": "USD",
+     "year": "Oct 2023",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+     }
+    }
+   ],
+   "leaning": {
+    "score": 3.13,
+    "label": "Right",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Right",
+      "value": 3.13,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/new-york-post"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as right-wing by AllSides",
+      "points": 2,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/new-york-post"
+      }
+     },
+     {
+      "text": "Founder Rupert Murdoch gives millions to a Republican fund",
+      "points": 1,
+      "source": {
+       "label": "OpenSecrets",
+       "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+      }
+     }
+    ]
+   }
+  },
+  "nyt": {
+   "name": "The New York Times",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "nytimes.com",
+    "nyti.ms"
+   ],
+   "aliases": [
+    "nyt",
+    "new york times",
+    "the new york times",
+    "nytimes"
+   ],
+   "summary": "Listed company controlled by the Ochs-Sulzberger family, who elect 9 of the 13 directors.",
+   "funders": [
+    {
+     "name": "Ochs-Sulzberger family trust",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 94.6,
+     "text": null,
+     "year": "Mar 2026",
+     "source": {
+      "label": "New York Times proxy statement",
+      "url": "https://s23.q4cdn.com/152113917/files/doc_events/2026/Mar/The-New-York-Times-Company-2026-Proxy-Statement.pdf"
+     },
+     "note": "Share of the Class B stock that elects 9 of 13 directors"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -2.44,
+    "label": "Lean Left",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.44,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/new-york-times"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/new-york-times"
+      }
+     }
+    ]
+   }
+  },
+  "politico": {
+   "name": "Politico",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "politico.com",
+    "politico.eu",
+    "politi.co"
+   ],
+   "aliases": [
+    "politico",
+    "politicoeurope",
+    "politico europe"
+   ],
+   "summary": "Owned by the German publisher Axel Springer, controlled by Mathias Döpfner and Friede Springer.",
+   "funders": [
+    {
+     "name": "Mathias Döpfner and Friede Springer",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 95,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Hengeler Mueller, law firm on the deal",
+      "url": "https://www.hengeler.com/en/articles/hengeler-mueller-advises-axel-springer-se-on-the-implementation-of-the-new-corporate-structure"
+     },
+     "note": "Through Axel Springer, together with the Springer family"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -1.21,
+    "label": "Lean Left",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.21,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/politico-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/politico-media-bias"
+      }
+     },
+     {
+      "text": "Co-owner Mathias Döpfner pushed Bild to help the FDP party before the 2021 election",
+      "points": 1,
+      "source": {
+       "label": "Tagesspiegel, on his leaked messages",
+       "url": "https://www.tagesspiegel.de/politik/wahlkampfjahr-2021-axel-springer-aufseher-unterstutzten-fdp-mit-zwei-grossspenden-9696893.html"
+      }
+     }
+    ]
+   }
+  },
+  "reuters": {
+   "name": "Reuters",
+   "iso": "GB",
+   "type": "listed",
+   "domains": [
+    "reuters.com",
+    "reut.rs"
+   ],
+   "aliases": [
+    "reuters"
+   ],
+   "summary": "News arm of Thomson Reuters, controlled by the Thomson family of Canada. A separate trust company can block threats to its independence.",
+   "funders": [
+    {
+     "name": "Thomson family (Woodbridge)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 70.34,
+     "text": null,
+     "year": "Nov 2026",
+     "source": {
+      "label": "SEC filing, Schedule 13D",
+      "url": "https://www.sec.gov/Archives/edgar/data/1075124/000114036126043900/xslSCHEDULE_13D_X02/primary_doc.xml"
+     },
+     "note": "Held through Thomson Investments, which includes Woodbridge's 68.21%"
+    },
+    {
+     "name": "London Stock Exchange Group (news contract)",
+     "kind": "commercial",
+     "amount": 398000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Thomson Reuters annual report",
+      "url": "https://www.sec.gov/Archives/edgar/data/0001075124/000119312526094222/tri-ex99_1.htm"
+     },
+     "note": "Largest single customer, contract runs to 2048"
+    },
+    {
+     "name": "All other news customers and advertising",
+     "kind": "commercial",
+     "amount": 455000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Thomson Reuters annual report",
+      "url": "https://www.sec.gov/Archives/edgar/data/1075124/000119312526094222/R10.htm"
+     },
+     "note": "Reuters' total revenue of $853 million less the exchange contract"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -0.78,
+    "label": "Center",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": -0.78,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/reuters"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "rte": {
+   "name": "RTÉ",
+   "iso": "IE",
+   "type": "public",
+   "domains": [
+    "rte.ie"
+   ],
+   "aliases": [
+    "rte",
+    "rtenews",
+    "rté",
+    "rte news"
+   ],
+   "summary": "Ireland's public broadcaster, funded by a licence fee, the government and advertising.",
+   "funders": [
+    {
+     "name": "Irish households (TV licence)",
+     "kind": "licence_fee",
+     "amount": 183500000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/ireland"
+     },
+     "note": ""
+    },
+    {
+     "name": "Irish government",
+     "kind": "state",
+     "amount": 41300000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/ireland"
+     },
+     "note": ""
+    },
+    {
+     "name": "Advertising and other sales",
+     "kind": "commercial",
+     "amount": 158600000.0,
+     "currency": "EUR",
+     "share": null,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/ireland"
+     },
+     "note": "Total income of €383.4 million less public money"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "s2": {
+   "name": "S2 Underground",
+   "iso": "US",
+   "type": "independent",
+   "domains": [
+    "s2underground.com"
+   ],
+   "aliases": [
+    "s2 underground",
+    "s2underground",
+    "s2",
+    "the wire"
+   ],
+   "summary": "An independent intelligence channel run by one anonymous author, paid for by its audience.",
+   "funders": [
+    {
+     "name": "Viewers, through Patreon",
+     "kind": "donation",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2025",
+     "source": {
+      "label": "S2 Underground",
+      "url": "https://podcasts.apple.com/us/podcast/s2-underground/id1498568096"
+     },
+     "note": "Says it has no sponsors"
+    },
+    {
+     "name": "YouTube advertising",
+     "kind": "advertising",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2025",
+     "source": {
+      "label": "S2 Underground",
+      "url": "https://podcasts.apple.com/us/podcast/s2-underground/id1498568096"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": "Gives no amounts, and the author does not use a real name.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "semafor": {
+   "name": "Semafor",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "semafor.com"
+   ],
+   "aliases": [
+    "semafor"
+   ],
+   "summary": "Private company backed by wealthy individuals and family offices. No investor has a board seat.",
+   "funders": [
+    {
+     "name": "Investors in the 2026 round",
+     "kind": "shareholder",
+     "amount": 30000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "Jan 2026",
+     "source": {
+      "label": "Axios",
+      "url": "https://www.axios.com/2026/01/07/semafor-raises-30-million"
+     },
+     "note": "Henry Kravis, David Rubenstein, Penny Pritzker's PSP, Jorge Paulo Lemann, Gallup, Stand Together and others. No split published"
+    },
+    {
+     "name": "Investors in 2023",
+     "kind": "shareholder",
+     "amount": 19000000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2023",
+     "source": {
+      "label": "The New York Times",
+      "url": "https://www.nytimes.com/2023/05/24/business/media/semafor-funding-bankman-fried.html"
+     },
+     "note": "Including Jerry Yang. About $10 million replaced money from Sam Bankman-Fried"
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 1375000,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "Sep 2026",
+     "source": {
+      "label": "Gates Foundation",
+      "url": "https://www.gatesfoundation.org/about/committed-grants/2026/10/inv-104759"
+     },
+     "note": "For events on digital finance in Africa"
+    }
+   ],
+   "undisclosed": "Does not say how much each investor put in.",
+   "political": [],
+   "leaning": {
+    "score": -1.5,
+    "label": "Lean Left",
+    "basis": "AllSides, medium confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.5,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/semafor-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/semafor-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "skynews": {
+   "name": "Sky News",
+   "iso": "GB",
+   "type": "listed",
+   "domains": [
+    "news.sky.com"
+   ],
+   "aliases": [
+    "sky news",
+    "skynews",
+    "sky"
+   ],
+   "summary": "Part of Comcast, where chairman Brian Roberts holds a third of the votes.",
+   "funders": [
+    {
+     "name": "Brian Roberts",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "33.3% of votes",
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Holds a third of the votes"
+    },
+    {
+     "name": "Vanguard",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 10.0,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Index funds, share of Class A stock"
+    },
+    {
+     "name": "BlackRock",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 7.4,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Index funds, share of Class A stock"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Comcast staff and its political committee",
+     "link": "company",
+     "to": "Democrats",
+     "amount": 4579975,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/orgs/comcast-corp/totals?id=d000000461"
+     }
+    },
+    {
+     "who": "Comcast staff and its political committee",
+     "link": "company",
+     "to": "Republicans",
+     "amount": 2357214,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/orgs/comcast-corp/totals?id=d000000461"
+     }
+    }
+   ],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "straitstimes": {
+   "name": "The Straits Times",
+   "iso": "SG",
+   "type": "state",
+   "domains": [
+    "straitstimes.com"
+   ],
+   "aliases": [
+    "the straits times",
+    "straits times"
+   ],
+   "summary": "Published by SPH Media Trust, a non-profit company that Singapore's government funds. The law gives ministers a say over its management shares.",
+   "funders": [
+    {
+     "name": "Government of Singapore",
+     "kind": "state",
+     "amount": 260600000.0,
+     "currency": "SGD",
+     "share": null,
+     "text": null,
+     "year": "FY2024",
+     "source": {
+      "label": "State Media Monitor 2026",
+      "url": "https://statemediamonitor.com/2026/08/sph-media-trust-smt"
+     },
+     "note": "For the whole SPH Media group"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "State-managed: rated 'captured public media'",
+      "points": 2,
+      "source": {
+       "label": "State Media Monitor 2026",
+       "url": "https://statemediamonitor.com/2026/08/sph-media-trust-smt"
+      }
+     }
+    ]
+   }
+  },
+  "tagesschau": {
+   "name": "tagesschau (ARD)",
+   "iso": "DE",
+   "type": "public",
+   "domains": [
+    "tagesschau.de"
+   ],
+   "aliases": [
+    "tagesschau",
+    "ard"
+   ],
+   "summary": "Germany's main public broadcaster, paid for by a fee on every household. Its editors are legally independent of government.",
+   "funders": [
+    {
+     "name": "German households (licence fee)",
+     "kind": "licence_fee",
+     "amount": 6037866900,
+     "currency": "EUR",
+     "share": 83.7,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "State Media Monitor",
+      "url": "https://statemediamonitor.com/2026/09/ard"
+     },
+     "note": "For the whole ARD network, from total income of €7.21 billion"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "telegraph": {
+   "name": "The Telegraph",
+   "iso": "GB",
+   "type": "private",
+   "domains": [
+    "telegraph.co.uk"
+   ],
+   "aliases": [
+    "telegraph",
+    "the telegraph",
+    "the daily telegraph"
+   ],
+   "summary": "Bought by the German publisher Axel Springer in June 2026 for £575 million.",
+   "funders": [
+    {
+     "name": "Mathias Döpfner and Friede Springer",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 95,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Hengeler Mueller, law firm on the deal",
+      "url": "https://www.hengeler.com/en/articles/hengeler-mueller-advises-axel-springer-se-on-the-implementation-of-the-new-corporate-structure"
+     },
+     "note": "Through Axel Springer, together with the Springer family"
+    },
+    {
+     "name": "Gates Foundation",
+     "kind": "grant",
+     "amount": 8300000.0,
+     "currency": "USD",
+     "share": null,
+     "text": null,
+     "year": "2017-2025",
+     "source": {
+      "label": "Gates Foundation grant records, added up by Who Pays Reporters",
+      "url": "http://whopaysreporters.com/reports/the-gates-foundation-has-committed-26-9-million-to-le-monde-el-pais-der-spiegel-and-the-telegraph"
+     },
+     "note": "Three grants, under earlier owners"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -0.15,
+    "label": "Center",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": -0.15,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/telegraph-uk-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Co-owner Mathias Döpfner pushed Bild to help the FDP party before the 2021 election",
+      "points": 1,
+      "source": {
+       "label": "Tagesspiegel, on his leaked messages",
+       "url": "https://www.tagesspiegel.de/politik/wahlkampfjahr-2021-axel-springer-aufseher-unterstutzten-fdp-mit-zwei-grossspenden-9696893.html"
+      }
+     }
+    ]
+   }
+  },
+  "telemundo": {
+   "name": "Telemundo",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "telemundo.com"
+   ],
+   "aliases": [
+    "telemundo",
+    "noticias telemundo"
+   ],
+   "summary": "Spanish-language network owned by Comcast, where chairman Brian Roberts holds a third of the votes.",
+   "funders": [
+    {
+     "name": "Brian Roberts",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "33.3% of votes",
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Holds a third of the votes"
+    },
+    {
+     "name": "Vanguard",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 10.0,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Index funds, share of Class A stock"
+    },
+    {
+     "name": "BlackRock",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 7.4,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Comcast proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1166691/000119312526177138/cmcsa-20260424.htm"
+     },
+     "note": "Index funds, share of Class A stock"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Comcast staff and its political committee",
+     "link": "company",
+     "to": "Democrats",
+     "amount": 4579975,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/orgs/comcast-corp/totals?id=d000000461"
+     }
+    },
+    {
+     "who": "Comcast staff and its political committee",
+     "link": "company",
+     "to": "Republicans",
+     "amount": 2357214,
+     "currency": "USD",
+     "year": "2024",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/orgs/comcast-corp/totals?id=d000000461"
+     }
+    }
+   ],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  },
+  "thehill": {
+   "name": "The Hill",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "thehill.com"
+   ],
+   "aliases": [
+    "the hill",
+    "thehill"
+   ],
+   "summary": "Owned by Nexstar, a listed company that is the largest owner of local TV stations in the US. No one shareholder controls it.",
+   "funders": [
+    {
+     "name": "Vanguard",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 11.0,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Nexstar proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1142417/000114241726000016/nxst-20260430.htm"
+     },
+     "note": "Index funds, held for ordinary savers"
+    },
+    {
+     "name": "BlackRock",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 10.5,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Nexstar proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1142417/000114241726000016/nxst-20260430.htm"
+     },
+     "note": "Index funds, held for ordinary savers"
+    },
+    {
+     "name": "Perry Sook, chief executive",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 6.1,
+     "text": null,
+     "year": "Apr 2026",
+     "source": {
+      "label": "Nexstar proxy statement, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/1142417/000114241726000016/nxst-20260430.htm"
+     },
+     "note": ""
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -0.95,
+    "label": "Center",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": -0.95,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/hill-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "timesofisrael": {
+   "name": "The Times of Israel",
+   "iso": "IL",
+   "type": "private",
+   "domains": [
+    "timesofisrael.com"
+   ],
+   "aliases": [
+    "times of israel",
+    "the times of israel",
+    "timesofisrael"
+   ],
+   "summary": "Started in 2012 by editor David Horovitz and US investor Seth Klarman, who says he has no editorial role.",
+   "funders": [
+    {
+     "name": "Seth Klarman",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": null,
+     "text": "Not disclosed",
+     "year": "2012",
+     "source": {
+      "label": "The Times of Israel",
+      "url": "https://www.timesofisrael.com/about"
+     },
+     "note": "Founding investor. The sum was never published"
+    }
+   ],
+   "undisclosed": "Private company. It does not publish its accounts or exact ownership.",
+   "political": [],
+   "leaning": {
+    "score": 0,
+    "label": "Center",
+    "basis": "AllSides, low confidence; placed at the middle of that group, as no number is published",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": null,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/times-israel-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "None of the signs we check for were found",
+    "signals": []
+   }
+  },
+  "un": {
+   "name": "UN News",
+   "iso": "UN",
+   "type": "state",
+   "domains": [
+    "news.un.org",
+    "un.org"
+   ],
+   "aliases": [
+    "un news",
+    "united nations",
+    "unnews"
+   ],
+   "summary": "The United Nations' own news service. Paid for by member states through the UN budget.",
+   "funders": [
+    {
+     "name": "United States",
+     "kind": "state",
+     "amount": 760321188,
+     "currency": "USD",
+     "share": 22,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Swiss foreign ministry, from UN figures",
+      "url": "https://www.eda.admin.ch/dam/en/sd-web/2eRgpsolrR2Z/Finanzierung-UNO_EN.pdf"
+     },
+     "note": "Billed for the whole UN budget, not just UN News. Much of it is unpaid"
+    },
+    {
+     "name": "China",
+     "kind": "state",
+     "amount": 691339320,
+     "currency": "USD",
+     "share": 20.004,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Swiss foreign ministry, from UN figures",
+      "url": "https://www.eda.admin.ch/dam/en/sd-web/2eRgpsolrR2Z/Finanzierung-UNO_EN.pdf"
+     },
+     "note": "Billed for the whole UN budget"
+    },
+    {
+     "name": "Japan",
+     "kind": "state",
+     "amount": 239501174,
+     "currency": "USD",
+     "share": 6.93,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Swiss foreign ministry, from UN figures",
+      "url": "https://www.eda.admin.ch/dam/en/sd-web/2eRgpsolrR2Z/Finanzierung-UNO_EN.pdf"
+     },
+     "note": "Billed for the whole UN budget"
+    },
+    {
+     "name": "Germany",
+     "kind": "state",
+     "amount": 196715827,
+     "currency": "USD",
+     "share": 5.692,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Swiss foreign ministry, from UN figures",
+      "url": "https://www.eda.admin.ch/dam/en/sd-web/2eRgpsolrR2Z/Finanzierung-UNO_EN.pdf"
+     },
+     "note": "Billed for the whole UN budget"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Published by the organisation it reports on",
+      "points": 2,
+      "source": {
+       "label": "UN News",
+       "url": "https://news.un.org/en/content/about-us"
+      }
+     }
+    ]
+   }
+  },
+  "usatoday": {
+   "name": "USA Today",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "usatoday.com"
+   ],
+   "aliases": [
+    "usa today",
+    "usatoday"
+   ],
+   "summary": "Listed company with no controlling owner. It publishes more than 200 local papers.",
+   "funders": [
+    {
+     "name": "Apollo",
+     "kind": "shareholder",
+     "amount": null,
+     "currency": "USD",
+     "share": 9.4,
+     "text": null,
+     "year": "2026",
+     "source": {
+      "label": "Who Pays Reporters, from company filings",
+      "url": "https://whopaysreporters.com/data/who-owns-the-news"
+     },
+     "note": "Investment firm"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": -2.0,
+    "label": "Lean Left",
+    "basis": "AllSides",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -2.0,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/usa-today-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/usa-today-media-bias"
+      }
+     }
+    ]
+   }
+  },
+  "washingtonpost": {
+   "name": "The Washington Post",
+   "iso": "US",
+   "type": "private",
+   "domains": [
+    "washingtonpost.com",
+    "wapo.st"
+   ],
+   "aliases": [
+    "washington post",
+    "the washington post",
+    "wapo",
+    "washingtonpost"
+   ],
+   "summary": "Owned by Amazon founder Jeff Bezos through his company Nash Holdings.",
+   "funders": [
+    {
+     "name": "Jeff Bezos",
+     "kind": "owner",
+     "amount": 250000000.0,
+     "currency": "USD",
+     "share": 100,
+     "text": null,
+     "year": "2013",
+     "source": {
+      "label": "Sale filing, SEC",
+      "url": "https://www.sec.gov/Archives/edgar/data/0000104889/000095015713000294/form8k.htm"
+     },
+     "note": "Price he paid for it"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [
+    {
+     "who": "Jeff Bezos",
+     "link": "owner",
+     "to": "Company committees of Amazon and Blue Origin",
+     "amount": 15000,
+     "currency": "USD",
+     "year": "2025-2026",
+     "text": null,
+     "source": {
+      "label": "The Washington Post, from election filings",
+      "url": "https://www.washingtonpost.com/elections/interactive/2026/06/25/these-are-biggest-individual-donors-2026-election-cycle"
+     }
+    },
+    {
+     "who": "Amazon, which Bezos founded and chairs",
+     "link": "company",
+     "to": "Donald Trump's inauguration",
+     "amount": 1000000.0,
+     "currency": "USD",
+     "year": "2025",
+     "text": null,
+     "source": {
+      "label": "AP",
+      "url": "https://apnews.com/article/trump-meta-zuckerberg-inauguration-donation-c540bf7c638def11b8428e633965c718"
+     }
+    }
+   ],
+   "leaning": {
+    "score": -1.9,
+    "label": "Lean Left",
+    "basis": "AllSides",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Lean Left",
+      "value": -1.9,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/washington-post-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning left by AllSides",
+      "points": 1,
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/washington-post-media-bias"
+      }
+     },
+     {
+      "text": "Owner Jeff Bezos limited the opinion pages to personal liberties and free markets",
+      "points": 1,
+      "source": {
+       "label": "AP, 2025",
+       "url": "https://apnews.com/article/washington-post-bezos-opinion-trump-market-liberty-97a7d8113d670ec6e643525fdf9f06de"
+      }
+     }
+    ]
+   }
+  },
+  "welt": {
+   "name": "Welt",
+   "iso": "DE",
+   "type": "private",
+   "domains": [
+    "welt.de"
+   ],
+   "aliases": [
+    "welt",
+    "die welt",
+    "weltnews"
+   ],
+   "summary": "Owned by Axel Springer, controlled by Mathias Döpfner and Friede Springer.",
+   "funders": [
+    {
+     "name": "Mathias Döpfner and Friede Springer",
+     "kind": "owner",
+     "amount": null,
+     "currency": "EUR",
+     "share": 95,
+     "text": null,
+     "year": "2025",
+     "source": {
+      "label": "Hengeler Mueller, law firm on the deal",
+      "url": "https://www.hengeler.com/en/articles/hengeler-mueller-advises-axel-springer-se-on-the-implementation-of-the-new-corporate-structure"
+     },
+     "note": "Through Axel Springer, together with the Springer family"
+    }
+   ],
+   "undisclosed": null,
+   "political": [],
+   "leaning": {
+    "score": 2,
+    "label": "Conservative",
+    "basis": "eurotopics; placed by us from its description, in European terms",
+    "approx": true,
+    "ratings": [
+     {
+      "by": "eurotopics",
+      "label": "Conservative",
+      "value": null,
+      "scale": "Political orientation, in European terms",
+      "year": "2026",
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148503/die-welt"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Rated as leaning right by eurotopics",
+      "points": 1,
+      "source": {
+       "label": "eurotopics, Federal Agency for Civic Education",
+       "url": "https://www.eurotopics.net/en/148503/die-welt"
+      }
+     },
+     {
+      "text": "Co-owner Mathias Döpfner pushed Bild to help the FDP party before the 2021 election",
+      "points": 1,
+      "source": {
+       "label": "Tagesspiegel, on his leaked messages",
+       "url": "https://www.tagesspiegel.de/politik/wahlkampfjahr-2021-axel-springer-aufseher-unterstutzten-fdp-mit-zwei-grossspenden-9696893.html"
+      }
+     }
+    ]
+   }
+  },
+  "wsj": {
+   "name": "The Wall Street Journal",
+   "iso": "US",
+   "type": "listed",
+   "domains": [
+    "wsj.com",
+    "on.wsj.com"
+   ],
+   "aliases": [
+    "wsj",
+    "the wall street journal",
+    "wall street journal"
+   ],
+   "summary": "Part of News Corp. The Murdoch family trusts hold the largest block of votes.",
+   "funders": [
+    {
+     "name": "Murdoch family trusts (LGC Holdco)",
+     "kind": "owner",
+     "amount": null,
+     "currency": "USD",
+     "share": 34.8,
+     "text": null,
+     "year": "Aug 2026",
+     "source": {
+      "label": "News Corp proxy statement",
+      "url": "https://newscorp.com/wp-content/uploads/2026/09/News-Corp-2026-Proxy-Statement.pdf"
+     },
+     "note": "Share of the voting stock"
+    }
+   ],
+   "undisclosed": null,
+   "political": [
+    {
+     "who": "Rupert Murdoch",
+     "link": "founder",
+     "to": "Senate Leadership Fund (Republican)",
+     "amount": 2000000.0,
+     "currency": "USD",
+     "year": "Mar 2026",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+     }
+    },
+    {
+     "who": "Rupert Murdoch",
+     "link": "founder",
+     "to": "Senate Leadership Fund (Republican)",
+     "amount": 2000000.0,
+     "currency": "USD",
+     "year": "Oct 2023",
+     "text": null,
+     "source": {
+      "label": "OpenSecrets",
+      "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+     }
+    }
+   ],
+   "leaning": {
+    "score": 0.33,
+    "label": "Center",
+    "basis": "AllSides, high confidence",
+    "approx": false,
+    "ratings": [
+     {
+      "by": "AllSides",
+      "label": "Center",
+      "value": 0.33,
+      "scale": "-6 left to 6 right",
+      "year": "2026",
+      "source": {
+       "label": "AllSides",
+       "url": "https://www.allsides.com/news-source/wall-street-journal-media-bias"
+      }
+     }
+    ]
+   },
+   "bias": {
+    "basis": "Points added up from the reasons listed",
+    "signals": [
+     {
+      "text": "Founder Rupert Murdoch gives millions to a Republican fund",
+      "points": 1,
+      "source": {
+       "label": "OpenSecrets",
+       "url": "https://www.opensecrets.org/donor-lookup/results?name=rupert+murdoch&order=desc&sort=A"
+      }
+     }
+    ]
+   }
+  },
+  "ynet": {
+   "name": "Ynet",
+   "iso": "IL",
+   "type": "private",
+   "domains": [
+    "ynet.co.il",
+    "ynetnews.com"
+   ],
+   "aliases": [
+    "ynet",
+    "ynetnews",
+    "ynet news"
+   ],
+   "summary": "Part of the Yedioth Ahronoth group, controlled by publisher Arnon Mozes.",
+   "funders": [
+    {
+     "name": "Arnon Mozes",
+     "kind": "owner",
+     "amount": null,
+     "currency": "ILS",
+     "share": null,
+     "text": "24% before the 2019 deal",
+     "year": "2019",
+     "source": {
+      "label": "Haaretz",
+      "url": "https://www.haaretz.com/israel-news/business/2019-01-02/ty-article/arnon-mozes-to-buy-34-of-israels-largest-newspaper-doubling-his-stake/0000017f-e2e0-d9aa-afff-fbf837c70000"
+     },
+     "note": "Held 24% and agreed to buy 34% more from Bank Hapoalim"
+    }
+   ],
+   "undisclosed": "Private company, does not publish its accounts.",
+   "political": [],
+   "leaning": {
+    "score": null,
+    "label": "Not rated",
+    "basis": "No published rating that we may reuse",
+    "approx": false,
+    "ratings": []
+   },
+   "bias": null
+  }
+ }
+}
