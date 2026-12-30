@@ -1,0 +1,20 @@
+meduza https://meduza.io/rss/en/all: 30 in the feed, 12 new
+conversation https://theconversation.com/global/articles.atom: 50 in the feed, 7 new
+conversation https://theconversation.com/us/politics/articles.atom: 25 in the feed, 1 new
+conversation https://theconversation.com/uk/politics/articles.atom: 25 in the feed, 0 new
+democracynow https://www.democracynow.org/democracynow.rss: 34 in the feed, 22 new
+tnh https://www.thenewhumanitarian.org/feature/2026/12/22/10-humanitarian-crisis-pieces-reflect-2027-editors-picks: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/news-feature/2026/12/21/honduras-trumps-deportation-policies-leave-dozens-dead: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/column/2026/12/21/resolution-caucasian-new-year: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/news/2026/12/18/un-succession-yemen-war-massacre-mozambique-cheat-sheet: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/newsletter/2026/12/17/inklings-growing-data-risks-behind-unhcr-wfp-cyber-attacks: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/news-feature/2026/12/17/cronyism-co-option-challenge-nigeria-lithium-mining-industry: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/feature/2026/12/16/what-weve-been-reading-new-humanitarian-2026-part-2: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/feature/2026/12/15/what-do-palestinians-gaza-strip-want-future: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/feature/2026/12/14/how-should-media-frame-stories-about-refugee-athletes: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/news/2026/12/11/south-sudan-famine-hezbollah-cheat-sheet: <HTTPError 403: 'Forbidden'>
+tnh https://www.thenewhumanitarian.org/rss/all.xml: 10 in the feed, 0 new
+state https://www.state.gov/rss-feed/press-releases/feed/: 10 in the feed, 6 new
+whitehouse https://www.whitehouse.gov/presidential-actions/feed/: 30 in the feed, 3 new
+whitehouse https://www.whitehouse.gov/briefings-statements/feed/: 30 in the feed, 10 new
+61 new, 0 expired, 61 kept: meduza 12, conversation 8, democracynow 22, tnh 0, state 6, whitehouse 13
