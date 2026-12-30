@@ -6,6 +6,7 @@ paragraph is pinned to the place it is about. Also lists the reference library (
 """
 import datetime, json, re, urllib.parse, urllib.request
 from pathlib import Path
+from places import Places
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data"
@@ -191,6 +192,11 @@ def main():
                 reports.append(r)
         except Exception as e:
             print("skip", k, e)
+    # a pin only when the paragraph itself names an exact place; its heading ("Middle East", "Cuba") is not one
+    P = Places()
+    for r in reports:
+        for i in r["items"]:
+            i["loc"] = P.exact([i["text"]], {i.get("iso")})
     lib = []
     for k in sorted(cache):
         if re.search(r"/(Library|GhostNet)/|Rapid Intelligence Products/.+\.pdf$|/Links/|Map SITREP Form/", k) and not re.search(r"\.(jpg|png)$", k, re.I):

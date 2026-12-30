@@ -8,6 +8,8 @@ Needs: pip install geonamescache
 """
 import re, json, html, datetime, urllib.request, urllib.robotparser
 from pathlib import Path
+from build_alerts import SOLID, event_key, outlets
+from places import Places
 
 OUT = Path(__file__).resolve().parent.parent / "data"
 BASE = "https://www.disclose.tv"
@@ -15,6 +17,7 @@ SECTIONS = ["/war/", "/europe/", "/military-secrets/"]
 FEEDS = ["/feed/", "/rss/", "/feed.xml", "/rss.xml"]
 UA = {"User-Agent": "Mozilla/5.0 (compatible; VantageNewsBot/1.0; +https://ovrshp.github.io/vantage/)"}
 KEEP_DAYS = 21
+LOC_V = 1          # raise it when the rules in places.py change, so every kept story is placed again
 log = []
 
 
@@ -283,6 +286,9 @@ def main():
         except Exception:
             pass
     names, pos, city, states = build_gazetteer()
+    P = Places()
+    # the one exact place the source names, if it names one: the only thing that earns a pin ("places" are the countries and cities it is about)
+    where = lambda places, *texts: {"loc": P.exact(texts, {p["iso"] for p in places}), "lv": LOC_V}
     links = article_links()
     links += [u for u, a in old.items() if a.get("v") != 4 and u not in links]
     new = 0
@@ -302,7 +308,7 @@ def main():
         if not when and m: when = m.group(1)
         img = meta(page, "og:image")
         places = locate(title + " " + desc, names, pos, city, states, body_text(page))
-        old[u] = {"url": u, "src": "disclose", "t": title, "d": desc, "at": when, "img": img, "places": places,
+        old[u] = {"url": u, "src": "disclose", "t": title, "d": desc, "at": when, "img": img, "places": places, **where(places, title, desc, body_text(page)[:700]),
                   "seen": (old.get(u) or {}).get("seen") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
         new += 1
     # AF Post: important/urgent updates only
@@ -321,7 +327,7 @@ def main():
             continue
         real = resolve(a["href"])
         img, desc = article_meta(real)
-        old[key] = {"url": real, "key": key, "src": "afpost", "t": a["t"], "d": desc, "at": a["at"], "img": img, "places": places,
+        old[key] = {"url": real, "key": key, "src": "afpost", "t": a["t"], "d": desc, "at": a["at"], "img": img, "places": places, **where(places, a["t"], desc),
                     "score": a["score"], "seen": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
         new += 1
 
@@ -338,16 +344,21 @@ def main():
         if not places:
             continue
         d = a["d"] if len(a["d"]) <= 240 else a["d"][:237].rsplit(" ", 1)[0] + "…"
-        old[key] = {"url": a["url"], "key": key, "src": "disclose", "t": a["t"], "d": d, "at": a["at"], "img": a["img"], "places": places, "via": a["via"],
+        old[key] = {"url": a["url"], "key": key, "src": "disclose", "t": a["t"], "d": d, "at": a["at"], "img": a["img"], "places": places, "via": a["via"], **where(places, a["t"], a["d"]),
                     "seen": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "v": 4}
         new += 1; kept_live += 1
     log.append(f"live: {kept_live} added")
 
     cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
     items = sorted((a for a in old.values() if (a.get("at") or a["seen"])[:10] >= cutoff), key=lambda a: a.get("at") or a["seen"], reverse=True)
+    for a in items:
+        a["o"] = outlets(a)
+        a["ev"] = event_key(a["t"])
+        if a.get("lv") != LOC_V:
+            a.update(where(a["places"], a["t"], a.get("d") or "")); new += 1
     if new:
-        f.write_text("window.GEO_NEWS=" + json.dumps({"source": "Disclose.tv + AF Post", "home": BASE, "items": items}, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
-    log.append(f"{new} new articles, {len(items)} kept, {sum(1 for a in items if a['places'])} placed on the map")
+        f.write_text("window.GEO_NEWS=" + json.dumps({"source": "Disclose.tv + AF Post", "home": BASE, "solid": sorted(SOLID), "items": items}, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
+    log.append(f"{new} new articles, {len(items)} kept, {sum(1 for a in items if a.get('loc'))} with an exact place, pinned on the map")
     (OUT / "news_debug.txt").write_text("\n".join(log), "utf-8")
 
 
