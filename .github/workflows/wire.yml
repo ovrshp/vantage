@@ -1,7 +1,7 @@
 name: The Wire (S2 Underground daily report)
 on:
   push:
-    paths: ["tools/build_wire.py", ".github/workflows/wire.yml"]
+    paths: ["tools/build_wire.py", ".github/workflows/wire.yml", "tools/places.py", "tools/sites.json"]
   schedule:
     - cron: "17 */2 * * *"   # every 2 hours
   workflow_dispatch: {}
@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - run: pip install geonamescache
       - name: Collect reports
         run: python tools/build_wire.py
       - name: Commit if changed
