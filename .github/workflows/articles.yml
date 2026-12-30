@@ -1,7 +1,9 @@
 name: Articles (openly licensed full text)
 on:
   push:
-    paths: ["tools/probe_articles.py", "tools/build_articles.py", ".github/workflows/articles.yml"]
+    paths: ["tools/build_articles.py", ".github/workflows/articles.yml"]
+  schedule:
+    - cron: "47 */2 * * *"   # every two hours
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -11,4 +13,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: python3 tools/probe_articles.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install geonamescache
+      - name: Collect articles
+        run: python tools/build_articles.py
+      - name: Commit if changed
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data/articles data/articles.json data/articles_debug.txt
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Articles $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi
