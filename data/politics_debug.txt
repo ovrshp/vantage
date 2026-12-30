@@ -1,9 +1,9 @@
-2026-12-30T13:21:40Z
+2026-12-30T19:15:56Z
 P297: 133 rows
 P297 office holders: 86 rows
 memberships: 1891 rows
 P300: 101 rows
-P300 office holders: 92 rows
+P300 office holders: 91 rows
 correction applied: CA-BC -> Lorne Doerkson
 correction applied: CA-YT -> Currie Dixon
 correction applied: CA-NU -> John Main
