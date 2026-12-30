@@ -33,7 +33,8 @@ const ZONE_G = {
 if (!D) { bootError('Map data is missing. Make sure the data folder sits next to index.html.'); return; }
 
 /* ---------- data ---------- */
-const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
+const isoNow = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+let todayISO = isoNow();   // moves on at midnight, see dayTurn
 const dayNum = iso => Math.round(Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10)) / DAY);
 const isoOf = n => new Date(n * DAY).toISOString().slice(0, 10);
 const prepEv = e => ({...e, kind: 'event', dn: e.date ? dayNum(e.date) : null, hay: (e.n + ' ' + (e.d || '')).toLowerCase()});
@@ -51,7 +52,7 @@ const S = {
   theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('northstar.basemap') || 'sat'; } catch (_) { return 'sat'; } })(), q: '', when: 'week', custom: [null, null], selected: null, feedLimit: 120, list: [],
   layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_news: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true, cu_strike: true, cu_pins: true, cu_faa: true, cu_sites: true},
 };
-try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.layers.wx = false; S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
+try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
 if (['eu', 'na'].includes(S.theatre)) S.theatre = 'world';
 if (S.theatre === 'sea') S.theatre = 'iran';
@@ -95,11 +96,12 @@ const iconUri = ic => ICONS[ic] || '';
 // My Maps draws stock pins anchored at their tip, custom images centred
 const isPin = x => x.kind === 'event' || (x.kind === 'infra' && x.type === 'Site');
 
-/* ---------- Google loader ---------- */
+/* ---------- Google loader: only for the 3D close-up, and only when it is opened (the map itself is basemap.js) ---------- */
 function loadGoogle() {
+  if (window.google && google.maps && google.maps.importLibrary) return google.maps.importLibrary('maps');
   if (!CFG.GOOGLE_MAPS_KEY) return Promise.reject(new Error('No Google Maps key in config.js'));
   ((g)=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({key: CFG.GOOGLE_MAPS_KEY, v: 'weekly'});
-  window.gm_authFailure = () => bootError('Google rejected the API key. Check the key in config.js, and that this web address is allowed for it in Google Cloud.');
+  window.gm_authFailure = () => { $('#view3d').hidden = true; toast('The 3D view has reached its Google limit for today.'); };
   return google.maps.importLibrary('maps');
 }
 
@@ -140,31 +142,7 @@ const BELT = [
 for (const b of BELT) byId.set(b.id, b);
 const GOLD = [255, 205, 96];
 
-/* ---------- map: Google basemap + deck.gl (WebGL) for every feature ---------- */
-// muted charcoal basemap: borders and place names only, so the data carries the colour
-const DARK_STYLE = [
-  {elementType: 'geometry', stylers: [{color: '#0a1120'}]},
-  {elementType: 'labels.icon', stylers: [{visibility: 'off'}]},
-  {elementType: 'labels.text.fill', stylers: [{color: '#9fb0cc'}]},
-  {elementType: 'labels.text.stroke', stylers: [{color: '#050b18'}, {weight: 3}]},
-  {featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{color: '#33415c'}]},
-  {featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{color: '#7f93b8'}, {weight: 1.1}]},
-  {featureType: 'administrative.province', elementType: 'geometry.stroke', stylers: [{color: '#25324b'}, {weight: .6}]},
-  {featureType: 'administrative.country', elementType: 'labels.text.fill', stylers: [{color: '#dfe6f4'}]},
-  {featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{color: '#b9c6de'}]},
-  {featureType: 'administrative.neighborhood', stylers: [{visibility: 'off'}]},
-  {featureType: 'landscape', elementType: 'geometry', stylers: [{color: '#0d1527'}]},
-  {featureType: 'landscape.natural.terrain', elementType: 'geometry', stylers: [{color: '#101a2f'}]},
-  {featureType: 'landscape.natural.landcover', elementType: 'geometry', stylers: [{color: '#0e172b'}]},
-  {featureType: 'poi', stylers: [{visibility: 'off'}]},
-  {featureType: 'road', elementType: 'geometry', stylers: [{color: '#182338'}]},
-  {featureType: 'road', elementType: 'labels', stylers: [{visibility: 'off'}]},
-  {featureType: 'road.highway', elementType: 'geometry', stylers: [{color: '#22304a'}]},
-  {featureType: 'road.local', stylers: [{visibility: 'off'}]},
-  {featureType: 'transit', stylers: [{visibility: 'off'}]},
-  {featureType: 'water', elementType: 'geometry', stylers: [{color: '#040813'}]},
-  {featureType: 'water', elementType: 'labels.text.fill', stylers: [{color: '#5d7196'}]},
-];
+/* ---------- map: MapLibre basemap (basemap.js) + deck.gl (WebGL) for every feature ---------- */
 // soft radial glow, tinted per category (white sprite used as a mask)
 const GLOW = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><radialGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".18" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="64" cy="64" r="64" fill="url(#g)"/></svg>');
 const hex = (h, a = 255) => { const n = parseInt((h || '#888888').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, a]; };
@@ -183,24 +161,19 @@ const labelLayer = (id, data, col = [255, 255, 255, 255]) => new deck.TextLayer(
   fontFamily: FONT, characterSet: 'auto', fontSettings: {fontSize: 48, buffer: 6}, background: true, getBackgroundColor: [13, 19, 34, 235], backgroundPadding: [9, 4], backgroundBorderRadius: 10, updateTriggers: {getText: data.map(d => d.t).join('|')}});
 const M = {
   async init() {
-    const {Map} = await google.maps.importLibrary('maps');
     const host = $('#map'); host.innerHTML = '<div id="gmap" style="width:100%;height:100%"></div>';
-    this.map = new Map($('#gmap'), {
-      center: {lat: 48.5, lng: 36.6}, zoom: 7, mapTypeId: 'hybrid', backgroundColor: '#050b18',
-      disableDefaultUI: true, scaleControl: true, gestureHandling: 'greedy', clickableIcons: false,
-      // one copy of the world, always filling the screen
-      restriction: {latLngBounds: {north: 85, south: -85, west: -180, east: 180}, strictBounds: true},
-    });
-    this.overlay = new deck.GoogleMapsOverlay({interleaved: false, layers: [],
+    this.map = new BASEMAP.Map($('#gmap'), {lat: 48.5, lng: 36.6, zoom: 7});
+    await this.map.styled;
+    this.overlay = new deck.MapboxOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
       onClick: info => { if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { if (info.layer.id === 'cuba-pins') setCubaPlace(info.object.k); else select(info.object.id, true); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry && !econOn()) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
       onHover: info => { if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { showTip(cubaTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry && !econOn()) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: DEM.d && DEM.d.data[x.code] ? 'Click for economy, population and government' : 'Click for the economy'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
-    this.overlay.setMap(this.map);
+    this.map.gl.addControl(this.overlay);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
     this.zoom = 7;
-    this.map.addListener('idle', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
-    this.map.addListener('zoom_changed', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (this.ownNames && Math.round(oz * 2) !== Math.round(z * 2)) || (S.theatre === 'ua' && S.layers.belt && Math.round(oz * 2) !== Math.round(z * 2)) || [3, 3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t)) || (((S.theatre === 'world' && S.layers.w_news) || S.theatre === 'cuba') && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
+    this.map.on('moveend', () => { if (S.layers.air || S.layers.gps) LIVE.pollNear(); });
+    this.map.on('zoom', () => { const z = this.map.getZoom(), oz = this.zoom; this.zoom = z; if (this.band(oz) !== this.band(z) || (this.ownNames && Math.round(oz * 2) !== Math.round(z * 2)) || (S.theatre === 'ua' && S.layers.belt && Math.round(oz * 2) !== Math.round(z * 2)) || [3, 3.5, 4.5, 5, 6, 8.5].some(t => (oz >= t) !== (z >= t)) || (((S.theatre === 'world' && S.layers.w_news) || S.theatre === 'cuba') && Math.round(oz) !== Math.round(z))) this.draw(); $('#btn3d').hidden = z < 10.5; });
   },
   offset() { const r = $('#gmap').getBoundingClientRect(); return {x: r.left, y: r.top}; },
   band(z) { return z < 6 ? 0 : z < 7.5 ? 1 : z < 9 ? 2 : z < 11 ? 3 : 4; },
@@ -314,18 +287,10 @@ const M = {
   render(f) { this.setPoints(f); },
   flyTo(x) { if (isCu(x)) { if (!x.placed && x.kind !== 'cufaa') return; this.map.panTo({lat: x.lat, lng: x.lng}); const z = {custrike: 13, cusite: 10, cufaa: 6.5, cuba: 8.5}[x.kind]; if (x.kind === 'cufaa' || this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); return; } if (x.kind === 'brief' || x.kind === 'wirerep' || (x.kind === 'wire' && !x.placed)) return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); if (x.kind === 'news') return; if (x.kind === 'wirerep') return; const zin = z => { if (this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); }; if (x.kind === 'wire') { if (!x.placed) return; zin(5.5); return; } if (x.kind === 'inc') { zin(8.5); return; } if (x.kind === 'ref') { zin(['cable', 'tx', 'pipe', 'mine'].includes(x.rk) ? 6.5 : 9.5); return; } if (x.kind === 'fire') { zin(9.5); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   // the left column covers part of the map, so the view is centred in what is left of it
-  clearLeft() { if (!isPhone() && !document.body.classList.contains('bare')) this.map.panBy(-210, 0); },
-  setBasemap(b) {
-    try { if (!this.map.mapTypes.get('vdark')) this.map.mapTypes.set('vdark', new google.maps.StyledMapType(DARK_STYLE, {name: 'Dark'})); } catch (_) {}
-    this.map.setMapTypeId(b === 'sat' ? 'hybrid' : b === 'map' ? 'roadmap' : 'vdark');
-    document.body.dataset.basemap = b; this.draw();
-  },
-  // while our own country labels are on the map, Google's country names step aside so the two never print over each other
-  nameCountries(on) {
-    if (!this.map || !!on === !!this.ownNames) return; this.ownNames = !!on;
-    const off = on ? ['administrative.country', 'administrative.province'].map(f => ({featureType: f, elementType: 'labels', stylers: [{visibility: 'off'}]})) : [];
-    try { this.map.setOptions({styles: off}); this.map.mapTypes.set('vdark', new google.maps.StyledMapType([...DARK_STYLE, ...off], {name: 'Dark'})); } catch (_) {}
-  },
+  jump(lat, lng, zoom) { this.map.jumpTo({lat, lng, zoom}, !isPhone() && !document.body.classList.contains('bare') ? -210 : 0); },
+  setBasemap(b) { this.map.setLook({sat: 'sat', map: 'map'}[b] || 'dark'); document.body.dataset.basemap = b; this.draw(); },
+  // while our own country labels are on the map, the basemap's country names step aside so the two never print over each other
+  nameCountries(on) { if (!this.map || !!on === !!this.ownNames) return; this.ownNames = !!on; this.map.setCountryNames(!on); },
 };
 
 /* ---------- 3D close-up (Google photorealistic 3D) ---------- */
@@ -333,10 +298,11 @@ async function open3D() {
   const c = M.map.getCenter(), box = $('#view3d');
   box.hidden = false; box.querySelector('.v3dmap').innerHTML = '';
   try {
+    await loadGoogle();
     const lib = await google.maps.importLibrary('maps3d'), {PinElement} = await google.maps.importLibrary('marker');
-    const m = new lib.Map3DElement({center: {lat: c.lat(), lng: c.lng(), altitude: 0}, range: 4500, tilt: 62, heading: 0, mode: 'HYBRID', defaultUIDisabled: true});
+    const m = new lib.Map3DElement({center: {lat: c.lat, lng: c.lng, altitude: 0}, range: 4500, tilt: 62, heading: 0, mode: 'HYBRID', defaultUIDisabled: true});
     box.querySelector('.v3dmap').append(m);
-    const near = S.list.filter(e => Math.abs(e.lat - c.lat()) < .25 && Math.abs(e.lng - c.lng()) < .35).slice(0, 150);
+    const near = S.list.filter(e => Math.abs(e.lat - c.lat) < .25 && Math.abs(e.lng - c.lng) < .35).slice(0, 150);
     const C = {strike: '#ff5d4f', ground: '#f7b844', other: '#2f8fe0'};
     for (const e of near) {
       const mk = new lib.Marker3DInteractiveElement({position: {lat: e.lat, lng: e.lng}, altitudeMode: 'CLAMP_TO_GROUND', title: e.n});
@@ -344,7 +310,7 @@ async function open3D() {
       mk.addEventListener('gmp-click', () => select(e.id));
       m.append(mk);
     }
-    setTimeout(() => m.flyCameraAround?.({camera: {center: {lat: c.lat(), lng: c.lng(), altitude: 0}, range: 4500, tilt: 62, heading: 0}, durationMillis: 40000, rounds: 1}), 1200);
+    setTimeout(() => m.flyCameraAround?.({camera: {center: {lat: c.lat, lng: c.lng, altitude: 0}, range: 4500, tilt: 62, heading: 0}, durationMillis: 40000, rounds: 1}), 1200);
   } catch (err) { box.hidden = true; toast('3D view is not available for this key.'); }
 }
 $('#btn3d').onclick = open3D;
@@ -388,47 +354,7 @@ function renderUK() {
     + (L.length > S.feedLimit ? '<button class="more" id="moreBtn">Show more</button>' : '') || '<div class="empty">No councils match.</div>';
 }
 
-/* ---------- weather: RainViewer radar + Open-Meteo forecasts (free, no key) ---------- */
-const WX = {frames: [], i: 0, tiles: new Set(), timer: null};
-class RadarType {
-  constructor() { this.tileSize = new google.maps.Size(256, 256); this.maxZoom = 20; this.name = 'radar'; }
-  getTile(c, z, doc) {
-    const d = doc.createElement('div'); d.style.cssText = 'width:256px;height:256px;overflow:hidden;position:relative;opacity:.68';
-    const img = doc.createElement('img'); img.style.cssText = 'position:absolute;pointer-events:none'; img.alt = '';
-    d.appendChild(img); d._c = c; d._z = z; this.paint(d); WX.tiles.add(d); return d;
-  }
-  releaseTile(d) { WX.tiles.delete(d); }
-  paint(d) {
-    const f = WX.frames[WX.i]; if (!f) return;
-    const n = 1 << d._z, x = ((d._c.x % n) + n) % n, y = d._c.y, k = Math.max(0, Math.min(5, d._z - 7)), s = 1 << k, img = d.firstChild;
-    if (y < 0 || y >= n) { img.removeAttribute('src'); return; }
-    img.src = `${WX.host}${f.path}/256/${d._z - k}/${x >> k}/${y >> k}/2/1_1.png`;
-    Object.assign(img.style, {width: 256 * s + 'px', height: 256 * s + 'px', left: -(x % s) * 256 + 'px', top: -(y % s) * 256 + 'px'});
-  }
-}
-async function radarOn(on) {
-  const card = $('#wxCard');
-  if (!on) { clearInterval(WX.timer); WX.timer = null; if (WX.type && ready) { const o = M.map.overlayMapTypes; for (let i = o.getLength() - 1; i >= 0; i--) if (o.getAt(i) === WX.type) o.removeAt(i); } card.hidden = true; return; }
-  try {
-    const j = await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();
-    WX.host = j.host; WX.frames = j.radar.past; WX.i = WX.frames.length - 1;
-  } catch (e) { toast('Weather radar is unavailable right now.'); S.layers.wx = false; renderLayers(); return; }
-  if (!WX.type) WX.type = new RadarType();
-  if (ready) M.map.overlayMapTypes.push(WX.type);
-  card.hidden = false; wxLabel(); wxPlay(true);
-}
-function wxPaint() { for (const d of WX.tiles) WX.type.paint(d); wxLabel(); }
-function wxLabel() {
-  const f = WX.frames[WX.i]; if (!f) return;
-  const t = new Date(f.time * 1000), mins = Math.round((Date.now() - t) / 6e4);
-  $('#wxTime').textContent = t.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (mins < 15 ? ' · now' : ` · ${mins} min ago`);
-  $('#wxDots').innerHTML = WX.frames.map((_, i) => `<i class="${i === WX.i ? 'on' : ''}"></i>`).join('');
-}
-function wxPlay(on) {
-  clearInterval(WX.timer); WX.timer = null;
-  $('#wxPlay').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-  if (on) WX.timer = setInterval(() => { WX.i = (WX.i + 1) % WX.frames.length; wxPaint(); }, 700);
-}
+/* ---------- weather: Open-Meteo forecasts (free, no key) ---------- */
 const WMO = {0: ['Clear', '☀'], 1: ['Mainly clear', '🌤'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁'], 45: ['Fog', '🌫'], 48: ['Freezing fog', '🌫'], 51: ['Light drizzle', '🌦'], 53: ['Drizzle', '🌦'], 55: ['Heavy drizzle', '🌧'],
   56: ['Freezing drizzle', '🌧'], 57: ['Freezing drizzle', '🌧'], 61: ['Light rain', '🌦'], 63: ['Rain', '🌧'], 65: ['Heavy rain', '🌧'], 66: ['Freezing rain', '🌧'], 67: ['Freezing rain', '🌧'],
   71: ['Light snow', '🌨'], 73: ['Snow', '🌨'], 75: ['Heavy snow', '❄'], 77: ['Snow grains', '🌨'], 80: ['Rain showers', '🌦'], 81: ['Rain showers', '🌧'], 82: ['Violent showers', '⛈'],
@@ -454,7 +380,7 @@ const ICON_CIV = PLANE('#bfe3ff'), ICON_MIL = PLANE('#ffb02e');
 const isMil = a => (a.dbFlags & 1) === 1;
 LIVE.pollNear = async function () {
   if (!ready) return;
-  const c = M.map.getCenter(), lat = Math.max(-85, Math.min(85, c.lat())), lng = ((c.lng() + 540) % 360 + 360) % 360 - 180;
+  const c = M.map.getCenter(), lat = Math.max(-85, Math.min(85, c.lat)), lng = ((c.lng + 540) % 360 + 360) % 360 - 180;
   const key = lat.toFixed(1) + lng.toFixed(1);
   if (this._lastNear && this._lastNear.key === key && Date.now() - this._lastNear.t < 9000) return;
   this._lastNear = {key, t: Date.now()};
@@ -612,9 +538,30 @@ function renderIran() {
   const L = incFiltered('ir'); S.incList = L;
   setStats([[L.length, 'Events'], [L.filter(a => a.c === 'us').length, 'US strikes'], [L.filter(a => a.c === 'missile').length, 'Iranian missiles']]);
   $('#feedCount').textContent = 'S2 Underground';
-  if (!L.length) { $('#feed').innerHTML = `<div class="empty">${INC.err || !INC.ir.length ? 'No events collected yet. The first batch arrives within 30 minutes.' : 'No events in this period.'}</div>`; return; }
-  $('#feed').innerHTML = (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + feedRows(L, incLine);
+  if (INC.err || !INC.ir.length) { $('#feed').innerHTML = '<div class="empty">No events collected yet. The first batch arrives within 30 minutes.</div>'; return; }
+  // where the log stops short of the chosen days, say so and list what the news reported there
+  const r = dayRange(), last = irLast(), gap = irBehind() && (!r || r[1] > last), none = gap && r && r[0] > last,
+    N = gap ? irNews().filter(n => { const d = newsDay(n); return (!r || (d >= r[0] && d <= r[1])) && (!S.q || n.hay.includes(S.q)); }).slice(0, 8) : [];
+  const note = gap ? `<div class="lognote"><b>${!none ? `Events are logged up to ${fmtDate(isoOf(last))}` : `Nothing logged ${{today: 'today', yesterday: 'yesterday', week: 'this week', month: 'this month'}[S.when] || 'for these days'} yet`}</b><span>S2 Underground logs these by hand and has only reached ${fmtDate(isoOf(last))}.${N.length ? ' Until it catches up, here is what the news reported.' : ''}</span></div>` + dayRows(N.map(irNewsRow)) : '';
+  if (!L.length) { $('#feed').innerHTML = note + (none ? '' : `<div class="empty">${S.q ? 'No events match your search in this period.' : 'No events of the kinds switched on in this period.'}</div>`) + (last > -Infinity && !S.q ? irLatestBtn() : ''); return; }
+  $('#feed').innerHTML = note + (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + feedRows(L, incLine);
 }
+// S2 logs Iran events by hand, often days late. The last day it covers, and whether that leaves today and yesterday out
+const irLast = () => { const T = dayNum(todayISO); return Math.max(-Infinity, ...(INC.ir || []).filter(a => a.dn != null && a.dn <= T).map(a => a.dn)); };
+const irBehind = () => { const l = irLast(); return isFinite(l) && dayNum(todayISO) - l >= 2; };
+// headlines of something that happened in Iran or the Gulf (a ship hit, an aircraft downed, a strike carried out), not talk about it
+const GULF_AT = /\biran|hormuz|persian gulf|gulf of oman|gulf region|\birgc\b|revolutionary guard|tehran/i,
+  GULF_DID = /\b(tankers?|vessels?|ships?|carriers?)\b.*\b(struck|hit|hits|hitting|mines?|fire|explodes?|sunk|sinks?|attack(ed)?|seized?|disabled?)\b|\b(disables?|seizes?|sinks?|attack(s|ed|ing)|destroy(s|ed)?|downed|downs|shoots? down|shot down|strikes?|struck|hits?|bomb(s|ed)|launch(es|ed))\b.*\b(tankers?|vessels?|ships?|carriers?|drones?|jets?|aircraft|base|missiles?|sites?|facilit(y|ies)|port|airport)\b/i,
+  GULF_TALK = /\b(weighs?|threat(s|en|ens|ened)?|warn(s|ed)?|plans?|could|would|may|might|if|over|talks?|study|condemns?|vows?|urges?|considers?|orders?|prices?)\b/i;
+const newsDay = n => { const d = isoDay(n.at || n.seen); return d ? dayNum(d) : null; };
+function irNews() {
+  if (!irBehind()) return [];
+  const l = irLast(), T = dayNum(todayISO);
+  return (NEWS.items || []).filter(n => { const d = newsDay(n); return d > l && d <= T && GULF_AT.test(n.t) && GULF_DID.test(n.t) && !GULF_TALK.test(n.t); }).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+}
+const irNewsRow = n => ({id: n.id, t: n.t, lbl: 'News', col: NEWS_HEX, at: n.at || n.seen, sub: domain(n.url)});
+const irLatestBtn = () => { const l = irLast(); return `<button class="more" id="irLatest">Show the last week logged, ${fmtDate(isoOf(l - 6))} to ${fmtDate(isoOf(l))}</button>`; };
+const irWeekLbl = () => irBehind() ? `7 days to ${fmtDate(isoOf(irLast()))}, where the log stops` : 'Last 7 days';
 
 /* ---------- The Wire: S2 Underground's daily report, paragraph by paragraph, pinned by region ---------- */
 const WIRE = {};
@@ -814,6 +761,7 @@ function renderFeed() {
 $('#feed').addEventListener('click', e => {
   if (e.target.closest('#moreBtn')) { S.feedLimit += 120; if (S.theatre === 'ua') renderFeed(); else refresh(); return; }
   if (e.target.closest('#allBtn')) { setWhen('year'); return; }
+  if (e.target.closest('#irLatest')) { const l = irLast(); S.custom = [isoOf(l - 6), isoOf(l)]; $('#dFrom').value = S.custom[0]; $('#dTo').value = S.custom[1]; setWhen('custom'); return; }
   const b = e.target.closest('.item'); if (b) select(+b.dataset.id, true);
 });
 
@@ -1603,11 +1551,12 @@ function analysisHTML(x) {
       : relHTML(social ? 'low' : 'mixed', social ? 'One social-media post, unconfirmed: treat as a lead.' : 'Mapped by hand from the linked report.');
   } else if (x.kind === 'inc') {
     const t = incT(x), same = (INC.items || []).filter(y => y.c === x.c && y.r === x.r && y.id !== x.id);
+    const late = x.r === 'ir' && irBehind(), T = late ? irLast() : dayNum(todayISO);   // compare weeks the log covers
     const s30 = same.filter(y => y.dn != null && y.dn > T - 30), near = (INC.items || []).filter(y => y.id !== x.id && kmBetween(x, y) < 50);
     rows.push(anaRow(`${t.lbl}, ${REGION[x.r]}, 30 days`, s30.length.toLocaleString(), s30.length ? `${s30.reduce((s, y) => s + (y.k || 0), 0)} killed in those` : 'none logged'));
     rows.push(anaRow('Others within 50 km', near.length.toLocaleString(), 'all time'));
     const a7 = same.filter(y => y.dn != null && y.dn > T - 7).length, b7 = same.filter(y => y.dn != null && y.dn <= T - 7 && y.dn > T - 14).length;
-    rows.push(anaRow('Same kind, this week vs last', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? '▲ picking up' : b7 > a7 * 1.5 && b7 >= 3 ? '▼ easing' : 'about steady'));
+    rows.push(anaRow(late ? `Same kind, 7 days to ${fmtDate(isoOf(T))} vs prior` : 'Same kind, this week vs last', `${a7} vs ${b7}`, a7 > b7 * 1.5 && a7 >= 3 ? '▲ picking up' : b7 > a7 * 1.5 && b7 >= 3 ? '▼ easing' : 'about steady'));
     if (x.nm && /^warning\b/i.test(x.nm)) notes.push('UKMTO (Royal Navy shipping desk): the incident is solid, blame is provisional.');
     if (x.r === 'ir') notes.push('Part of the Iran conflict: strikes, shipping attacks and losses.');
     if (x.dn == null) notes.push('Source date is in the future, likely a typo.');
@@ -1846,6 +1795,9 @@ function refreshSources() {
   loadAllSources(); setTimeout(() => { cmdRender(); }, 4000);
 }
 setInterval(refreshSources, 10 * 6e4);
+// a screen left on overnight: "today" and "yesterday" move on at midnight
+function dayTurn() { const d = isoNow(); if (d === todayISO) return; todayISO = d; $('#dFrom').max = $('#dTo').max = d; refreshSources(); refresh(); }
+setInterval(dayTurn, 3e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) dayTurn(); });
 
 /* Command view */
 const CMD = {cycle: true, order: ['ua', 'iran', 'cuba', 'world'], i: 0, t: null, left: 0, lock: null, tick: null};
@@ -1893,7 +1845,7 @@ async function cmdOn(on) {
     try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
     try { await CMD.lock?.release(); } catch (_) {} CMD.lock = null;
   }
-  try { if (ready) google.maps.event.trigger(M.map, 'resize'); } catch (_) {}
+  if (ready) M.map.resize();
 }
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && document.body.classList.contains('cmd') && !CMD.lock) { try { CMD.lock = await navigator.wakeLock?.request('screen'); } catch (_) {} } });
 $('#cmdBtn').onclick = () => cmdOn(!document.body.classList.contains('cmd'));
@@ -2065,15 +2017,15 @@ function kpiWorld() {
 }
 function kpiIran() {
   if (!INC.ir) return group('Iran & the Gulf', [card({l: 'Loading', v: '…'})]);
-  const T = dayNum(todayISO), I = INC.ir.filter(a => a.dn != null && a.dn <= T), n = (f, a, b) => I.filter(e => f(e) && e.dn > T - a && e.dn <= T - b).length;
+  const T = irBehind() ? irLast() : dayNum(todayISO), I = INC.ir.filter(a => a.dn != null && a.dn <= T), n = (f, a, b) => I.filter(e => f(e) && e.dn > T - a && e.dn <= T - b).length;
   const daily = Array.from({length: 14}, (_, i) => I.filter(e => e.dn === T - 13 + i).length), last = I.length ? I[0] : null;
   const isUS = e => e.c === 'us', isM = e => e.c === 'missile', isSh = e => e.c === 'ship', isL = e => e.c === 'loss';
-  return group('Last 7 days', [
+  return group(irWeekLbl(), [
       card({l: 'US strikes', dot: IR_T.us.hex, v: n(isUS, 7, 0), d: delta(n(isUS, 7, 0), n(isUS, 14, 7), '', 'vs week before')}),
       card({l: 'Iranian missile strikes', dot: IR_T.missile.hex, v: n(isM, 7, 0), d: delta(n(isM, 7, 0), n(isM, 14, 7), '', 'vs week before'), tone: n(isM, 7, 0) > n(isM, 14, 7) ? 'hot' : ''}),
       card({l: 'Ships sunk or struck', dot: IR_T.ship.hex, v: n(isSh, 7, 0), d: delta(n(isSh, 7, 0), n(isSh, 14, 7), '', 'vs week before'), tone: n(isSh, 7, 0) ? 'warm' : ''})])
-    + group('Two-week trend', [card({l: 'Events, last 14 days', v: daily.reduce((a, b) => a + b, 0), viz: spark(daily, '#ff7a59'), s: last ? 'latest ' + fmtDate(last.date) : ''}),
-      card({l: 'Aircraft & warships lost', dot: IR_T.loss.hex, v: n(isL, 30, 0), s: 'last 30 days'})])
+    + group('Two-week trend', [card({l: irBehind() ? 'Events in those 14 days' : 'Events, last 14 days', v: daily.reduce((a, b) => a + b, 0), viz: spark(daily, '#ff7a59'), s: last ? 'latest ' + fmtDate(last.date) : ''}),
+      card({l: 'Aircraft & warships lost', dot: IR_T.loss.hex, v: n(isL, 30, 0), s: irBehind() ? '30 days to ' + fmtDate(isoOf(T)) : 'last 30 days'})])
     + group('Since tracking began', [card({l: 'Events logged', v: INC.ir.length.toLocaleString(), s: `${INC.ir.filter(isUS).length.toLocaleString()} US strikes · ${INC.ir.filter(isM).length} missile strikes`}),
       card({l: 'Vessels sunk', v: INC.ir.filter(e => /sunk/i.test(e.t) && isSh(e)).length, s: 'merchant ships'})]);
 }
@@ -2278,7 +2230,7 @@ const HOME = {i: 0, top: [], play: null};
 function latest(t = S.theatre) {
   const T = dayNum(todayISO), past = x => x.dn != null && x.dn <= T;
   if (t === 'ua') return events.filter(e => past(e) && !e.arch).sort((a, b) => b.dn - a.dn || b.id - a.id).map(x => ({x, row: evRow}));
-  if (t === 'iran') return (INC.ir || []).filter(past).map(x => ({x, row: incLine}));
+  if (t === 'iran') return [...irNews().map(x => ({x, row: irNewsRow, dn: newsDay(x)})), ...(INC.ir || []).filter(past).map(x => ({x, row: incLine}))];
   if (t === 'cuba') return cubaAll().map(o => ({x: o.x, row: () => cubaRow(o)}));
   if (t === 'world') return byNewest([...(NEWS.items || []).map(W_ROW.news), ...(WIRE.items || []).map(W_ROW.wire), ...(INC.w || []).filter(past).map(W_ROW.inc), ...(NA.brief || []).map(W_ROW.brief)]).map(o => ({x: o.x, row: () => worldRow(o)}));
   return [];
@@ -2287,7 +2239,8 @@ const whenTxt = at => { if (!at) return ''; const d = isoDay(at), n = dayNum(tod
 // the front page counts the last seven days, whatever range the feed is set to
 function homeWeek(L) {
   if (S.theatre === 'uk' || econOn() || !L.length) return null;
-  const since = dayNum(todayISO) - 7, W = L.map(o => o.x).filter(x => x.dn != null && x.dn > since), n = f => W.filter(f).length;
+  // the Iran log runs late: count its last seven days, not an empty week
+  const since = (S.theatre === 'iran' && irBehind() ? irLast() : dayNum(todayISO)) - 7, W = L.map(o => o.x).filter(x => x.dn != null && x.dn > since && (S.theatre !== 'iran' || x.kind === 'inc')), n = f => W.filter(f).length;
   return S.theatre === 'ua' ? [[W.length, 'Reports'], [n(e => e.cat === 'strike'), 'Strikes'], [n(e => e.cat === 'ground'), 'Ground']]
     : S.theatre === 'iran' ? [[W.length, 'Events'], [n(e => e.c === 'us'), 'US strikes'], [n(e => e.c === 'ship'), 'Ships hit']]
     : S.theatre === 'cuba' ? [[W.length, 'Reports'], [n(x => x.rel === 'confirmed'), 'Confirmed'], [n(x => x.kind === 'news' || x.rel === 'news'), 'Headlines']]
@@ -2310,7 +2263,7 @@ function homeRender() {
     h = `<h1 class="fh${t.length > 80 ? ' xl' : t.length > 48 ? ' l' : ''}"><button data-item="${head.x.id}">${esc(t)}</button></h1><p class="fm"><time>${esc(whenTxt(o.at))}</time>${homeMeta(head.x, o)}<button class="fw" data-item="${head.x.id}">Source and details</button></p>
       <div class="fs"><b>What just happened</b></div><div class="fl">${rest.map(y => { const r = y.row(y.x); return `<button data-item="${y.x.id}"><span class="fm"><time>${esc(whenTxt(r.at))}</time>${homeMeta(y.x, r)}</span><b>${esc(wireSnip(r.t, 110))}</b></button>`; }).join('')}</div>`;
   }
-  const html = `${h}${week ? '<div class="fs"><b>Last 7 days</b></div>' : ''}<div class="fk${week ? ' wk' : ''}">${stats}</div><div class="fb">${btns}</div><button class="fup iconbtn" data-pane="feed" aria-label="Open the full list"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>`;
+  const html = `${h}${week ? `<div class="fs"><b>${S.theatre === 'iran' ? irWeekLbl() : 'Last 7 days'}</b></div>` : ''}<div class="fk${week ? ' wk' : ''}" data-w="${S.theatre === 'iran' && irBehind() ? '7 days to ' + fmtDate(isoOf(irLast())) : '7 days'}">${stats}</div><div class="fb">${btns}</div><button class="fup iconbtn" data-pane="feed" aria-label="Open the full list"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>`;
   const box = $('#front'); if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
   HOME.top = top.slice(0, 12); if (HOME.i >= HOME.top.length) HOME.i = 0;
   nowRender(); daysRender(L);
@@ -2330,7 +2283,7 @@ $('#nowNext').onclick = () => { nowPlay(false); nowStep(1); };
 // reports per day over two weeks; the days inside the chosen date range are lit
 function daysRender(L) {
   const el = $('#days'), T = dayNum(todayISO), n = Array(14).fill(0); el.hidden = !L.length; if (!L.length) return;
-  for (const {x} of L) { const i = x.dn == null ? -1 : x.dn - T + 13; if (i >= 0 && i < 14) n[i]++; }
+  for (const {x, dn = x.dn} of L) { const i = dn == null ? -1 : dn - T + 13; if (i >= 0 && i < 14) n[i]++; }
   const mx = Math.max(...n, 1), r = dayRange(), sum = n.reduce((a, b) => a + b, 0);
   el.innerHTML = `<div class="dn"><b>${sum.toLocaleString()}</b><span>in 14 days</span></div><div class="db">${n.map((v, i) => { const d = T - 13 + i, iso = isoOf(d); return `<button data-day="${iso}" class="${!r || (d >= r[0] && d <= r[1]) ? 'on' : ''}" aria-label="${fmtDate(iso)}: ${plural(v, 'report')}" title="${fmtDate(iso)}: ${plural(v, 'report')}"><i style="height:${v ? Math.max(6, v / mx * 100).toFixed(0) : 0}%"></i></button>`; }).join('')}<div class="dx"><span>${fmtDate(isoOf(T - 13))}</span><span>${fmtDate(isoOf(T - 6))}</span><span>Today</span></div></div>`;
 }
@@ -2370,7 +2323,7 @@ function setTheatre(t, fly = true) {
   closeDetail();
   if (t === 'uk') loadAsylum();
   if (t === 'news') { S.newsPlace = null; loadNews(); }
-  if (t === 'iran') { loadInc(); loadRef('iran'); }
+  if (t === 'iran') { loadInc(); loadNews(); loadRef('iran'); }
   S.cuPlace = null; cubaControls(); if (t === 'cuba') { loadCuba(); loadNews(); loadWire(); }
   if (t === 'eu' || t === 'world') loadDem();
   if (t === 'na' || t === 'world') loadNA();
@@ -2380,7 +2333,7 @@ function setTheatre(t, fly = true) {
   if ((t !== 'world' && S.pane === 'countries') || (t === 'news' && S.pane === 'layers')) setPane('feed');
   yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();
-  if (ready) { if (fly) { const [la, ln, z] = isPhone() && THEATRE[t].phone || THEATRE[t].cam; M.map.setCenter({lat: la, lng: ln}); M.map.setZoom(z); M.clearLeft(); } M.renderStatic(); }
+  if (ready) { if (fly) { const [la, ln, z] = isPhone() && THEATRE[t].phone || THEATRE[t].cam; M.jump(la, ln, z); } M.renderStatic(); }
   refresh();
 }
 $('#theatre').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t !== S.theatre) setTheatre(b.dataset.t); });
@@ -2636,7 +2589,7 @@ function splitTitle(s) {
 function select(id, fly) {
   const x = byId.get(id); if (!x) return;
   S.selected = id;
-  if (ready) { M.restyle(); if (fly) M.flyTo(x); }
+  if (ready) { M.restyle(); if (fly && !(S.theatre === 'iran' && x.kind === 'news')) M.flyTo(x); }   // Iran headlines have no exact spot
   document.querySelectorAll('.item.sel').forEach(n => n.classList.remove('sel'));
   const it = document.querySelector(`.item[data-id="${id}"]`);
   if (it) { it.classList.add('sel'); const f = $('#feed'), top = it.offsetTop - f.offsetTop; if (top < f.scrollTop || top + it.offsetHeight > f.scrollTop + f.clientHeight) f.scrollTo({top: top - 40, behavior: 'smooth'}); }
@@ -2733,6 +2686,7 @@ function renderDetail(x) {
     hero = x.date ? `<div class="dhero">${icH}<div class="dday">${new Date(x.date + 'T12:00:00').getDate()}</div><div><div class="dmon">${new Date(x.date + 'T12:00:00').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${REGION[x.r]} · ${ago_ === 0 ? 'today' : ago_ === 1 ? 'yesterday' : ago_ + ' days ago'}</div></div></div>`
       : `<div class="dhero und">${icH}<div class="dday">Date unclear</div><div><div class="dwk">Entered as ${esc(fmtLong(x.dx))}, which hasn't happened yet: likely a typo at the source</div></div></div>`;
     title = x.n !== x.t ? x.n : ''; body = x.o && x.o.replace(/\.$/, '') !== x.n ? x.o : ''; if (x.nm && /^warning\b/i.test(x.nm)) body = (body ? body + '\n\n' : '') + 'UKMTO ' + x.nm.toLowerCase() + '.';
+    if (x.dt) body = (body ? body + '\n\n' : '') + `S2 entered this as ${fmtLong(x.dt)}. The post it links to is a month older, so the month is corrected here.`;
     const CL = {civilian: 'Civilians', friendly: 'Friendly', enemy: 'Enemy', neutral: 'Neutral', unknown: 'Unknown'};
     const cas = Object.entries(x.cas || {});
     x = {...x, l: x.u || [], img: [], _bars: (cas.length ? `<div class="dsec">Reported casualties</div><div class="wxgrid">${cas.map(([g, [k, w]]) => `<div><span>${CL[g] || g}</span><b>${k} killed</b><small>${w} wounded</small></div>`).join('')}</div>` : '')
@@ -2874,8 +2828,8 @@ function pickBasemap(b) {
 $('#bmRail').addEventListener('click', e => { const b = e.target.closest('button[data-bm]'); if (b) pickBasemap(b.dataset.bm); });
 pickBasemap(S.basemap);
 $('#fullBtn').onclick = () => { const on = document.body.classList.toggle('bare'); $('#fullBtn').classList.toggle('on', on); $('#fullBtn').setAttribute('aria-pressed', on); };
-$('#zoomIn').onclick = () => ready && M.map.setZoom(M.map.getZoom() + 1);
-$('#zoomOut').onclick = () => ready && M.map.setZoom(M.map.getZoom() - 1);
+$('#zoomIn').onclick = () => ready && M.map.zoomBy(1);
+$('#zoomOut').onclick = () => ready && M.map.zoomBy(-1);
 addEventListener('keydown', e => {
   if (e.target.matches('input')) { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
@@ -2901,12 +2855,11 @@ document.body.dataset.theatre = S.theatre; document.querySelectorAll('#when butt
 if (S.layers.archive) loadArchive();
 if (S.theatre === 'uk') loadAsylum();
 // (news now lives in the World view)
-if (S.theatre === 'iran') loadInc();
+if (S.theatre === 'iran') { loadInc(); loadNews(); }
 // map text (pin counts, labels) is drawn once into canvases, so wait for the font first (at most 2 s)
 const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
-loadGoogle()
-  .then(() => fontsP)
+fontsP
   .then(() => M.init())
   .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
-  .catch(err => { console.error(err); bootError((err && err.message) || 'Google Maps failed to load.'); });
+  .catch(err => { console.error(err); bootError((err && err.message) || 'The map failed to load.'); });
 })();
