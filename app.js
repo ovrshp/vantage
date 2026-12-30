@@ -268,6 +268,7 @@ const M = {
         layers.push(new deck.ScatterplotLayer({id: 'sel-ring', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 21, filled: false, stroked: true, getLineColor: [248, 222, 160, 255], getLineWidth: 2.4, lineWidthUnits: 'pixels'}));
         layers.push(new deck.ScatterplotLayer({id: 'sel-ring2', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 26, filled: false, stroked: true, getLineColor: [248, 222, 160, 90], getLineWidth: 1, lineWidthUnits: 'pixels'}));
       } }
+    if (powerOn()) layers.splice(0, layers.length, ...POWER.layers());
     // areas under places, places under what happened, so a pin always takes its own click
     { const pr = l => !l ? 9 : l.id === 'geo-veil' ? 0 : l.id === 'geo-fill' ? 1 : /^geo-sel/.test(l.id) ? 2 : /^as-/.test(l.id) ? 2.4 : l.id === 'base-pins' ? 2.6 : 3; layers.sort((a, b) => pr(a) - pr(b)); }
     if (S.layers.borders && this.borders) {
@@ -1409,10 +1410,13 @@ function demLegend() {
 const ECON = {}, CT = {}, TRUST = {};   // CT: countries outside the demographics set, clickable for their economy; TRUST: the GDP credibility check
 let econP = null;
 const ctryObj = c => DEM[c] || CT[c];
-S.lens = (() => { try { return localStorage.getItem('northstar.lens') === 'econ' ? 'econ' : 'events'; } catch (_) { return 'events'; } })();
+S.lens = (() => { try { const l = localStorage.getItem('northstar.lens'); return l === 'econ' || (l === 'power' && !isPhone()) ? l : 'events'; } catch (_) { return 'events'; } })();
 S.emet = 'gdp'; S.eyear = null; S.lensPrev = null;
 try { const e = localStorage.getItem('northstar.emet'); if (e && ['gdp', 'bal', 'debt', 'cpi', 'unemp', 'trust'].includes(e)) S.emet = e; } catch (_) {}
 const econOn = () => S.theatre === 'world' && S.lens === 'econ';
+// the Power lens (power.js) draws its own page over the map; it has no phone or Command view layout yet, so those show the events
+const powerOn = () => S.theatre === 'world' && S.lens === 'power' && !isPhone() && !document.body.classList.contains('cmd');
+const POWER = PowerLens({$, S, esc, escU, on: powerOn, map: () => ready ? M.map.gl : null, draw: () => { if (ready) M.draw(); }});
 // orange reads as strain, blue as healthy, the pale middle as normal: an orange/blue pair stays clear with colour blindness
 const DIV = ['#6e3417', '#a35a2c', '#d39a6b', '#ece6da', '#a9c6d6', '#6f9cbc', '#3f6e9c', '#26466f'];
 const WARM = ['#ece6da', '#e3c9a8', '#d8a878', '#c9824f', '#ad5f33', '#86401f', '#5c2810'];
@@ -1522,14 +1526,15 @@ function eyPlay(on) {
   const b = $('#eyPlay'); if (b) b.textContent = on ? '❚❚' : '▶';
 }
 function setLens(l) {
-  if (l !== 'econ') l = 'events';
+  if (l !== 'econ' && l !== 'power') l = 'events';
   S.lens = l; try { localStorage.setItem('northstar.lens', l); } catch (_) {}
   document.body.dataset.lens = l;
   document.querySelectorAll('#lens button').forEach(b => { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); });
   if (l === 'econ') { loadEcon(); if (S.theatre === 'world' && S.pane !== 'countries') { S.lensPrev = S.pane; setPane('countries'); } }
   else { eyPlay(false); if (S.theatre === 'world' && S.pane === 'countries' && S.lensPrev) setPane(S.lensPrev); S.lensPrev = null; }
   const sx = byId.get(S.selected); if (sx && sx.kind === 'ctry' && $('#detail').classList.contains('open')) renderDetail(sx);
-  demLegend(); renderDock(); refresh(); if (ready) M.draw();
+  if (l === 'power') closeDetail();
+  demLegend(); renderDock(); refresh(); POWER.sync(); if (ready) M.draw();
 }
 document.addEventListener('click', e => {
   const lb = e.target.closest('#lens button'); if (lb) { if (lb.dataset.l !== S.lens) { setLens(lb.dataset.l); if (S.lens === 'econ') setPanel(true); } return; }
@@ -2210,6 +2215,7 @@ async function cmdOn(on) {
     try { await CMD.lock?.release(); } catch (_) {} CMD.lock = null;
   }
   if (ready) M.map.resize();
+  POWER.sync(); if (ready) M.draw();
 }
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && document.body.classList.contains('cmd') && !CMD.lock) { try { CMD.lock = await navigator.wakeLock?.request('screen'); } catch (_) {} } });
 $('#cmdBtn').onclick = () => cmdOn(!document.body.classList.contains('cmd'));
@@ -2705,7 +2711,7 @@ function setTheatre(t, fly = true) {
   yrPlay(false, true); demLegend(); euControls(); naControls();
   renderLayers();
   if (ready) { if (fly) { const [la, ln, z] = isPhone() && THEATRE[t].phone || THEATRE[t].cam; M.jump(la, ln, z); } M.renderStatic(); }
-  refresh();
+  POWER.sync(); refresh();
 }
 $('#theatre').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t !== S.theatre) setTheatre(b.dataset.t); });
 
@@ -3201,7 +3207,7 @@ $('#zoomOut').onclick = () => ready && M.map.zoomBy(-1);
 addEventListener('keydown', e => {
   if (e.target.matches('input')) { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
-  else if (e.key === 'Escape') { if (!$('#bomb').hidden) bombClose(); else closeDetail(); }
+  else if (e.key === 'Escape') { if (!$('#bomb').hidden) bombClose(); else if (!POWER.closeCard()) closeDetail(); }
   else if (e.key === 'ArrowRight' && S.selected) step(1);
   else if (e.key === 'ArrowLeft' && S.selected) step(-1);
 });

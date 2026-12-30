@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="North Star">
 <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/maplibre-gl-5.24.2.css">
-<link rel="stylesheet" href="app.css?v=1798607550">
+<link rel="stylesheet" href="app.css?v=1798614586">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -63,6 +63,7 @@
   <div class="seg lens" id="lens" role="group" aria-label="Map lens" hidden>
     <button data-l="events" class="on" aria-pressed="true" title="Events: news, incidents and the S2 Wire on the map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Events</button>
     <button data-l="econ" aria-pressed="false" title="Economy: colour every country by growth, deficit, debt, inflation or unemployment (IMF)"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16v-5M12 16V6M17 16v-8"/></svg>Economy</button>
+    <button data-l="power" aria-pressed="false" title="Power: who leaders are tied to, through money, jobs, boards and forums"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="5" r="1.8"/><circle cx="19" cy="19" r="1.8"/><circle cx="5" cy="19" r="1.8"/><path d="m10 10.4-4.1-3.3M14 10.3l4.1-4M13.8 14l3.8 3.7M10.2 14l-3.8 3.7"/></svg>Power</button>
   </div>
   <div class="search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -83,6 +84,7 @@
 </header>
 
 <!-- Left panel -->
+<section id="power" aria-label="Power: documented ties" hidden></section>
 <section id="front" aria-label="Latest"></section>
 <aside id="panel">
   <button id="grab" aria-label="Resize the panel"></button>
@@ -212,12 +214,13 @@
 
 <script src="vendor/maplibre-gl-5.24.2.min.js"></script>
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1798607550"></script>
-<script src="data/data.js?v=1798607550"></script>
-<script src="data/icons.js?v=1798607550"></script>
-<script src="basemap.js?v=1798607550"></script>
-<script src="same-story.js?v=1798607550"></script>
-<script src="news-tab.js?v=1798607550"></script>
-<script src="app.js?v=1798607550"></script>
+<script src="config.js?v=1798614586"></script>
+<script src="data/data.js?v=1798614586"></script>
+<script src="data/icons.js?v=1798614586"></script>
+<script src="basemap.js?v=1798614586"></script>
+<script src="same-story.js?v=1798614586"></script>
+<script src="news-tab.js?v=1798614586"></script>
+<script src="power.js?v=1798614586"></script>
+<script src="app.js?v=1798614586"></script>
 </body>
 </html>
