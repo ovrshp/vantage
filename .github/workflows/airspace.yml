@@ -1,0 +1,26 @@
+name: Airspace notices
+on:
+  push:
+    paths: ["tools/build_airspace.py", ".github/workflows/airspace.yml"]
+  schedule:
+    - cron: "12,42 * * * *"   # every 30 minutes
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: "airspace-${{ github.ref }}", cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Collect airspace notices
+        run: python tools/build_airspace.py
+      - name: Commit if changed
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/airspace.json data/airspace_debug.txt data/sua.json
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Airspace $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi

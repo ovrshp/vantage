@@ -13,7 +13,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **GitHub:** attach the repo `ovrshp/vantage` with push access (the add-repo tool), then clone it. Commit as `ovrshp <ovrshp@users.noreply.github.com>`. Before each push, run `git fetch origin main && git rebase --autostash FETCH_HEAD`, because the collectors commit data every few minutes.
 - **Repository secrets** (GitHub → Settings → Secrets; never put them in code):
   - `FIRMS_KEY`: the NASA FIRMS key, used by `fires.yml`.
-  - `AISSTREAM_KEY`: set up but not used yet. Ship tracking is still waiting on this key.
+  - `AISSTREAM_KEY`: not used. AISStream closes on 31 Dec 2026; ships come from Open Waters AIS instead, which needs no key.
 - **Google Maps key:** in `config.js`, public by design, now only for the "View in 3D" close-up, which loads Google when it is opened. It is a Maps Demo Key capped at 100 loads a day; the map itself no longer uses Google (30 Dec 2026), so running out only makes 3D say so. Tests should still block `maps.googleapis.com`.
 - **Cloudflare relay for live flights:** `https://vantage-relay.peppethefroggo.workers.dev`. It forwards adsb.lol and only answers requests from ovrshp.github.io.
 - **Data hosts:** the cloud workspace can't reach most of them (arcgis.com, obsidian, Wikidata and so on). Collectors therefore run in **GitHub Actions**. Inspect data hosts from the **built-in browser**, using fetch inside the page.
@@ -44,6 +44,8 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 | demog | build_demog.py | data/demog.js (Eurostat, UN/World Bank) | daily-ish |
 | census | build_census.py | data/census.js (UK Census 2021) | rarely |
 | cuba | build_cuba.py | data/cuba.js (Cuba Sitrep event log + seven newsroom feeds) | :27/:57 |
+| airspace | build_airspace.py | data/airspace.json (FAA closures, EASA conflict-zone warnings), data/sua.json (FAA training areas, once a day) | :12/:42 |
+| bases | build_bases.py | data/bases.json (positions for the hand-picked list in tools/bases.txt) | monthly |
 | articles | build_articles.py | data/articles.json, data/articles/*.json (whole articles from publishers that allow republishing) | every 2 h at :47 |
 | fires | build_fires.py | data/fires.js (NASA FIRMS) | frequent |
 | econ | build_econ.py | data/econ.js (IMF WEO, World Bank fallback, US Treasury) | daily 14:23 UTC |
@@ -60,7 +62,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Wire card:** the latest S2 Wire paragraph on the Middle East is pinned at the top of the feed.
 - **Cuba crisis** (temporary, added 29 Dec 2026):
   - **Feed:** checked reports from Cuba Sitrep's event log (cubasitrep.com/log), each linked to its original source, plus Cuba headlines from newsroom feeds and the World news feed. Three labels: Confirmed, One report, Headline. Its unverified social posts are never collected, and its robots.txt closes `/api/`.
-  - **By hand:** `data/cuba-ref.json` holds the strike facts, the 12 reference sites and the FAA flight ban. The FAA refuses automated requests (403), so update `faa` from its notice when a new one is issued; once `end` passes, the app says the last notice ran out.
+  - **By hand:** `data/cuba-ref.json` holds the strike facts, the 12 reference sites, ships and units at the exact place a news report put them (entries with `seen`; they drop off the map after 14 days) and the FAA flight ban. The FAA refuses automated requests (403), so update `faa` from its notice when a new one is issued; once `end` passes, the app says the last notice ran out.
   - **To remove it:** delete the "Cuba crisis (temporary tab)" block in `app.js` and its hooks (search `cuba`, `isCu`, `cu_`), the button and `#cuCtl` in `index.html`, `.cu*` rules in `app.css`, `tools/build_cuba.py`, `.github/workflows/cuba.yml`, `data/cuba*`, and the `cuba` area in `tools/build_fires.py`.
 - **World:**
   - **Briefing feed:** News, S2 Wire, Incidents, White House, US orders and Canada PM, each with a filter button.
@@ -69,6 +71,12 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Events / Economy lens** (top bar, World only; its own row on phones): Economy colours every country by real GDP growth, budget balance, government debt, inflation or unemployment for a chosen year, ranks them in the Countries tab and fades news, incident, Wire and border-wait pins. Every country is clickable and its panel has an Economy section (tiles, charts with IMF projections shaded, reliability label); the US adds the Treasury's monthly deficit and total debt. Detail panels stay light (Pavle, Dec 17): Analysis is number tiles plus at most four one-line takeaways and a one-line reliability label; no explanatory paragraphs. A sixth measure, **GDP trust**, colours countries Consistent / Some doubts / Strong doubts (no year slider), and every country panel has a "Can the growth figures be trusted?" block: reported GDP against what its night lights suggest, the three signals with sources, and a Mixed reliability label.
   - **Countries tab:** demographics (fertility, immigrant background, new arrivals, net migration, natural change, 65+) and Who governs (president and PM, coalition and opposition, documented ties from Wikidata). Country colouring is **off by default**, with a "Colours" button in the right rail. Countries stay clickable and their card shows the flag.
 - **UK:** Census 2021, White British share by council, listed from least to most.
+- **Air, sea and bases** (every tab, block "air, sea, airspace and forces" in `app.js`), modelled on what cubasitrep.com advertises but rebuilt from the original public sources. Never read its paid layers or `/api/`.
+  - **Aircraft:** adsb.lol through the relay. Silhouette by type (`data/aircraft-types.json`). The panel updates live, with an operator from adsbdb.com (asked only for military and airliner-sized aircraft, so a private owner's name never shows) and a credited Wikipedia picture of the type.
+  - **Ships:** Open Waters AIS (ais.openwaters.io), asked **from the browser only**. Its AISHub data may not be redistributed, so never store positions in the repo. Limits: 100 square degrees a question, 20 questions a minute. The credit and "not for navigation" must stay. Entries whose source is `aisstream` are dropped.
+  - **Airspace:** red = FAA closures (drone-only ones left out), amber dashes = EASA warnings drawn as country outlines, and FAA warning areas from zoom 5. Full NOTAMs need an FAA NMS login that Pavle would have to request.
+  - **Bases and Cuba sites** use the standard pins (`placePins`, anchor or jet). US ships that news reports placed near Cuba get the ship symbol and the report's date, for 14 days.
+  - **Only craft that broadcast appear.** Warships and combat aircraft often don't.
 - **News** (Pavle, 29 Dec 2026, Toronto time): text only, no map. `news-tab.js`, opened by `setTheatre('news')`.
   - **Stories:** everything the map no longer shows, from the same merged list as World and Cuba, plus the S2 Wire and whole articles. Filters: All, Big stories (`top`), Read in full. The top bar search filters it.
   - **Whole articles only where the licence allows it** (see "Republishing articles" below). For the rest the reader shows the short text we already hold, says whose it is (Disclose.tv or the outlet), and links to the original.
@@ -144,4 +152,4 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 3. A phone "Today" home screen: the top 3 items per tab, the latest Wire summary, and what changed.
 4. Watch zones: a circle around home or work with a quiet incident count.
 5. Data freshness: a status menu showing when each source last updated.
-6. Ship tracking, once there is an AISStream key.
+6. Air and sea extras: replay of the last days, ships matched to the US sanctions list, CSV export.
