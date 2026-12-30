@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const CFG = window.VANTAGE_CONFIG || {};
-const D = window.GEO_DATA;
+let D = window.GEO_DATA;   // replaced by loadFront when a newer copy is out
 const ICONS = window.GEO_ICONS || {};
 const $ = s => document.querySelector(s);
 // the app font (same stack as --sans in app.css), for text drawn on canvas and by deck.gl
@@ -39,18 +39,23 @@ const dayNum = iso => Math.round(Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +i
 const isoOf = n => new Date(n * DAY).toISOString().slice(0, 10);
 const prepEv = e => ({...e, kind: 'event', dn: e.date ? dayNum(e.date) : null, hay: (e.n + ' ' + (e.d || '')).toLowerCase()});
 // one pin per event: the same report entered several times within 2 km, or both source maps marking the same spot on the same day
-const events = (() => {
+const readEvents = () => {
   const L = [...D.events, ...(D.geos || [])].map(prepEv), km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 111 * Math.cos(a.lat * Math.PI / 180));
   const out = SameStory.mergePoints(L, e => e.date ? e.date + e.cat : null, (a, b) => { const d = km(a, b); return (d < .1 && a.src !== b.src) || (d < 2 && (a.l || []).some(u => (b.l || []).includes(u))); }, e => (e.src === 'uacm' ? 1e3 : 0) + (e.n || '').length);
   for (const [x, lead] of out) { lead.l = [...new Set([...(lead.l || []), ...(x.l || [])])]; lead.img = [...new Set([...(lead.img || []), ...(x.img || [])])]; lead.hay += ' ' + x.hay; }
   return L.filter(e => !out.has(e));
-})();
+};
+let events = readEvents();
 const SRC = {main: {name: D.meta.title, url: D.meta.source}, uacm: {name: 'Ukraine Control Map (@UAControlMap)', url: 'https://www.google.com/maps/d/viewer?mid=1xPxgT8LtUjuspSOGHJc2VzA5O5jWMTE'}};
 const SIDE = {ru: 'On a Russian-held position', ua: 'On a Ukrainian-held position'};
-const units = D.units.map(u => ({...u, kind: 'unit', hay: u.n.toLowerCase()}));
-const places = D.infra.filter(i => !i.line).map(i => ({...i, kind: 'infra', hay: (i.n + ' ' + i.type).toLowerCase()}));
-const lines = D.infra.filter(i => i.line);
-const zones = D.areas.map(a => { let sx = 0, sy = 0; for (const [x, y] of a.c) { sx += x; sy += y; } return {...a, kind: 'zone', lng: sx / a.c.length, lat: sy / a.c.length}; });
+let units, places, lines, zones;
+function readFront() {
+  units = D.units.map(u => ({...u, kind: 'unit', hay: u.n.toLowerCase()}));
+  places = D.infra.filter(i => !i.line).map(i => ({...i, kind: 'infra', hay: (i.n + ' ' + i.type).toLowerCase()}));
+  lines = D.infra.filter(i => i.line);
+  zones = D.areas.map(a => { let sx = 0, sy = 0; for (const [x, y] of a.c) { sx += x; sy += y; } return {...a, kind: 'zone', lng: sx / a.c.length, lat: sy / a.c.length}; });
+}
+readFront();
 const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, x]));
 
 /* ---------- state ---------- */
@@ -72,9 +77,12 @@ const isPhone = () => innerWidth <= 900;
 document.body.classList.toggle('nopanel', (() => { try { return isPhone() || localStorage.getItem('northstar.panel') !== '1'; } catch (_) { return true; } })());
 function setPanel(open) {
   document.body.classList.toggle('nopanel', !open); document.body.classList.remove('tall', 'bare');
-  if (!isPhone()) try { localStorage.setItem('northstar.panel', open ? '1' : ''); } catch (_) {}
+  if (!isPhone() && !wall()) try { localStorage.setItem('northstar.panel', open ? '1' : ''); } catch (_) {}
 }
 
+// Command view (command.js) runs its own scenes; while it is on, nothing it switches is saved as the reader's own choice
+const wall = () => document.body.classList.contains('cmd');
+const wallScene = () => wall() ? document.body.dataset.scene || '' : '';
 function dayRange() {
   const t = dayNum(todayISO), d = new Date(), dow = (d.getDay() + 6) % 7;
   switch (S.when) {
@@ -83,6 +91,7 @@ function dayRange() {
     case 'year': return [dayNum(`${todayISO.slice(0, 4)}-01-01`), t];
     case 'week': return [t - dow, t];
     case 'month': return [t - d.getDate() + 1, t];
+    case 'last7': return [t - 6, t];   // Command view: a Monday is not an empty map
     case 'custom': return [S.custom[0] ? dayNum(S.custom[0]) : -Infinity, S.custom[1] ? dayNum(S.custom[1]) : Infinity];
     default: return null;
   }
@@ -195,8 +204,11 @@ const M = {
     toast(this.zoom < 8.5 ? 'Fortification lines appear when you zoom in closer.' : '');
     this.draw();
   },
+  // Command view empties the map's own layers while the camera flies, so nothing is rebuilt mid-move
+  hold(on) { if (!this.overlay || this.held === on) return; this.held = on; if (on) this.overlay.setProps({layers: []}); else this.draw(); },
+  settled() { const m = this.overlay && this.overlay._deck && this.overlay._deck.layerManager; return !m || m.getLayers().every(l => l.isLoaded); },
   draw() {
-    if (!this.overlay) return;
+    if (!this.overlay || this.held) return;
     this.naming = false;
     const b = this.band(this.zoom), sel = S.selected, L = S.layers;
     const sizeOf = d => { const base = d.kind === 'event' || d.type === 'Site' ? [18, 24, 28, 32, 34][b] : d.kind === 'unit' ? (d.id >= 1e7 ? [14, 14, 18, 24, 30][b] : [14, 22, 28, 34, 40][b]) : [12, 18, 22, 26, 30][b]; return d.id === sel ? base * 1.45 : base; };
@@ -269,6 +281,12 @@ const M = {
         layers.push(new deck.ScatterplotLayer({id: 'sel-ring2', data: [sx], getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels', getRadius: 26, filled: false, stroked: true, getLineColor: [248, 222, 160, 90], getLineWidth: 1, lineWidthUnits: 'pixels'}));
       } }
     if (powerOn()) layers.splice(0, layers.length, ...POWER.layers());
+    // Command view's Air and sea scene: only craft, airspace and bases
+    else if (wallScene() === 'sky') layers.splice(0, layers.length, ...layers.filter(l => l && /^(aircraft|sea-|as-|base-|lv-|sel-)/.test(l.id)));
+    // its World scene leaves them to that one, so the headlines stay readable
+    else if (wallScene() === 'world') layers.splice(0, layers.length, ...layers.filter(l => l && !/^(aircraft|sea-|as-|lv-)/.test(l.id)));
+    // and its Economy scene: only the coloured countries
+    else if (wallScene() === 'econ') layers.splice(0, layers.length, ...layers.filter(l => l && /^(geo-|ctry|lead|econ)/.test(l.id)));
     // areas under places, places under what happened, so a pin always takes its own click
     { const pr = l => !l ? 9 : l.id === 'geo-veil' ? 0 : l.id === 'geo-fill' ? 1 : /^geo-sel/.test(l.id) ? 2 : /^as-/.test(l.id) ? 2.4 : l.id === 'base-pins' ? 2.6 : 3; layers.sort((a, b) => pr(a) - pr(b)); }
     if (S.layers.borders && this.borders) {
@@ -282,7 +300,7 @@ const M = {
     // the economy lens keeps the news and incidents visible but steps them back behind the country colours
     if (econOn()) for (let i = 0; i < layers.length; i++) { const l = layers[i]; if (l && /^(news-dots|wire-pins|inc-|ref-|bwt$|aircraft|sea-|as-|base-|lv-)/.test(l.id)) layers[i] = l.clone({opacity: .2}); }
     // satellite pictures are toned down to deep navy so the reports stand out; less so close in, where the picture itself matters
-    if (S.basemap === 'sat') layers.unshift(new deck.SolidPolygonLayer({id: 'shade', data: [-180, -90, 0, 90].map(x => [[x, -85], [x + 90, -85], [x + 90, 85], [x, 85]]), getPolygon: d => d, getFillColor: [3, 9, 27, [128, 118, 104, 84, 56][b]], updateTriggers: {getFillColor: b}}));
+    if (S.basemap === 'sat') layers.unshift(new deck.SolidPolygonLayer({id: 'shade', data: (wall() ? [-540, -450, -360, -270, -180, -90, 0, 90, 180, 270, 360, 450] : [-180, -90, 0, 90]).map(x => [[x, -85], [x + 90, -85], [x + 90, 85], [x, 85]]), getPolygon: d => d, getFillColor: [3, 9, 27, [128, 118, 104, 84, 56][b]], updateTriggers: {getFillColor: b}}));
     this.overlay.setProps({layers: layers.filter(Boolean)});
     this.nameCountries(this.naming);
   },
@@ -635,11 +653,13 @@ function seaAsk() {   // decide what to ask for next
     const f = [Math.floor(v[0] * 2) / 2, Math.floor(v[1] * 2) / 2, Math.ceil(v[2] * 2) / 2, Math.ceil(v[3] * 2) / 2];
     if ((f[2] - f[0]) * (f[3] - f[1]) <= 100) { add(f, false, 9e4); if (S.layers.ships) add(f, true, 9e4); }
   }
+  if (wallScene() === 'sky' && CMDV.sky()) add(CMDV.sky().box, false, 12e4);
   for (const b of SEA_HOME[S.theatre] || []) { add(b, false, 18e4); if (S.layers.ships && ['cuba', 'iran'].includes(S.theatre)) add(b, true, 18e4); }
+  if (wallScene() === 'sky' && CMDV.sky()) add(CMDV.sky().box, true, 12e4);
   if (S.theatre === 'world') for (const b of SEA_WORLD) add(b, false, 6e5);
 }
 async function seaPoll() {
-  if (!ready || !S.layers.sea || SEA.busy || document.hidden || (S.theatre === 'news' && !document.body.classList.contains('cmd')) || Date.now() < SEA.wait || Date.now() - (SEA.last || 0) < 3500) return;
+  if (!ready || !S.layers.sea || SEA.busy || document.hidden || S.theatre === 'news' || Date.now() < SEA.wait || Date.now() - (SEA.last || 0) < 3500) return;
   seaAsk(); const q = SEA.q.shift(); if (!q) return;
   SEA.busy = true; SEA.last = Date.now();
   try {
@@ -872,7 +892,7 @@ function incTitle(x) {
   return x.r === 'ir' && x.n && !/^warning\b/i.test(x.n) && x.n.toLowerCase() !== x.t.toLowerCase() ? x.t + ' · ' + x.n : x.t;
 }
 function incFiltered(region) {
-  const r = dayRange(), q = S.q;
+  const r = region === 'ir' && S.when === 'last7' && irBehind() ? [irLast() - 6, irLast()] : dayRange(), q = S.q;   // the Iran log runs late: the wall shows the last week it covers
   const L = region === 'ir' ? INC.ir : INC.w;
   return (L || []).filter(a => (region === 'ir' ? S.layers['i_' + a.c] !== false : S.layers['wc_' + a.c] !== false) && (!r || a.s === 'dto' || (a.dn !== null && a.dn >= r[0] && a.dn <= r[1])) && (!q || a.hay.includes(q)));
 }
@@ -1166,13 +1186,13 @@ function setAsyMode(m) {
 }
 
 /* ---------- older geolocations, loaded on demand ---------- */
-let archiveP = null;
+let archiveP = null, ARCH = [];
 function loadArchive() {
   if (archiveP) return archiveP;
   toast('Loading 20,000 older geolocations…', 0);
   archiveP = loadScript('data/archive.js').then(() => {
     const A = (window.GEO_ARCHIVE || []).map(e => ({...prepEv(e), arch: true}));
-    for (const e of A) { events.push(e); byId.set(e.id, e); }
+    ARCH = A; for (const e of A) { events.push(e); byId.set(e.id, e); }
     S.archiveCount = A.length; toast(''); renderLayers(); refresh();
   }).catch(() => { archiveP = null; toast('Could not load the older geolocations.'); });
   return archiveP;
@@ -1387,7 +1407,7 @@ function demLegend() {
     const x = byId.get(S.selected), v = x && x.kind === 'ctry' ? evAt(x.code, S.emet, y) : null;
     L.innerHTML = `<div class="lt">${esc(m.long)} · ${esc(m.unit)} · ${y}${yStat(y) ? ' · ' + yStat(y) : ''}</div>
       <div class="rampwrap${m.ref != null ? ' hasref' : ''}"><div class="ramp" style="background:linear-gradient(90deg,${st.map(([sv, c]) => `${c} ${pct(sv).toFixed(1)}%`).join(',')})"></div>${m.ref != null ? `<div class="refm" style="left:${pct(m.ref)}%;--p:${pct(m.ref).toFixed(0)}"><i></i><span>${esc(m.refLbl)}</span></div>` : ''}${v != null ? `<div class="cmark" style="left:${pct(v).toFixed(1)}%;--p:${pct(v).toFixed(0)}"><b>${esc(x.n)} ${m.fmt(v)}</b><i></i></div>` : ''}</div>
-      <div class="ticks">${st.filter((_, i) => (i % 2 === 0 && i < st.length - 2) || i === st.length - 1).map(([sv]) => `<span style="left:${pct(sv)}%">${m.fmt(sv)}</span>`).join('')}</div>
+      <div class="ticks">${st.filter((_, i) => (i % 2 === 0 && i < st.length - 2) || i === st.length - 1).filter(([sv], i, all) => !i || i === all.length - 1 || (pct(sv) - pct(all[i - 1][0]) > 20 && pct(sv) < 78)).map(([sv]) => `<span style="left:${pct(sv)}%">${m.fmt(sv)}</span>`).join('')}</div>
       <div class="la">IMF World Economic Outlook${ECON.d.weo ? ', ' + esc(ECON.d.weo) : ''} · grey: no figure</div>`;
     return;
   }
@@ -1414,9 +1434,9 @@ S.lens = (() => { try { const l = localStorage.getItem('northstar.lens'); return
 S.emet = 'gdp'; S.eyear = null; S.lensPrev = null;
 try { const e = localStorage.getItem('northstar.emet'); if (e && ['gdp', 'bal', 'debt', 'cpi', 'unemp', 'trust'].includes(e)) S.emet = e; } catch (_) {}
 const econOn = () => S.theatre === 'world' && S.lens === 'econ';
-// the Power lens (power.js) draws its own page over the map; it has no phone or Command view layout yet, so those show the events
-const powerOn = () => S.theatre === 'world' && S.lens === 'power' && !isPhone() && !document.body.classList.contains('cmd');
-const POWER = PowerLens({$, S, esc, escU, on: powerOn, map: () => ready ? M.map.gl : null, draw: () => { if (ready) M.draw(); }});
+// the Power lens (power.js) draws its own page over the map; it has no phone layout yet, so phones show the events
+const powerOn = () => S.theatre === 'world' && S.lens === 'power' && !isPhone() && (!wall() || wallScene() === 'power');
+const POWER = PowerLens({$, S, esc, escU, on: powerOn, wall, map: () => ready ? M.map.gl : null, draw: () => { if (ready) M.draw(); }});
 // orange reads as strain, blue as healthy, the pale middle as normal: an orange/blue pair stays clear with colour blindness
 const DIV = ['#6e3417', '#a35a2c', '#d39a6b', '#ece6da', '#a9c6d6', '#6f9cbc', '#3f6e9c', '#26466f'];
 const WARM = ['#ece6da', '#e3c9a8', '#d8a878', '#c9824f', '#ad5f33', '#86401f', '#5c2810'];
@@ -1527,7 +1547,7 @@ function eyPlay(on) {
 }
 function setLens(l) {
   if (l !== 'econ' && l !== 'power') l = 'events';
-  S.lens = l; try { localStorage.setItem('northstar.lens', l); } catch (_) {}
+  S.lens = l; if (!wall()) try { localStorage.setItem('northstar.lens', l); } catch (_) {}
   document.body.dataset.lens = l;
   document.querySelectorAll('#lens button').forEach(b => { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); });
   if (l === 'econ') { loadEcon(); if (S.theatre === 'world' && S.pane !== 'countries') { S.lensPrev = S.pane; setPane('countries'); } }
@@ -1741,7 +1761,7 @@ function buildNA() {
   }
   for (const code of Object.keys(GEO.r)) if (!NA.regions[code]) { const [lng, lat] = GEO.centre[code]; NA.regions[code] = reg({kind: 'region', code, n: GEO.r[code].n, lat, lng}, 950000); }
   for (const c of ['US', 'CA']) { const o = POL.d.countries[c]; if (o) { const [lat, lng] = c === 'US' ? [38.8977, -77.0365] : [45.4236, -75.7009]; NA[c] = reg({...o, kind: 'fed', code: c, n: c === 'US' ? 'United States' : 'Canada', lat, lng}, 960000); } }
-  clearInterval(naTimer); naTimer = setInterval(() => { if (S.theatre === 'world' || document.body.classList.contains('cmd')) reloadNA(); }, 10 * 6e4);
+  clearInterval(naTimer); naTimer = setInterval(() => { if (S.theatre === 'world' || wall()) reloadNA(); }, 10 * 6e4);
 }
 const BRIEF_SRC = {wh: {lbl: 'White House', c: '#9fc2ff'}, fr: {lbl: 'Federal Register', c: '#c9b6ff'}, pm: {lbl: 'Prime Minister of Canada', c: '#ff9b9b'}};
 function naBrief() {
@@ -2161,66 +2181,41 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-open
 function loadAllSources() { loadCuba(); loadInc(); loadWire(); loadNews(); loadNA(); loadDem(); }
 function refreshSources() {
   incP = null; wireP = null; newsP = null; naP = null; cubaP = null; delete window.GEO_CUBA; delete window.GEO_S2; delete window.GEO_WIRE; delete window.GEO_NEWS; delete window.GEO_NA;
-  loadAllSources(); if (S.theatre === 'news') newsTab().load(true); setTimeout(() => { cmdRender(); }, 4000);
+  loadAllSources(); if (S.theatre === 'news' || wall()) newsTab().load(true);
+  if (S.layers.fires) loadScript('data/fires.js?' + Math.floor(Date.now() / 6e5)).then(() => { LIVE.fires = (window.GEO_FIRES || {}).pts || LIVE.fires; if (ready) M.draw(); kpiSoon(); }).catch(() => {});
 }
-setInterval(refreshSources, 10 * 6e4);
-// a screen left on overnight: "today" and "yesterday" move on at midnight
-function dayTurn() { const d = isoNow(); if (d === todayISO) return; todayISO = d; $('#dFrom').max = $('#dTo').max = d; refreshSources(); refresh(); }
+// Command view waits for the camera to stand still before anything heavy is read
+const whenStill = f => CMDV.busy() ? setTimeout(() => whenStill(f), 1000) : f();
+setInterval(() => whenStill(refreshSources), 10 * 6e4);
+// the Ukraine map: read again every half hour, and swapped in only when it is a newer copy
+async function loadFront() {
+  const was = [D, events, units, places, lines, zones];
+  try {
+    await loadScript('data/data.js?' + Math.floor(Date.now() / 6e5));
+    const N = window.GEO_DATA; if (!N || !N.meta || N === D || N.meta.built === D.meta.built || !(N.events || []).length) { window.GEO_DATA = D; syncText(); return; }
+    if (Object.keys(N.meta.icons || {}).some(k => !ICONS[k])) { await loadScript('data/icons.js?' + Math.floor(Date.now() / 6e5)); Object.assign(ICONS, window.GEO_ICONS || {}); }
+    for (const x of [...events, ...units, ...places, ...zones]) byId.delete(x.id);
+    D = N; events = readEvents(); readFront(); for (const e of ARCH) events.push(e);
+    for (const x of [...events, ...units, ...places, ...zones]) byId.set(x.id, x);
+    renderLayers(); refresh(); kpiSoon();
+  } catch (_) { [D, events, units, places, lines, zones] = was; window.GEO_DATA = D; for (const x of [...events, ...units, ...places, ...zones]) byId.set(x.id, x); }   // a half-written file: keep what was there
+  syncText();
+}
+setInterval(() => whenStill(loadFront), 30 * 6e4); setInterval(syncText, 6e4);
+// a screen left on overnight: "today" and "yesterday" move on at midnight, and so do the sources that change daily
+function dayTurn() { const d = isoNow(); if (d === todayISO) return; todayISO = d; $('#dFrom').max = $('#dTo').max = d; refreshSources(); if (ECON.d) { econP = null; loadEcon(); } POWER.reload(); refresh(); }
 setInterval(dayTurn, 3e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) dayTurn(); });
 
-/* Command view */
-const CMD = {cycle: true, order: ['ua', 'iran', 'cuba', 'world'], i: 0, t: null, left: 0, lock: null, tick: null};
-function clocksHTML() {
-  const z = [['Toronto', 'America/Toronto'], ['Kyiv', 'Europe/Kyiv'], ['London', 'Europe/London'], ['UTC', 'UTC']], d = new Date();
-  return `<div class="clk main"><b>${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: z[0][1]})}</b><span>${d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', timeZone: z[0][1]})} · Toronto</span></div>`
-    + `<div class="clks">${z.slice(1).map(([n, tz]) => `<div><b>${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: tz})}</b><span>${n}</span></div>`).join('')}</div>`;
-}
-function cmdRender() {
-  if (!document.body.classList.contains('cmd')) return;
-  $('#cmdClocks').innerHTML = clocksHTML();
-  const T = topItems(null, 9);
-  const ua = events.filter(e => e.dn === dayNum(todayISO));
-  $('#cmdTop').innerHTML = `<div class="ch">Top of the day<span>${ua.length ? `Ukraine today: ${ua.filter(e => e.cat === 'strike').length} strikes · ${ua.filter(e => e.cat === 'ground').length} ground` : ''}</span></div>`
-    + (T.length ? T.map(itemRow).join('') : '<div class="empty">Quiet so far today.</div>');
-  $('#cmdCycle').innerHTML = `<button id="cmdCyc" class="${CMD.cycle ? 'on' : ''}">${CMD.cycle ? '❚❚ Cycling' : '▶ Cycle views'}</button><span>${CMD.cycle ? `${{ua: 'Ukraine', iran: 'Iran', cuba: 'Cuba', world: 'World', news: 'News'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s` : 'Holding on ' + ({ua: 'Ukraine', iran: 'Iran', cuba: 'Cuba', world: 'World', uk: 'UK', news: 'News'}[S.theatre])}</span>`;
-  // ticker: headlines + markets
-  const mk = ((NA.d && NA.d.markets) || []).map(m => `<span class="tk mk ${m.chg > 0 ? 'up' : m.chg < 0 ? 'down' : ''}">${esc(m.n)} <b>${m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2)}</b> ${m.chg != null ? (m.chg > 0 ? '▲' : '▼') + Math.abs(m.chg).toFixed(2) + '%' : ''}</span>`).join('');
-  const heads = topItems(Date.now() - 2 * 864e5, 24).map(o => `<span class="tk" data-open="${o.x.id}"><i style="background:${o.col}"></i>${esc(itemTitle(o.x))}</span>`).join('');
-  const html = heads + mk, tr = $('#cmdTrack');
-  if (tr.dataset.h !== html) { tr.dataset.h = html; tr.innerHTML = html + html; tr.style.animationDuration = Math.max(60, tr.scrollWidth / 2 / 70) + 's'; }
-}
-function cmdTick() {
-  if (CMD.cycle) { CMD.left--; if (CMD.left <= 0) { CMD.i = (CMD.i + 1) % CMD.order.length; CMD.left = 45; closeDetail(); setTheatre(CMD.order[CMD.i]); } }
-  $('#cmdClocks').innerHTML = clocksHTML();
-  const c = $('#cmdCycle span'); if (c && CMD.cycle) c.textContent = `${{ua: 'Ukraine', iran: 'Iran', cuba: 'Cuba', world: 'World', news: 'News'}[CMD.order[(CMD.i + 1) % CMD.order.length]]} in ${CMD.left}s`;
-}
-async function cmdOn(on) {
-  document.body.classList.toggle('cmd', on);
-  bombRender();   // the wall display shows it larger and for a limited time
-  try { localStorage.setItem('vantage.cmd', on ? '1' : ''); } catch (_) {}
-  clearInterval(CMD.tick); clearInterval(CMD.t);
-  if (on) {
-    loadAllSources();
-    CMD.i = Math.max(0, CMD.order.indexOf(S.theatre)); CMD.left = 45;
-    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (_) {}
-    try { CMD.lock = await navigator.wakeLock?.request('screen'); } catch (_) {}
-    CMD.tick = setInterval(cmdTick, 1000);
-    CMD.t = setInterval(cmdRender, 60000);
-    // reload the whole page every hour so the war map itself stays current; Command view resumes on its own
-    CMD.reload = setTimeout(() => location.reload(), 60 * 6e4);
-    cmdRender();
-  } else {
-    clearTimeout(CMD.reload);
-    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
-    try { await CMD.lock?.release(); } catch (_) {} CMD.lock = null;
-  }
-  if (ready) M.map.resize();
-  POWER.sync(); if (ready) M.draw();
-}
-document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && document.body.classList.contains('cmd') && !CMD.lock) { try { CMD.lock = await navigator.wakeLock?.request('screen'); } catch (_) {} } });
-$('#cmdBtn').onclick = () => cmdOn(!document.body.classList.contains('cmd'));
-$('#cmdExit').onclick = () => cmdOn(false);
-document.addEventListener('click', e => { if (e.target.closest('#cmdCyc')) { CMD.cycle = !CMD.cycle; CMD.left = 45; cmdRender(); } });
+/* ---------- Command view: the scenes and their timing are in command.js ---------- */
+const theatreFront = t => { const {head, rest} = homePick(t), f = y => { const r = y.row(y.x); return {id: y.x.id, t: r.t, at: r.at, meta: `<time>${esc(whenTxt(r.at))}</time>${homeMeta(y.x, r, t)}`}; }; return {head: head && f(head), rest: rest.map(f), week: homeWeek(latest(t), t), weekLbl: t === 'iran' ? irWeekLbl() : 'Last 7 days'}; };
+const topFront = n => topItems(null, n).map(o => ({id: o.x.id, t: itemTitle(o.x), meta: `<time>${esc(whenTxt(['event', 'inc'].includes(o.x.kind) ? o.x.date : new Date(o.at).toISOString()))}</time>${relTag(o.x)}<span class="fe">${esc(o.label)}</span>`}));
+const CMDV = CommandView({$, S, M, esc, escU, POWER, isPhone, plural, whenTxt: a => whenTxt(a), wireSnip, loadAllSources, closeDetail, setTheatre, setLens, setPane, renderKPI: () => renderKPI(), homeRender: () => homeRender(), demLegend: () => demLegend(),
+  ready: () => ready, theatreFront, topFront, topItems, itemTitle, newsTab: () => newsTab(), markets: () => (NA.d && NA.d.markets) || [], syncText: () => syncText(), marketGroup: () => marketGroup(),
+  bomb: {list: () => BOMB.queue, show: i => { BOMB.i = i; bombRender(); }, close: () => bombClose(), item: a => bombItem(a), up: () => !$('#bomb').hidden && !BOMB.list && BOMB.queue.length > 0},
+  econ: {load: () => loadEcon(), on: () => !!ECON.d, year: () => econYear(), M: EMET, at: evAt, stat: yStat, name: ctryName, codes: () => ECON.codes || [], ink: inkOf, median, extra: EXTRA_STATS, badge: TBADGE, trust: tOf, weo: () => ECON.d && ECON.d.weo},
+  sky: {on: () => (S.layers.mil && LIVE.mil.size > 0) || (S.layers.sea && SEA.ships.size > 0), mil: b => S.layers.mil ? milIn(b) : [], ships: b => S.layers.sea ? navyIn(b) : [], trade: b => S.layers.sea && S.layers.ships ? [...SEA.ships.values()].filter(s => s.trade && shipFresh(s) && inBox(b, s.lat, s.lng)) : [],
+    warns: () => S.layers.nota ? warnsNow().length : null, notes: () => S.layers.nota ? notesNow().length : null, ac: a => ({n: acName(a), call: flightOf(a), alt: acAlt(a), cc: countryName(hexCountry(a.hex))}), ship: s => ({n: shipName(s), kind: shipKind(s) === 'navy' ? 'Navy' : 'Coast guard', cc: s.flag || ''})}});
+$('#cmdBtn').onclick = () => CMDV.toggle(!wall());
 
 /* While you were away */
 const LS = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }};
@@ -2284,7 +2279,7 @@ async function bombPoll() {
   const seen = new Set(bombSeen()), old = BOMB.queue.map(a => a.id).join();
   const fresh = BOMB.all.filter(a => { const age = Date.now() - new Date(a.at); return !seen.has(a.id) && age < BOMB_FRESH && age > -36e5; });
   if (BOMB.list || fresh.map(a => a.id).join() === old) return;
-  BOMB.queue = fresh; BOMB.i = 0; bombRender();
+  BOMB.queue = fresh; BOMB.i = 0; BOMB.end = 0; bombRender(); if (fresh.length) CMDV.alert();
 }
 function bombRender() {
   const el = $('#bomb'), a = BOMB.queue[BOMB.i], X = '<button class="iconbtn" data-b="x" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
@@ -2300,10 +2295,10 @@ function bombRender() {
   el.innerHTML = `<button class="bk" data-b="map" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24">${k[1]}</svg>${esc(a.label)}</button>
     <div class="bt"><button class="bh" data-b="map" title="Open the story">${esc(a.t)}</button>
     <div class="bm"><em style="--rc:${rc}" title="${esc(a.kind === 'wire' ? 'S2 Underground alone so far' : 'Reported by ' + bombOutlets(a))}">${lvl === 'Unverified' ? lvl : lvl + ' reliability'}</em><a href="${escU(a.url)}" target="_blank" rel="noopener noreferrer" title="Open the source">${esc(domain(a.url))}${a.n > 1 ? ` +${a.n - 1}` : ''} ↗</a><time>${ago(a.at)}</time>${n > 1 ? `<button class="bn" data-b="next" title="Next bombshell">${BOMB.i + 1} of ${n} ›</button>` : ''}</div></div>${X}`;
-  if (document.body.classList.contains('cmd')) BOMB.t = setTimeout(() => bombClose(), BOMB_WALL);
+  if (wall()) { BOMB.end = BOMB.end || Date.now() + BOMB_WALL; BOMB.t = setTimeout(() => bombClose(), Math.max(1000, BOMB.end - Date.now())); }
 }
 function bombClose() {
-  if (BOMB.list) BOMB.list = false; else { bombMark(BOMB.queue.map(a => a.id)); BOMB.queue = []; }
+  BOMB.end = 0; if (BOMB.list) BOMB.list = false; else { bombMark(BOMB.queue.map(a => a.id)); BOMB.queue = []; }
   bombRender();
 }
 $('#bomb').addEventListener('click', e => {
@@ -2368,13 +2363,17 @@ function kpiUA() {
       card({l: 'Units on the map', v: units.length.toLocaleString(), s: 'brigades, battalions, HQs'}),
       fires.length ? card({l: 'Heat detections, 48 h', dot: '#ff9a3c', v: fires.length.toLocaleString(), s: 'NASA satellites, front region', tone: fires.length > 150 ? 'warm' : ''}) : card({l: 'Heat detections, 48 h', v: '—', s: 'loading NASA data'})]);
 }
+// the main markets, for the World strip and Command view's economy scene
+function marketGroup() {
+  const mk = ((NA.d && NA.d.markets) || []).filter(m => ['^GSPC', '^GSPTSE', 'CL=F', 'GC=F', 'CAD=X'].includes(m.s)).map(m => card({l: m.n, v: m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2), tone: m.chg > 0 ? 'good' : m.chg < 0 ? 'hot' : '', title: `${m.src} · ${new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}`,
+    d: m.chg != null ? `<span class="kd ${m.chg > 0 ? 'good' : m.chg < 0 ? 'bad' : 'flat'}">${m.chg > 0 ? '▲' : m.chg < 0 ? '▼' : '•'} ${Math.abs(m.chg).toFixed(2)}% <em>day</em></span>` : '', viz: line(m.spark, m.chg >= 0 ? '#5fd38d' : '#ff7b6e')}));
+  return group('Markets', mk);
+}
 function kpiWorld() {
   const T = dayNum(todayISO), t30 = Date.now() - 30 * 864e5, t60 = Date.now() - 60 * 864e5;
   const W_ = INC.w || [], in30 = a => a.at && new Date(a.at) > t30, in60 = a => a.at && new Date(a.at) > t60 && new Date(a.at) <= t30;
   const inc = W_.filter(in30).length, incPrev = W_.filter(in60).length, us30 = W_.filter(a => a.r === 'us' && in30(a)).length, eu30 = W_.filter(a => a.r === 'eu' && in30(a)).length;
   const brief = (NA.brief || []).filter(b => b.dn === T || b.dn === T - 1).length;
-  const mk = ((NA.d && NA.d.markets) || []).filter(m => ['^GSPC', '^GSPTSE', 'CL=F', 'GC=F', 'CAD=X'].includes(m.s)).map(m => card({l: m.n, v: m.v >= 1000 ? Math.round(m.v).toLocaleString() : m.v.toFixed(m.v < 10 ? 4 : 2), tone: m.chg > 0 ? 'good' : m.chg < 0 ? 'hot' : '', title: `${m.src} · ${new Date(m.at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}`,
-    d: m.chg != null ? `<span class="kd ${m.chg > 0 ? 'good' : m.chg < 0 ? 'bad' : 'flat'}">${m.chg > 0 ? '▲' : m.chg < 0 ? '▼' : '•'} ${Math.abs(m.chg).toFixed(2)}% <em>day</em></span>` : '', viz: line(m.spark, m.chg >= 0 ? '#5fd38d' : '#ff7b6e')}));
   let eu = [];
   if (DEM.d) {
     const ys = yearsOf('tfr'), y = defaultYear('tfr'), EU = DEM.codes.filter(c => c !== 'US' && c !== 'CA'), avg = weightedAvg('tfr', y, EU), prev = weightedAvg('tfr', y - 10, EU);
@@ -2383,7 +2382,7 @@ function kpiWorld() {
       mb ? card({l: `Immigrant background · ${yb}`, v: mb.toFixed(1), u: '%', d: delta(+mb.toFixed(1), mbp && +mbp.toFixed(1), ' pts', `vs ${yb - 3}`)}) : ''].filter(Boolean);
   }
   return group('Briefing', [card({l: 'Items, last 2 days', v: brief, s: 'White House, US orders, Canada PM'}), card({l: 'Incidents, 30 days', dot: '#ff483a', v: inc, d: delta(inc, incPrev, '', 'vs 30 days before'), tone: inc > incPrev ? 'hot' : ''}), card({l: 'US · Europe, 30 days', v: `${us30} · ${eu30}`, s: 'S2 Underground trackers'})])
-    + kpiLive(null, 'worldwide') + kpiNewsGroup() + group('Markets', mk) + group('Europe', eu);
+    + kpiLive(null, 'worldwide') + kpiNewsGroup() + marketGroup() + group('Europe', eu);
 }
 function kpiIran() {
   if (!INC.ir) return group('Iran & the Gulf', [card({l: 'Loading', v: '…'})]);
@@ -2433,7 +2432,7 @@ function kpiNews() {
 function renderKPI() {
   const box = $('#kpi'); if (!box) return;
   let html = '';
-  try { html = S.theatre === 'ua' ? kpiUA() : S.theatre === 'world' ? kpiWorld() : S.theatre === 'iran' ? kpiIran() : S.theatre === 'cuba' ? kpiCuba() : S.theatre === 'uk' ? kpiUK() : S.theatre === 'news' ? kpiNews() : ''; } catch (e) { console.warn('kpi', e); }
+  try { html = ['sky', 'news', 'econ'].includes(wallScene()) ? CMDV.kpi(card, group) || (wallScene() === 'news' ? kpiNews() : kpiWorld()) : S.theatre === 'ua' ? kpiUA() : S.theatre === 'world' ? kpiWorld() : S.theatre === 'iran' ? kpiIran() : S.theatre === 'cuba' ? kpiCuba() : S.theatre === 'uk' ? kpiUK() : S.theatre === 'news' ? kpiNews() : ''; } catch (e) { console.warn('kpi', e); }
   if (box.dataset.h !== html) { box.dataset.h = html; const tr = box.querySelector('.ktrack'), x = tr ? tr.scrollLeft : 0;
     box.innerHTML = `<button class="karr l" aria-label="Scroll left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ktrack">${html}</div><button class="karr r" aria-label="Scroll right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`;
     box.querySelector('.ktrack').scrollLeft = x; }
@@ -2441,6 +2440,8 @@ function renderKPI() {
 }
 function kpiEdges() {
   const box = $('#kpi'), tr = box && box.querySelector('.ktrack'); if (!tr) return;
+  // nobody scrolls a wall screen: groups that do not fit whole are left out
+  if (wall()) { let w = 0; for (const g of tr.children) { g.hidden = false; w += g.offsetWidth; g.hidden = w > tr.clientWidth + 1; } } else for (const g of tr.children) g.hidden = false;
   const l = tr.scrollLeft > 4, r = tr.scrollLeft + tr.clientWidth < tr.scrollWidth - 4;
   box.classList.toggle('can-l', l); box.classList.toggle('can-r', r);
 }
@@ -2614,22 +2615,27 @@ function latest(t = S.theatre) {
 }
 const whenTxt = at => { if (!at) return ''; const d = isoDay(at), n = dayNum(todayISO) - dayNum(d); return rowTime(at) && n === 0 ? rowTime(at) : (n === 0 ? 'Today' : n === 1 ? 'Yesterday' : fmtDate(d)) + (rowTime(at) ? ', ' + rowTime(at) : ''); };
 // the front page counts the last seven days, whatever range the feed is set to
-function homeWeek(L) {
-  if (S.theatre === 'uk' || econOn() || !L.length) return null;
+function homeWeek(L, t = S.theatre) {
+  if (t === 'uk' || econOn() || !L.length) return null;
   // the Iran log runs late: count its last seven days, not an empty week
-  const since = (S.theatre === 'iran' && irBehind() ? irLast() : dayNum(todayISO)) - 7, W = L.map(o => o.x).filter(x => x.dn != null && x.dn > since && (S.theatre !== 'iran' || x.kind === 'inc')), n = f => W.filter(f).length;
-  return S.theatre === 'ua' ? [[W.length, 'Reports'], [n(e => e.cat === 'strike'), 'Strikes'], [n(e => e.cat === 'ground'), 'Ground']]
-    : S.theatre === 'iran' ? [[W.length, 'Events'], [n(e => e.c === 'us'), 'US strikes'], [n(e => e.c === 'ship'), 'Ships hit']]
-    : S.theatre === 'cuba' ? [[W.length, 'Reports'], [n(x => x.rel === 'confirmed'), 'Confirmed'], [n(x => x.kind === 'news' || x.rel === 'news'), 'Headlines']]
+  const since = (t === 'iran' && irBehind() ? irLast() : dayNum(todayISO)) - 7, W = L.map(o => o.x).filter(x => x.dn != null && x.dn > since && (t !== 'iran' || x.kind === 'inc')), n = f => W.filter(f).length;
+  return t === 'ua' ? [[W.length, 'Reports'], [n(e => e.cat === 'strike'), 'Strikes'], [n(e => e.cat === 'ground'), 'Ground']]
+    : t === 'iran' ? [[W.length, 'Events'], [n(e => e.c === 'us'), 'US strikes'], [n(e => e.c === 'ship'), 'Ships hit']]
+    : t === 'cuba' ? [[W.length, 'Reports'], [n(x => x.rel === 'confirmed'), 'Confirmed'], [n(x => x.kind === 'news' || x.rel === 'news'), 'Headlines']]
     : [[n(x => x.kind === 'news'), 'Top news'], [n(x => x.kind === 'inc'), 'Incidents'], [n(x => x.kind === 'wire'), 'S2 Wire']];
 }
 // the small line over a headline: when, how far to trust it, what and where. The Cuba view has its own labels, set per row
-const homeMeta = (x, r) => S.theatre === 'cuba' ? `<span class="rt" style="--rc:${r.col}">${esc(r.lbl)}</span><span class="fe">${esc(r.sub)}</span>` : `${relTag(x)}<span class="fe">${esc([r.lbl, r.sub].filter(Boolean).join(' · '))}</span>`;
-function homeRender() {
-  const L = latest(), ids = new Set(L.map(o => o.x.id)), top = topItems(null, 80), best = top.find(o => ids.has(o.x.id)),
+const homeMeta = (x, r, t = S.theatre) => t === 'cuba' ? `<span class="rt" style="--rc:${r.col}">${esc(r.lbl)}</span><span class="fe">${esc(r.sub)}</span>` : `${relTag(x)}<span class="fe">${esc([r.lbl, r.sub].filter(Boolean).join(' · '))}</span>`;
+// the story that leads a view, and what else just happened there
+function homePick(t) {
+  const L = latest(t), ids = new Set(L.map(o => o.x.id)), top = topItems(null, 80), best = top.find(o => ids.has(o.x.id)),
     // a bombshell from the last day leads its view; otherwise the highest-ranked item, then simply the newest
     bomb = BOMB.all.filter(a => Date.now() - new Date(a.at) < DAY).map(bombItem).find(x => x && ids.has(x.id)),
     head = (bomb && L.find(o => o.x.id === bomb.id)) || (best && L.find(o => o.x.id === best.x.id)) || L[0];
+  return {L, top, head, rest: head ? L.filter(y => y.x.id !== head.x.id).slice(0, 7) : []};
+}
+function homeRender() {
+  const {L, top, head} = homePick(S.theatre);
   const week = homeWeek(L), stats = (week || S.stats || []).map(([v, l]) => `<div><b>${esc(v.toLocaleString())}</b><span>${esc(l)}</span></div>`).join('');
   const btns = [['feed', S.theatre === 'uk' ? 'Councils' : 'All reports'], S.theatre === 'world' ? ['countries', 'Countries'] : null, ['layers', 'Layers']].filter(Boolean).map(([p, l]) => `<button data-pane="${p}">${l}</button>`).join('');
   let h;
@@ -2691,7 +2697,7 @@ const THEATRE = {world: {cam: [40, -28, 2.7], phone: [34, 30, 2.4]}, eu: {cam: [
 function setTheatre(t, fly = true) {
   if (S.newsPlace) { S.newsPlace = null; if (S.naFilter === 'news') S.naFilter = 'all'; }
   S.theatre = t; S.q = ''; $('#q').value = ''; S.feedLimit = 120;
-  try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
+  if (!wall()) try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
   S.layers.asylum = t === 'uk';
   document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.body.dataset.theatre = t;
@@ -2926,7 +2932,7 @@ function toggleLayer(k) {
 /* ---------- panel tabs & date menu ---------- */
 function setPane(p) {
   if ((p === 'countries' && S.theatre !== 'world') || (p === 'layers' && S.theatre === 'news')) p = 'feed';
-  S.pane = p; document.body.dataset.pane = p; try { localStorage.setItem('vantage.pane', p); } catch (_) {}
+  S.pane = p; document.body.dataset.pane = p; if (!wall()) try { localStorage.setItem('vantage.pane', p); } catch (_) {}
   document.querySelectorAll('.ptabs [data-p]').forEach(b => { b.classList.toggle('on', b.dataset.p === p); b.setAttribute('aria-selected', b.dataset.p === p); });
   $('#paneLayers').hidden = p !== 'layers'; $('#feed').hidden = p === 'layers'; $('#feedbar').hidden = p !== 'feed';
   document.querySelectorAll('.tctl').forEach(e => e.classList.toggle('paneoff', p === 'layers'));
@@ -3186,6 +3192,7 @@ function showTip(x, ev) {
 function hideTip() { $('#tip').classList.remove('on'); }
 let toastT;
 function toast(msg, ms = 3200) {
+  if (wall()) msg = '';
   const t = $('#toast'); clearTimeout(toastT);
   if (!msg) { t.classList.remove('on'); return; }
   t.textContent = msg; t.classList.add('on'); if (ms) toastT = setTimeout(() => t.classList.remove('on'), ms);
@@ -3207,7 +3214,8 @@ $('#zoomOut').onclick = () => ready && M.map.zoomBy(-1);
 addEventListener('keydown', e => {
   if (e.target.matches('input')) { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
-  else if (e.key === 'Escape') { if (!$('#bomb').hidden) bombClose(); else if (!POWER.closeCard()) closeDetail(); }
+  else if (e.key === 'Escape') { if (!$('#bomb').hidden) bombClose(); else if (!POWER.closeCard()) { if (wall() && $('#detail').hidden !== false && !$('#detail').classList.contains('open')) CMDV.toggle(false); else closeDetail(); } }
+  else if (wall() && !S.selected && CMDV.key(e)) e.preventDefault();
   else if (e.key === 'ArrowRight' && S.selected) step(1);
   else if (e.key === 'ArrowLeft' && S.selected) step(-1);
 });
@@ -3215,7 +3223,7 @@ addEventListener('error', e => { if (e.message && !/ResizeObserver/.test(e.messa
 addEventListener('unhandledrejection', e => toast('Error: ' + ((e.reason && e.reason.message) || e.reason), 7000));
 
 /* ---------- helpers ---------- */
-function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.append(s); }); }
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => { s.remove(); res(); }; s.onerror = () => { s.remove(); rej(new Error('Could not load ' + src)); }; document.head.append(s); }); }
 function bootError(msg) { const b = $('#boot'); if (!b) return; b.classList.remove('gone'); b.classList.add('err'); $('#bootMsg').textContent = msg; }
 function syncText() {
   const mins = Math.round((Date.now() - new Date(D.meta.built)) / 6e4);
@@ -3231,9 +3239,12 @@ if (S.theatre === 'uk') loadAsylum();
 if (S.theatre === 'iran') { loadInc(); loadNews(); }
 if (S.theatre === 'news') { loadNews(); loadCuba(); loadWire(); newsTab().load(); }   // text needs no map, so it does not wait for one
 // map text (pin counts, labels) is drawn once into canvases, so wait for the font first (at most 2 s)
+const wallBoot = !!LS.get('vantage.cmd', '') && !isPhone();
 const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
 fontsP
   .then(() => M.init())
-  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (LS.get('vantage.cmd', '')) cmdOn(true); else awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net', 'sea', 'nota', 'bases'].forEach(k => S.layers[k] && liveToggle(k)); renderDock(); setTimeout(() => $('#boot').classList.add('gone'), 300); })
+  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (!wallBoot) awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net', 'sea', 'nota', 'bases'].forEach(k => S.layers[k] && liveToggle(k)); renderDock();
+    // a screen left in Command view comes straight back to it, behind the loading screen
+    const show = () => $('#boot').classList.add('gone'); if (wallBoot) Promise.race([Promise.allSettled([incP, wireP, newsP, naP]).then(() => CMDV.toggle(true)), new Promise(r => setTimeout(r, 12000))]).then(show); else setTimeout(show, 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'The map failed to load.'); });
 })();

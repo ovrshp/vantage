@@ -148,6 +148,19 @@ root.NewsTab = function (A) {
   // arrow keys move through the list; Escape goes back to it on a phone
   addEventListener('keydown', e => { if (S.theatre !== 'news' || e.target.matches('input,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (read.contains(document.activeElement) || e.target === read) return; e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); } else if (e.key === 'Escape') close(); });
-  return {load, render, open: x => { const o = stories().find(s => s.x === x); if (o) { N.filt = 'all'; open(o.id); } }, leave: close};
+  /* ---------- Command view: the day's biggest stories, large, with who reported them and how that outlet leans ---------- */
+  function wall(n) {
+    const day = Date.now() - 36 * 36e5, all = stories().filter(o => !o.art && o.t), big = all.filter(o => o.top && o.time > day), rest = all.filter(o => !o.top && o.time > day && o.lead.id && o.names.length > 1);
+    return [...big, ...rest, ...all.filter(o => o.top && o.time <= day)].slice(0, n);
+  }
+  function wallCard(o) {
+    const p = o.lead, le = p.leaning || {}, sc = le.score, sig = p.bias ? p.bias.signals || [] : null, pts = sig ? Math.round(Math.min(5, sig.reduce((s, x) => s + (x.points || 0), 0))) : 0, f = (p.funders || [])[0], more = o.names.filter(n => n !== p.name && outlet(n) !== p);
+    const met = p.id ? `<div class="cnm"><div class="nmeter"><div class="nmh"><span>Bias</span><b>${sig ? BIAS[pts] : 'Not assessed'}</b></div><div class="nseg s${pts}">${[1, 2, 3, 4, 5].map(i => `<i class="${sig && i <= pts ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="nmeter"><div class="nmh"><span>Political leaning</span><b>${sc == null ? 'Not rated' : esc(LEAN[(le.label || '').toLowerCase()] || le.label || (Math.abs(sc) < 1 ? 'Centre' : sc < 0 ? 'Left' : 'Right'))}</b></div><div class="nlean${sc == null ? ' none' : le.approx ? ' soft' : ''}">${sc == null ? '' : `<i style="left:${((Math.max(-6, Math.min(6, sc)) + 6) / 12 * 100).toFixed(1)}%"></i>`}</div><div class="nlx"><span>Left</span><span>Centre</span><span>Right</span></div></div>
+      ${f ? `<div class="nmeter"><div class="nmh"><span>Top funder</span></div><p class="cnf">${esc(f.name)}<small>${esc([KIND[f.kind] || f.kind, money(f), f.year].filter(Boolean).join(', '))}</small></p></div>` : ''}</div>` : '';
+    return `<div class="fm"><b class="npub">${esc(p.name)}</b><time>${esc(A.whenTxt(o.at))}</time>${o.rel}</div><h1><button data-wall="${esc(o.id)}">${esc(o.t)}</button></h1>${o.d ? `<p class="cnd">${esc(whole(o.d))}</p>` : ''}${more.length ? `<p class="cns">Also reported by ${esc(more.slice(0, 4).join(', '))}${more.length > 4 ? ` and ${more.length - 4} more` : ''}</p>` : ''}${met}${credit()}`;
+  }
+  const credit = () => N.pubs && N.pubs.credit ? `<p class="cnc">Bias, leaning and funding describe the outlet, not this story. ${esc(N.pubs.credit.text)}</p>` : '';
+  return {load, render, wall, wallCard, ready: () => !!N.pubs && stories().length > 0, open: x => { const o = stories().find(s => s.x === x); if (o) { N.filt = 'all'; open(o.id); } }, leave: close};
 };
 })(window);

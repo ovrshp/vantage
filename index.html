@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="North Star">
 <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/maplibre-gl-5.24.2.css">
-<link rel="stylesheet" href="app.css?v=1798614586">
+<link rel="stylesheet" href="app.css?v=1798616829">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -71,13 +71,15 @@
     <kbd>/</kbd>
   </div>
   </div>
+  <nav id="cmdScenes" class="seg" aria-label="Scenes"></nav>
   <div class="spacer"></div>
+  <div id="cmdCtl"><button id="cmdNew" hidden title="A newer version of North Star is out. Loading it leaves full screen">Update</button><button id="cmdPause" title="Pause or go on (space bar). Arrow keys change the scene">Pause</button><button id="cmdExit">Exit</button></div>
   <div class="status"><span class="live"></span><span id="syncText">Loading…</span></div>
   <time id="clock" title="Your local time"></time>
   <button class="iconbtn" id="bombBtn" aria-label="Bombshells" title="Bombshells: the biggest news of the last 30 days">
     <svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></svg>
   </button>
-  <button class="iconbtn" id="cmdBtn" aria-label="Command view" title="Command view: full screen for a wall display, cycles through the theatres">
+  <button class="iconbtn" id="cmdBtn" aria-label="Command view" title="Command view: full screen for a wall display, cycles through every view by itself">
     <svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
   </button>
   <button id="awayBtn" class="primary" title="While you were away: what changed since your last visit">Catch up</button>
@@ -177,11 +179,11 @@
   <div id="days" role="group" aria-label="Reports per day"></div>
 </section>
 <div id="demLegend" class="legendcard" hidden></div>
+<div id="cmdVeil"></div>
+<section id="cmdStage" aria-label="Top story" hidden></section>
 <aside id="cmdSide" aria-label="Command view">
   <div id="cmdClocks"></div>
   <div id="cmdTop"></div>
-  <div id="cmdCycle"></div>
-  <button id="cmdExit">Exit command view</button>
 </aside>
 <div id="cmdTicker"><div id="cmdTrack"></div></div>
 <div id="away" hidden><div class="sheet" id="awayBody"></div></div>
@@ -214,13 +216,14 @@
 
 <script src="vendor/maplibre-gl-5.24.2.min.js"></script>
 <script src="vendor/deck-9.4.1.min.js"></script>
-<script src="config.js?v=1798614586"></script>
-<script src="data/data.js?v=1798614586"></script>
-<script src="data/icons.js?v=1798614586"></script>
-<script src="basemap.js?v=1798614586"></script>
-<script src="same-story.js?v=1798614586"></script>
-<script src="news-tab.js?v=1798614586"></script>
-<script src="power.js?v=1798614586"></script>
-<script src="app.js?v=1798614586"></script>
+<script src="config.js?v=1798616829"></script>
+<script src="data/data.js?v=1798616829"></script>
+<script src="data/icons.js?v=1798616829"></script>
+<script src="basemap.js?v=1798616829"></script>
+<script src="same-story.js?v=1798616829"></script>
+<script src="news-tab.js?v=1798616829"></script>
+<script src="power.js?v=1798616829"></script>
+<script src="command.js?v=1798616829"></script>
+<script src="app.js?v=1798616829"></script>
 </body>
 </html>
