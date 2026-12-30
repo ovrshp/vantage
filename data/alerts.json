@@ -24,6 +24,7 @@
      "lng": -77.03637
     }
    ],
+   "loc": null,
    "isos": [
     "CU",
     "US"
@@ -33,7 +34,7 @@
     "Anadolu"
    ],
    "n": 2,
-   "rel": "good",
+   "rel": "high",
    "wire": true,
    "seen": "2026-12-29T23:52:20Z"
   },
@@ -61,6 +62,13 @@
      "lng": -77.03637
     }
    ],
+   "loc": {
+    "n": "Port of Havana",
+    "lat": 23.1433,
+    "lng": -82.3357,
+    "iso": "CU",
+    "t": "site"
+   },
    "isos": [
     "CU",
     "US"
@@ -96,6 +104,7 @@
      "lng": 2.1098
     }
    ],
+   "loc": null,
    "isos": [
     "TD"
    ],
@@ -104,7 +113,7 @@
     "AP"
    ],
    "n": 2,
-   "rel": "good",
+   "rel": "high",
    "wire": false,
    "seen": "2026-12-29T23:52:20Z"
   },
@@ -132,6 +141,7 @@
      "lng": 37.61781
     }
    ],
+   "loc": null,
    "isos": [
     "FI",
     "RU"
@@ -141,7 +151,7 @@
     "The Independent"
    ],
    "n": 2,
-   "rel": "good",
+   "rel": "high",
    "wire": false,
    "seen": "2026-12-29T23:52:20Z"
   },
@@ -169,6 +179,7 @@
      "lng": 37.61781
     }
    ],
+   "loc": null,
    "isos": [
     "RU",
     "UA"
@@ -178,7 +189,7 @@
     "Kyiv Independent"
    ],
    "n": 2,
-   "rel": "good",
+   "rel": "high",
    "wire": false,
    "seen": "2026-12-29T23:52:20Z"
   },
@@ -206,6 +217,7 @@
      "lng": -86.2504
     }
    ],
+   "loc": null,
    "isos": [
     "CO",
     "CU"
@@ -243,6 +255,7 @@
      "lng": 30.5238
     }
    ],
+   "loc": null,
    "isos": [
     "RU",
     "UA"
@@ -252,7 +265,7 @@
     "Sky News"
    ],
    "n": 2,
-   "rel": "good",
+   "rel": "high",
    "wire": false,
    "seen": "2026-12-29T23:52:20Z"
   }
