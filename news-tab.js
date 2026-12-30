@@ -24,7 +24,7 @@ root.NewsTab = function (A) {
   }
   function outlet(name, url) {
     const P = N.pubs; let h = url ? A.domain(url) : '';
-    if (P) { while (h.includes('.')) { if (P.dom.has(h)) return P.dom.get(h); h = h.slice(h.indexOf('.') + 1); } const p = P.name.get((name || '').toLowerCase()); if (p) return p; }
+    if (P) { while (h.includes('.')) { if (P.dom.has(h)) return P.dom.get(h); h = h.slice(h.indexOf('.') + 1); } const n = (name || '').toLowerCase(), p = P.name.get(n) || P.name.get(n.split(/ via |, citing /)[0]); if (p) return p; }
     return {id: '', name: name || (url ? A.domain(url) : 'Unknown outlet')};
   }
 
