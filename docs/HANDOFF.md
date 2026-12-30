@@ -14,15 +14,19 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **Repository secrets** (GitHub → Settings → Secrets; never put them in code):
   - `FIRMS_KEY`: the NASA FIRMS key, used by `fires.yml`.
   - `AISSTREAM_KEY`: set up but not used yet. Ship tracking is still waiting on this key.
-- **Google Maps key:** in `config.js`. It is public by design. It should be limited to the referrer `https://ovrshp.github.io/*` in Google Cloud. On 30 Dec 2026 it was still a Maps Demo Key, capped at 100 map loads a day: automated tests must stub Google Maps, or the live site goes down for the day.
+- **Google Maps key:** in `config.js`, public by design, now only for the "View in 3D" close-up, which loads Google when it is opened. It is a Maps Demo Key capped at 100 loads a day; the map itself no longer uses Google (30 Dec 2026), so running out only makes 3D say so. Tests should still block `maps.googleapis.com`.
 - **Cloudflare relay for live flights:** `https://vantage-relay.peppethefroggo.workers.dev`. It forwards adsb.lol and only answers requests from ovrshp.github.io.
 - **Data hosts:** the cloud workspace can't reach most of them (arcgis.com, obsidian, Wikidata and so on). Collectors therefore run in **GitHub Actions**. Inspect data hosts from the **built-in browser**, using fetch inside the page.
-- **Testing:** serve the repo with `python3 -m http.server 8765`, then run Playwright with system Chrome (`/usr/bin/google-chrome`), stubbing Google Maps and deck.gl. The test scripts lived in `/home/claude/test` in the old session and will need recreating: `sweep.py` (full click-through at 1600/1280/390, overlap and error checks) and `deckstub2.js` (runs every layer accessor to catch errors). Then check the live site in the built-in browser.
+- **Testing:** serve the repo with `python3 -m http.server 8765`, then run Playwright with system Chrome (`/usr/bin/google-chrome`), blocking `maps.googleapis.com`. The test scripts lived in `/home/claude/test` in the old session and will need recreating: `sweep.py` (full click-through at 1600/1280/390, overlap and error checks) and `deckstub2.js` (runs every layer accessor to catch errors). Then check the live site in the built-in browser.
 - **Before each commit:** run `bash tools/bump.sh`. It updates the `?v=` cache-busting stamps in `index.html`.
 
 ## Architecture
 - **Front end:** a static single page, `index.html` + `app.js` (one large IIFE, about 2,000 lines) + `app.css` (one ordered stylesheet with tokens in `:root`; add rules to the matching section).
-- **Map:** the Google Maps JavaScript API as the basemap, with a custom dark style `vdark` as the default plus Satellite and Map options. **deck.gl 9.4.1** draws the layers (`vendor/`, through GoogleMapsOverlay).
+- **Map:** `basemap.js`, MapLibre GL 5 (`vendor/`), no key and no daily cap. One style holds three looks (dark, map, sat) switched by visibility. **deck.gl 9.4.1** draws every feature on top (`MapboxOverlay`, not interleaved).
+  - **Streets, borders, names:** OpenFreeMap (OpenStreetMap data, no limits, no key). Its terms ask only for the credit.
+  - **Satellite:** EOxCloudless Sentinel-2 mosaic, 10 m per pixel, so it softens past zoom 14. Free for **non-commercial** use only with its credit; if North Star ever earns money it needs a licence or the 2016 layer. A new year is one constant, `S2_YEAR`.
+  - **Credit line:** `#credit`, in the `--foot` strip. It is a condition of both sources: never hide it.
+  - **Zoom:** `M.map` is a small wrapper that keeps Google's zoom numbers (MapLibre's are one lower), so every threshold in `app.js` still holds.
 - **Data:** the `data/*.js|json` files, written by GitHub Actions workflows in `.github/workflows` from the scripts in `tools/`.
   - **Schedules are staggered:** GitHub Pages allows about 10 builds an hour.
   - **Push retry:** every workflow uses the same retry loop: `git pull --rebase -X theirs && git push`, up to 5 times.
@@ -50,6 +54,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Contents:** reports, geolocations, units, zones, front line, fortress belt and fortifications.
 - **Iran** (Iranian flag):
   - **Events:** S2 Underground's Iran Kinetic Events: US strikes, Iranian missile strikes, ships sunk or struck, losses, mines.
+    - **The log runs days late.** When it stops two or more days ago (`irBehind`), the list says which day it has reached and shows news headlines of things that happened in Iran or the Gulf for the days after it (`irNews`: no pins, no opinion or threats). The front page and key figures then count the last seven days the log covers.
   - **Sites:** S2's Iranian military sites (about 2,400), plus Gulf oil, gas and water infrastructure, pipelines and minefields.
   - **Wire card:** the latest S2 Wire paragraph on the Middle East is pinned at the top of the feed.
 - **Cuba crisis** (temporary, added 29 Dec 2026):
@@ -87,7 +92,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 - **Right rail:** basemap, layer shortcuts, then zoom and full map.
 - **Phones:** tabs sit in a bottom bar, the headline is a card above it, and the panel and details open as sheets.
 - **Toasts and the colour key:** small glass cards.
-- **Visual language:** glass panels over a navy map (Pavle, 30 Dec 2026): the map shows through blurred, a coloured glow drifts across the top, a soft light follows the pointer, and the detail panel's glow takes the colour of the open story. The recipe is one block in `app.css` ("glass"), with a solid fallback. Keep small grey text at 4.5:1 or better over the light Economy map. White = selected or the main button. Cyan (`#79d8ee`) = data, news and switches. Amber, green and red are for reliability and event types only. Gold is kept for the logo, the S2 Wire and the ring on a clicked pin.
+- **Visual language:** glass panels over a navy map (Pavle, 30 Dec 2026): the map shows through blurred, a coloured glow drifts across the top, and the detail panel's glow takes the colour of the open story. No pointer or hover effect on the glass itself (Pavle, 30 Dec). The recipe is one block in `app.css` ("glass"), with a solid fallback. Keep small grey text at 4.5:1 or better over the light Economy map. White = selected or the main button. Cyan (`#79d8ee`) = data, news and switches. Amber, green and red are for reliability and event types only. Gold is kept for the logo, the S2 Wire and the ring on a clicked pin.
 - **Logo:** a glass and gold eight-pointed Star of Bethlehem. Favicon and app icons are in `icons/`.
 
 ## Security in place
@@ -112,7 +117,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 ## Data notes
 - **Economy:** IMF World Economic Outlook via the DataMapper API (`/api/v1/<indicator>` returns every country; `/api/v1/indicators` gives the edition, e.g. "October 2026"). The current year is an IMF estimate, later years projections. World Bank fills only series the IMF lacks. US: Treasury Fiscal Data, MTS table 1 (deficit is reported positive; the collector flips it) and Debt to the Penny. World outlines for non-European countries come from world-atlas 50m (`tools/build_geo.py`, coarser tolerance). GDP trust (`tools/build_trust.py`): a credibility check, never a verdict of "fake". Growth from 2013-15 to 2022-24 (3-year means at each end) in VIIRS VNL V2 night lights (Hotham 2026 country sums, pinned commit, doi:10.5281/zenodo.23857868) against IMF real GDP; reference line fitted on democracies only as a reduced major axis (OLS flattens the slope and flags every fast grower). Points: gap ≥1.5 pts a year 1, ≥2.5 2; mostly autocratic since 2013 (V-Dem v2x_regime ≤1 in half the years) +1 when there is a gap; World Bank SPI < 50 +1. 3+ Strong doubts, 2 Some doubts. Countries under 1 million people or with little light are not rated. The gap is rounded to one decimal before scoring so the badge matches the number shown. Sources come from raw.githubusercontent.com (V-Dem's vdemdata package via pyreadr, worldbank/SPI). Not used yet: GDP revision history (no free archive of past WEO editions by API).
 - **S2 Underground data:** licence CC BY-NC-SA 4.0, fine for personal, non-commercial use with credit.
-  - **Quality:** dates are often wrong. Future dates show as "date unclear". Many entries rest on a single X post.
+  - **Quality:** dates are often wrong. Future dates show as "date unclear". Where S2 typed the month after its linked X post was published (same day, one month out), `build_s2.py` corrects the month and keeps the typed day in `dt`, which the detail panel shows. Test: `python3 tools/test_s2_dates.py`. Many entries rest on a single X post.
 - **The Wire:** comes from S2's Obsidian Publish site.
   - **Endpoints:** the file list is `https://publish-01.obsidian.md/cache/36dbce946d96b0d624ab0a49432efd3e`; files are fetched from `/access/<site>/<path>`.
   - **Parsing:** each report is split into its regional paragraphs and analyst comments, and each paragraph is placed through a gazetteer (`build_wire.py`).
