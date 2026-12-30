@@ -1,9 +1,9 @@
-BBC News: 18
-France 24: 26
-Al Jazeera: 4
+BBC News: 19
+France 24: failed <HTTPError 403: 'Forbidden'>
+Al Jazeera: 3
 NPR: 7
-CBS News: 16
+CBS News: 15
 UN News: 6
-The Guardian: 18
+The Guardian: 17
 Cuba Sitrep: 75
-195 items kept
+198 items kept
