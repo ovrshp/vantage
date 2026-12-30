@@ -38,6 +38,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 | politics | build_politics.py | data/politics.js (who governs) | 6 h |
 | demog | build_demog.py | data/demog.js (Eurostat, UN/World Bank) | daily-ish |
 | census | build_census.py | data/census.js (UK Census 2021) | rarely |
+| cuba | build_cuba.py | data/cuba.js (Cuba Sitrep event log + seven newsroom feeds) | :27/:57 |
 | fires | build_fires.py | data/fires.js (NASA FIRMS) | frequent |
 | econ | build_econ.py | data/econ.js (IMF WEO, World Bank fallback, US Treasury) | daily 14:23 UTC |
 | trust | build_trust.py | data/trust.js (GDP trust check: night lights vs reported growth, V-Dem, World Bank SPI; reads data/econ.js) | Mondays 15:41 UTC |
@@ -50,6 +51,10 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Events:** S2 Underground's Iran Kinetic Events: US strikes, Iranian missile strikes, ships sunk or struck, losses, mines.
   - **Sites:** S2's Iranian military sites (about 2,400), plus Gulf oil, gas and water infrastructure, pipelines and minefields.
   - **Wire card:** the latest S2 Wire paragraph on the Middle East is pinned at the top of the feed.
+- **Cuba crisis** (temporary, added 29 Dec 2026):
+  - **Feed:** checked reports from Cuba Sitrep's event log (cubasitrep.com/log), each linked to its original source, plus Cuba headlines from newsroom feeds and the World news feed. Three labels: Confirmed, One report, Headline. Its unverified social posts are never collected, and its robots.txt closes `/api/`.
+  - **By hand:** `data/cuba-ref.json` holds the strike facts, the 12 reference sites and the FAA flight ban. The FAA refuses automated requests (403), so update `faa` from its notice when a new one is issued; once `end` passes, the app says the last notice ran out.
+  - **To remove it:** delete the "Cuba crisis (temporary tab)" block in `app.js` and its hooks (search `cuba`, `isCu`, `cu_`), the button and `#cuCtl` in `index.html`, `.cu*` rules in `app.css`, `tools/build_cuba.py`, `.github/workflows/cuba.yml`, `data/cuba*`, and the `cuba` area in `tools/build_fires.py`.
 - **World** (News was merged into it):
   - **Briefing feed:** News, S2 Wire, Incidents, White House, US orders and Canada PM, each with a filter button.
   - **Map:** navy-and-gold news pins with counts and no labels; clicking one filters to that place. Gold Wire star pins show one per place from the last 7 days. S2 incidents use S2's own symbols.
@@ -57,7 +62,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Events / Economy lens** (top bar, World only; its own row on phones): Economy colours every country by real GDP growth, budget balance, government debt, inflation or unemployment for a chosen year, ranks them in the Countries tab and fades news, incident, Wire and border-wait pins. Every country is clickable and its panel has an Economy section (tiles, charts with IMF projections shaded, reliability label); the US adds the Treasury's monthly deficit and total debt. Detail panels stay light (Pavle, Dec 17): Analysis is number tiles plus at most four one-line takeaways and a one-line reliability label; no explanatory paragraphs. A sixth measure, **GDP trust**, colours countries Consistent / Some doubts / Strong doubts (no year slider), and every country panel has a "Can the growth figures be trusted?" block: reported GDP against what its night lights suggest, the three signals with sources, and a Mixed reliability label.
   - **Countries tab:** demographics (fertility, immigrant background, new arrivals, net migration, natural change, 65+) and Who governs (president and PM, coalition and opposition, documented ties from Wikidata). Country colouring is **off by default**, with a "Colours" button in the right rail. Countries stay clickable and their card shows the flag.
 - **UK:** Census 2021, White British share by council, listed from least to most.
-- **Command view:** cycles Ukraine → Iran → World for a big screen. **While you were away** is a catch-up card shown when you return.
+- **Command view:** cycles Ukraine → Iran → Cuba → World for a big screen. **While you were away** is a catch-up card shown when you return.
 
 ## UX decisions already made (keep them)
 - The default date range is **This week**.

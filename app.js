@@ -2034,20 +2034,22 @@ function loadCuba() {
     const G = window.GEO_CUBA, reg = x => { byId.set(x.id, x); return x; };
     if (R) {
       CUBA.strike = reg({...R.strike, id: -760000, kind: 'custrike', placed: true});
+      const f = R.faa;
+      CUBA.faa = f && f.n ? reg({...f, id: -760001, kind: 'cufaa', num: f.n, n: 'US flight ban' + (f.area ? ' over part of Cuba' : ' over Cuba'), lat: f.area ? f.area.slice(1).reduce((s, p) => s + p[1], 0) / (f.area.length - 1) : 22.5, lng: f.area ? f.area.slice(1).reduce((s, p) => s + p[0], 0) / (f.area.length - 1) : -80}) : null;
+      // when the closed area reaches as far as Havana it is the whole island; otherwise name the side it covers
+      if (CUBA.faa) CUBA.faa.where = !f.area ? (f.all ? 'All Cuban airspace' : 'Part of Cuba') : f.area.some(p => p[0] < -82.4) ? 'Most of Cuba' : CUBA.faa.lng > -78.5 ? 'Eastern Cuba' : 'Part of Cuba';
       CUBA.sites = R.sites.map((s, i) => reg({...s, id: -760010 - i, kind: 'cusite', placed: true}));
     }
     if (G) {
       CUBA.meta = G;
       CUBA.items = G.items.map((a, i) => reg({...a, id: -770000 - i, kind: 'cuba', n: a.t, dn: dayNum(a.date), when: a.at || a.date + 'T12:00:00', placed: !!a.p, lat: a.p ? a.p[1] : 22.5, lng: a.p ? a.p[2] : -80, hay: [a.t, a.d, a.src].join(' ').toLowerCase()}));
-      const f = G.faa;
-      CUBA.faa = f && f.n ? reg({...f, id: -760001, kind: 'cufaa', num: f.n, n: 'US flight ban' + (f.area ? ' over part of Cuba' : ' over Cuba'), lat: f.area ? f.area.slice(1).reduce((s, p) => s + p[1], 0) / (f.area.length - 1) : 22.5, lng: f.area ? f.area.slice(1).reduce((s, p) => s + p[0], 0) / (f.area.length - 1) : -80}) : null;
-      // when the closed area reaches as far as Havana it is the whole island; otherwise name the side it covers
-      if (CUBA.faa) CUBA.faa.where = !f.area ? (f.all ? 'All Cuban airspace' : 'Part of Cuba') : f.area.some(p => p[0] < -82.4) ? 'Most of Cuba' : CUBA.faa.lng > -78.5 ? 'Eastern Cuba' : 'Part of Cuba';
     } else CUBA.err = !CUBA.items;
     renderLayers(); if (ready) M.draw(); refresh();
   }).catch(e => { cubaP = null; console.warn('cuba', e); });
   return cubaP;
 }
+// a flight-ban report newer than the hand-checked notice, from the log
+const faaNews = () => CUBA.faa && !faaOn() ? (CUBA.items || []).find(x => x.via && x.date > CUBA.faa.asof && /\bfaa\b|airspace/i.test(x.t) && !/routes?\b/i.test(x.t)) : null;
 const faaOn = () => !!(CUBA.faa && (!CUBA.faa.end || new Date(CUBA.faa.end) > Date.now()));
 // the tracker's items plus the Cuba stories the World news feed already holds, each story once
 function cubaAll() {
@@ -2099,7 +2101,7 @@ const cuPower = () => { for (const x of CUBA.items || []) { const m = x.c === 'p
 function cubaStatus() {
   const row = (id, col, k, v) => `<button class="custat" data-open="${id}"><i style="background:${col}"></i><span>${esc(k)}</span><b>${esc(v).replace(/(\d+) (?=[A-Z])/g, '$1&nbsp;')}</b></button>`, F = CUBA.faa, P = cuPower(), rows = [];
   if (CUBA.strike) rows.push(row(CUBA.strike.id, '#ff483a', 'US strike', `Port of Havana, ${fmtDate(CUBA.strike.date)}`));
-  if (F) rows.push(row(F.id, faaOn() ? CU_AMBER : '#5fd38d', 'US flight ban', faaOn() ? `${F.where}${F.end ? ', until ' + cuWhen(F.end) : ''}` : `Ended ${cuWhen(F.end)}`));
+  if (F) { const N = faaNews(); rows.push(N ? row(N.id, CU_AMBER, 'US flight ban', N.t) : row(F.id, faaOn() ? CU_AMBER : '#8b93a3', 'US flight ban', faaOn() ? `${F.where}${F.end ? ', until ' + cuWhen(F.end) : ''}` : `Last notice ran to ${cuWhen(F.end)}`)); }
   if (P) rows.push(row(P.x.id, '#facc15', 'Power shortfall', `${P.v} MW forecast, ${fmtDate(P.x.date)}`));
   return rows.length ? `<div class="custats">${rows.join('')}</div>` : '';
 }
@@ -2125,9 +2127,9 @@ function kpiCuba() {
   const A = cubaAll(), now = Date.now(), T = dayNum(todayISO), F = CUBA.faa, P = cuPower(), age = o => now - new Date(o.at);
   const news = A.filter(o => o.rel === 'news'), conf = A.filter(o => o.rel === 'confirmed'), n1 = news.filter(o => age(o) < 864e5).length, n0 = news.filter(o => age(o) >= 864e5 && age(o) < 2 * 864e5).length;
   const st = CUBA.strike, days = st ? T - dayNum(st.date) : 0;
-  return group('Strikes', st ? [card({l: 'Last US strike logged', dot: '#ff483a', v: days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days + ' days ago', s: 'Port of Havana', open: st.id, tone: days < 3 ? 'hot' : ''})] : [])
-    + group('Airspace', F ? [card({l: 'US flight ban', dot: CU_AMBER, v: faaOn() ? esc(F.where) : 'Ended', s: F.end ? (faaOn() ? 'until ' : '') + cuWhen(F.end) : 'FAA ' + F.num, open: F.id, tone: faaOn() ? 'warm' : 'good'})] : [])
-    + group('Power', P ? [card({l: 'Shortfall forecast', dot: '#facc15', v: esc(P.v), u: ' MW', s: fmtDate(P.x.date) + ' · ' + P.x.src, open: P.x.id})] : [])
+  return group('Strikes', st ? [card({l: 'US strike', dot: '#ff483a', v: fmtDate(st.date), s: 'Port of Havana', open: st.id, tone: days < 3 ? 'hot' : ''})] : [])
+    + group('Airspace', F ? [card({l: 'US flight ban', dot: CU_AMBER, v: faaOn() ? esc(F.where) : 'Check FAA', s: F.end ? (faaOn() ? 'until ' : 'last notice ran to ') + cuWhen(F.end) : 'FAA ' + F.num, open: (faaNews() || F).id, tone: faaOn() ? 'warm' : ''})] : [])
+    + group('Power', P ? [card({l: 'Shortfall forecast', dot: '#facc15', v: esc(P.v), u: ' MW', s: fmtDate(P.x.date) + ' · ' + P.x.src.split(',')[0], open: P.x.id})] : [])
     + group('Reports', [card({l: 'Confirmed, last 7 days', dot: CU_REL.confirmed.hex, v: conf.filter(o => o.x.dn > T - 7).length, s: 'checked against the source'}),
       card({l: 'Headlines, 24 h', v: n1, d: delta(n1, n0, '', 'vs day before'), viz: spark(Array.from({length: 7}, (_, i) => news.filter(o => o.x.dn === T - 6 + i).length), '#ff6b5e')})]);
 }
@@ -2138,8 +2140,8 @@ function cubaDetail(x) {
     bars: `<div class="dsec">What is known</div><div class="cufacts">${x.facts.map(f => `<a href="${escU(f.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(f.k)}</span><b>${esc(f.v)}</b><small>${esc(f.s)}</small></a>`).join('')}</div>` + relHTML('good', `Both governments confirm the strike. What the buildings held is disputed. Facts as of ${fmtDate(x.asof)}.`), chips: ''};
   if (x.kind === 'cusite') return {tag: x.side === 'us' ? 'US base' : 'Cuban site', hero: `<div class="dhero"><span class="zbig" style="background:${cuCol(x)}"></span><div><div class="dmon">${esc(x.n)}</div><div class="dwk">${esc(x.sub)}</div></div></div>`,
     bars: relHTML('good', 'Public location. Not a sign of activity there.') + cta(x.u, 'Open source', x.s), chips: ''};
-  if (x.kind === 'cufaa') return {tag: 'Airspace', hero: `<div class="dhero"><span class="zbig" style="background:${CU_AMBER}"></span><div><div class="dmon">US flight ban</div><div class="dwk">${esc(x.where)} · ${faaOn() ? 'in force' : 'ended'}</div></div></div>`,
-    bars: `<div class="kv">${x.start ? `<div><span>From</span><b>${cuWhen(x.start)}</b></div>` : ''}${x.end ? `<div><span>Until</span><b>${cuWhen(x.end)}</b></div>` : ''}<div><span>Applies to</span><b>US airlines and US-registered aircraft</b></div><div><span>Exempt</span><b>Foreign airlines</b></div><div><span>Checked</span><b>${ago(x.checked)}</b></div></div>` + relHTML('high', 'Official FAA notice. The FAA may extend or end it early.') + cta(x.u, `FAA notice ${x.num}`, 'faa.gov'), chips: ''};
+  if (x.kind === 'cufaa') return {tag: 'Airspace', hero: `<div class="dhero"><span class="zbig" style="background:${CU_AMBER}"></span><div><div class="dmon">US flight ban</div><div class="dwk">${esc(x.where)} · ${faaOn() ? 'in force' : 'notice has run out'}</div></div></div>`,
+    bars: `<div class="kv">${x.start ? `<div><span>From</span><b>${cuWhen(x.start)}</b></div>` : ''}${x.end ? `<div><span>Until</span><b>${cuWhen(x.end)}</b></div>` : ''}<div><span>Applies to</span><b>US airlines and US-registered aircraft</b></div><div><span>Exempt</span><b>Foreign airlines</b></div><div><span>Checked</span><b>${fmtDate(x.asof)}</b></div></div>` + relHTML('high', faaOn() ? 'Official FAA notice. The FAA may extend or end it early.' : 'Official FAA notice, now run out. The FAA may have issued a newer one.') + (faaOn() ? cta(x.u, `FAA notice ${x.num}`, 'faa.gov') : cta('https://www.faa.gov/air_traffic/publications/us_restrictions', 'Check for a newer notice', 'faa.gov')), chips: ''};
   const R = {confirmed: ['good', x.via ? `Checked against ${x.src} by ${x.via}'s editors.` : `Official statement from ${x.src}.`], reported: ['mixed', 'One named source so far. Not confirmed.'], news: ['mixed', `Headline as ${x.src} wrote it. Not checked further.`]}[x.rel];
   return {tag: CU_CAT[x.c][0], hero: day(x.at || x.date, x.at ? `${new Date(x.at).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})} · ${ago(x.at)}` : x.p ? x.p[0] : 'Day only, no time given'), title: x.t, body: x.d || '',
     bars: `<div class="relbl" style="--rc:${CU_REL[x.rel].hex}"><b><i></i>${CU_REL[x.rel].lbl}</b><span>${esc(R[1])}</span></div>` + cta(x.u, 'Read the source', x.src)
@@ -2281,12 +2283,12 @@ function renderLayers() {
     $('#layerList').innerHTML = presetBar() + '<div class="custhead">Customize</div>' + section('cu', 'On the map',
       row('cu_strike', 'US strike', `<img class="pinsw" src="${badgeUri('strike', 'blast', '')}" alt="">`, '', 'The Port of Havana shipyard hit on 28 December')
       + row('cu_pins', 'Reports by place', dot('#ff6b5e'), '', 'Reports pinned to the place they name; click a pin to filter')
-      + row('cu_faa', 'US flight ban area', lsw(CU_AMBER), '', 'The area the FAA currently closes to US airlines, read from its notice')
+      + row('cu_faa', 'US flight ban area', lsw(CU_AMBER), '', 'The area the FAA closed to US airlines, shown until its notice runs out')
       + row('cu_sites', 'Bases and sites', multi([CU_SIDE.cu[1], CU_SIDE.us[1]]), CUBA.sites ? CUBA.sites.length : '', 'Red: Cuban sites. Blue: US bases')
       + row('mil', 'Military aircraft, live', `<img class="pinsw" src="${ICON_MIL}" alt="">`, '', 'Every aircraft flagged military that is broadcasting (adsb.lol). Aircraft can switch their signal off')
       + row('fires', 'Fires and heat', dot('#ffd60a'), '', 'NASA satellite detections, last 48 hours'))
       + section('cul', 'Labels', `<div class="lnote"><b style="color:${CU_REL.confirmed.hex}">Confirmed</b>: the named source was opened and says so.</div><div class="lnote"><b style="color:${CU_REL.reported.hex}">One report</b>: a single named source, not confirmed.</div><div class="lnote"><b style="color:${CU_REL.news.hex}">Headline</b>: straight from the outlet, not checked.</div>`)
-      + section('cus', 'Sources', '<div class="lnote">Event log: <a href="https://cubasitrep.com/log" target="_blank" rel="noopener">Cuba Sitrep</a>, linked to the original source. Headlines: BBC, France 24, Al Jazeera, NPR, CBS, UN News, The Guardian and the World news feed. Airspace: FAA. Sites: CSIS, DoD. Refreshed every 30 minutes. Not for travel or safety decisions.</div>', false);
+      + section('cus', 'Sources', '<div class="lnote">Event log: <a href="https://cubasitrep.com/log" target="_blank" rel="noopener">Cuba Sitrep</a>, linked to the original source. Headlines: BBC, France 24, Al Jazeera, NPR, CBS, UN News, The Guardian and the World news feed. Sites: CSIS, DoD. Refreshed every 30 minutes. The strike facts and the FAA flight ban are checked by hand. Not for travel or safety decisions.</div>', false);
     return;
   }
   if (S.theatre === 'news') {

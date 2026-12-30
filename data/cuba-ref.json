@@ -9,6 +9,7 @@
    {"k": "Aftermath", "v": "Maps, photos and satellite views", "s": "BBC News", "u": "https://www.bbc.co.uk/news/articles/ckg55yr1yv29o"}
   ]
  },
+ "faa": {"n": "A0062/26", "u": "https://www.faa.gov/air_traffic/publications/us_restrictions/KICZ_NOTAM_A0062_26_CUBA.pdf", "start": "2026-12-29T18:43:00Z", "end": "2026-12-30T19:00:00Z", "area": [[-76.8281, 19.2272], [-75.1739, 21.9683], [-73.3333, 20.0], [-75.0, 18.58], [-76.8281, 19.2272]], "all": false, "asof": "2026-12-29"},
  "sites": [
   {"side": "cu", "ty": "air", "n": "San Antonio de los Baños", "sub": "Cuban air base", "lat": 22.8717, "lng": -82.5094, "s": "Wikipedia", "u": "https://en.wikipedia.org/wiki/San_Antonio_de_los_Ba%C3%B1os_Airfield"},
   {"side": "cu", "ty": "ad", "n": "Bejucal", "sub": "Signals intelligence site, Cuba's largest per CSIS", "lat": 22.9485, "lng": -82.3629, "s": "CSIS satellite study", "u": "https://features.csis.org/hiddenreach/china-cuba-spy-sigint"},

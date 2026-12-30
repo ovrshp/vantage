@@ -2,23 +2,21 @@
 """Cuba crisis tab (temporary) -> ../data/cuba.js and ../data/cuba_debug.txt
 
   1. Cuba Sitrep's event log (cubasitrep.com/log): its headline, date, check label and the link to the ORIGINAL source.
-     Its unverified social-media wire is never collected. One polite request per run.
+     Its unverified social-media wire is never collected. One request per run, and only while its robots.txt allows it.
   2. Newsroom feeds (BBC, France 24, Al Jazeera, NPR, CBS, UN News, Guardian): stories whose headline is about Cuba.
-  3. The FAA's own prohibition notice for Cuba: number, start, end and the closed area, read from its PDF.
 
+The FAA refuses automated requests, so its Cuba flight ban is NOT collected: it is entered by hand in data/cuba-ref.json.
 Every item carries a source link and one of three labels: confirmed, reported (one source), news (an unchecked headline).
-A source that fails keeps what it gave last time. Needs: pip install pypdf
+A source that fails keeps what it gave last time.
 """
-import datetime, email.utils, html, io, json, re, time, unicodedata, urllib.parse, urllib.request, urllib.robotparser
+import datetime, email.utils, html, json, re, unicodedata, urllib.request, urllib.robotparser
 import xml.etree.ElementTree as ET
-from html.parser import HTMLParser
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "data"
 UA = {"User-Agent": "Mozilla/5.0 (compatible; NewsMapBot/1.0)"}
 KEEP_DAYS = 45
 SITREP = "https://cubasitrep.com"
-FAA_PAGE = "https://www.faa.gov/air_traffic/publications/us_restrictions"
 FEEDS = [("BBC News", "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml"),
          ("France 24", "https://www.france24.com/en/americas/rss"),
          ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
@@ -107,39 +105,25 @@ def feed(name, url):
     return out
 
 
-# ---------- 3. the FAA notice ----------
-def dms(s):
-    m = re.match(r"(\d{2})(\d{2})(\d{2})([NS])(\d{3})(\d{2})(\d{2})([EW])$", s)
-    a, b, c, ns, d, e, f, ew = m.groups()
-    return [round((int(d) + int(e) / 60 + int(f) / 3600) * (-1 if ew == "W" else 1), 4), round((int(a) + int(b) / 60 + int(c) / 3600) * (-1 if ns == "S" else 1), 4)]
-
-
-def parse_notam(txt):
-    """start, end and closed area of a KICZ notice, from the text of its PDF"""
-    t = re.sub(r"\s+", " ", txt).upper()
-    when = lambda d, m, hm, y: datetime.datetime.strptime(f"{d} {m} {y} {hm}", "%d %b %Y %H%M").strftime("%Y-%m-%dT%H:%M:00Z")
-    m = re.search(r"(\d{1,2}) ([A-Z]{3}) (\d{4}) UTC (\d{4}) UNTIL (\d{1,2}) ([A-Z]{3}) (\d{4}) UTC (\d{4})", t)
-    start, end = (when(m[1], m[2], m[3], m[4]), when(m[5], m[6], m[7], m[8])) if m else (None, None)
-    a = re.search(r"DEFINED AS (.{20,600}?)(?:POINT OF ORIGIN|DUE TO)", t)
-    pts = [dms(p) for p in re.findall(r"\d{6}[NS]\d{7}[EW]", a[1].replace(" ", ""))] if a else []
-    if len(pts) >= 3 and pts[0] != pts[-1]:
-        pts.append(pts[0])
-    return {"start": start, "end": end, "area": pts if len(pts) >= 4 else None, "all": "MUFH" in t or "HAVANA FLIGHT INFORMATION REGION" in t}
-
-
-def faa_notice():
-    page = get(FAA_PAGE)
-    for href, label in re.findall(r'<a[^>]+href="([^"]*KICZ[^"]*\.pdf)"[^>]*>(.*?)</a>', page, re.S | re.I):
-        label = clean(label)
-        num = re.search(r"A\d{4}/\d{2}", label)
-        if num and re.search(r"cuba|havana|MUFH", label, re.I) and "prohibition" in label.lower():
-            u = urllib.parse.urljoin(FAA_PAGE + "/", html.unescape(href))
-            import pypdf
-            txt = " ".join(p.extract_text() or "" for p in pypdf.PdfReader(io.BytesIO(get(u, raw=True))).pages)
-            return {"n": num[0], "u": u, **parse_notam(txt), "checked": NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}
-    if "KICZ" not in page:
-        raise ValueError("the FAA page did not look as expected")
-    return {"n": None, "u": FAA_PAGE, "checked": NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}
+# ---------- 1. Cuba Sitrep's event log ----------
+def sitrep():
+    rb = urllib.robotparser.RobotFileParser()
+    rb.parse(get(SITREP + "/robots.txt").splitlines())
+    if not rb.can_fetch("NewsMapBot", SITREP + "/log"):
+        raise PermissionError("robots.txt no longer allows the log")
+    blocks = re.findall(r'<details[^>]*class="item"[^>]*>(.*?)</details>', get(SITREP + "/log"), re.S)
+    one = lambda rx, b: (re.search(rx, b, re.S) or [None, ""])[1]
+    out = []
+    for b in blocks:
+        title, date = clean(one(r"<h3[^>]*>(.*?)</h3>", b)), one(r'<time datetime="(\d{4}-\d\d-\d\d)"', b)
+        tag, src = one(r'<b class="tag (\w+)"', b), clean(one(r"</i>\s*<span>(.*?)</span>", b), 60)
+        url = http(html.unescape(one(r'<a href="([^"]+)"[^>]*>\s*Read the source', b)))
+        # anything but the site's own "verified" tag stays unconfirmed here
+        if title and date and tag and src and url:
+            out.append(item("confirmed" if tag == "verified" else "reported", title, url, src, date, chk=clean(one(r'<i class="why">(.*?)</i>', b), 40), via="Cuba Sitrep"))
+    if len(out) < 5 or len(out) < len(blocks) * .7:
+        raise ValueError(f"the log's layout changed: read {len(out)} of {len(blocks)} entries")
+    return out
 
 
 def main():
@@ -147,9 +131,10 @@ def main():
     try:
         prev = json.loads(f.read_text("utf-8").split("=", 1)[1].rstrip().rstrip(";"))
     except Exception:
-        prev = {"items": [], "faa": None, "src": {}}
-    items = {a["u"] + "|" + a["t"]: a for a in prev["items"]}
-    status = prev.get("src", {})
+        prev = {"items": [], "src": {}}
+    checked = [a for a in prev["items"] if a["via"]]
+    news = {a["u"]: a for a in prev["items"] if not a["via"]}
+    status = {k: v for k, v in prev.get("src", {}).items() if k == "Cuba Sitrep" or k in dict(FEEDS)}
 
     def run(name, fn):
         try:
@@ -163,12 +148,14 @@ def main():
 
     for name, url in FEEDS:
         for a in run(name, lambda: feed(name, url)) or []:
-            items[a["u"] + "|" + a["t"]] = a
-    faa = run("FAA", faa_notice) or prev.get("faa")
+            news[a["u"]] = a
+    checked = run("Cuba Sitrep", sitrep) or checked      # the log is complete every time, so corrections and removals carry over
+    have = {a["u"] for a in checked}
+    items = checked + [a for u, a in news.items() if u not in have]
 
     cut = (NOW - datetime.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
-    out = sorted((a for a in items.values() if a["date"] >= cut), key=lambda a: a["at"] or a["date"] + "T12:00:00Z", reverse=True)
-    data = {"built": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "items": out, "faa": faa, "src": status}
+    out = sorted((a for a in items if a["date"] >= cut), key=lambda a: a["at"] or a["date"] + "T12:00:00Z", reverse=True)
+    data = {"built": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "items": out, "src": status}
     f.write_text("window.GEO_CUBA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
     log.append(f"{len(out)} items kept")
     (OUT / "cuba_debug.txt").write_text("\n".join(log), "utf-8")
