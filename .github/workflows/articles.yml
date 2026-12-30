@@ -1,0 +1,14 @@
+name: Articles (openly licensed full text)
+on:
+  push:
+    paths: ["tools/probe_articles.py", "tools/build_articles.py", ".github/workflows/articles.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: articles, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/probe_articles.py
