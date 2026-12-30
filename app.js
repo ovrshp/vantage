@@ -606,6 +606,21 @@ function incFiltered(region) {
 }
 const casTxt = x => x.k || x.w ? [x.k ? `${x.k} killed` : '', x.w ? `${x.w} wounded` : ''].filter(Boolean).join(', ') : '';
 const incLine = a => { const T = incT(a); return {id: a.id, t: a.n, lbl: a.t, col: T.hex, at: a.date, sub: [a.r !== 'ir' ? REGION[a.r] : a.nm && /^warning\b/i.test(a.nm) ? 'UKMTO ' + a.nm.replace(/^warning\s*/i, '') : '', casTxt(a)].filter(Boolean).join(' · ')}; };
+function renderIran() {
+  $('#feedTitle').textContent = 'Events';
+  if (!INC.items) { $('#feed').innerHTML = '<div class="empty">Loading the Iran tracker…</div>'; setStats([['–', 'Events'], ['–', 'US strikes'], ['–', 'Iranian missiles']]); return; }
+  if (ready) M.draw();
+  const L = incFiltered('ir'); S.incList = L;
+  setStats([[L.length, 'Events'], [L.filter(a => a.c === 'us').length, 'US strikes'], [L.filter(a => a.c === 'missile').length, 'Iranian missiles']]);
+  $('#feedCount').textContent = 'S2 Underground';
+  if (INC.err || !INC.ir.length) { $('#feed').innerHTML = '<div class="empty">No events collected yet. The first batch arrives within 30 minutes.</div>'; return; }
+  // where the log stops short of the chosen days, say so and list what the news reported there
+  const r = dayRange(), last = irLast(), gap = irBehind() && (!r || r[1] > last), none = gap && r && r[0] > last,
+    N = gap ? irNews().filter(n => { const d = newsDay(n); return (!r || (d >= r[0] && d <= r[1])) && (!S.q || n.hay.includes(S.q)); }).slice(0, 8) : [];
+  const note = gap ? `<div class="lognote"><b>${!none ? `Events are logged up to ${fmtDate(isoOf(last))}` : `Nothing logged ${{today: 'today', yesterday: 'yesterday', week: 'this week', month: 'this month'}[S.when] || 'for these days'} yet`}</b><span>S2 Underground logs these by hand and has only reached ${fmtDate(isoOf(last))}.${N.length ? ' Until it catches up, here is what the news reported.' : ''}</span></div>` + dayRows(N.map(irNewsRow)) : '';
+  if (!L.length) { $('#feed').innerHTML = note + (none ? '' : `<div class="empty">${S.q ? 'No events match your search in this period.' : 'No events of the kinds switched on in this period.'}</div>`) + (last > -Infinity && !S.q ? irLatestBtn() : ''); return; }
+  $('#feed').innerHTML = note + (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + feedRows(L, incLine);
+}
 // S2 logs Iran events by hand, often days late. The last day it covers, and whether that leaves today and yesterday out
 const irLast = () => { const T = dayNum(todayISO); return Math.max(-Infinity, ...(INC.ir || []).filter(a => a.dn != null && a.dn <= T).map(a => a.dn)); };
 const irBehind = () => { const l = irLast(); return isFinite(l) && dayNum(todayISO) - l >= 2; };
@@ -622,21 +637,6 @@ function irNews() {
 const irNewsRow = n => ({id: n.id, t: n.t, lbl: 'News', col: NEWS_HEX, at: n.at || n.seen, sub: domain(n.url)});
 const irLatestBtn = () => { const l = irLast(); return `<button class="more" id="irLatest">Show the last week logged, ${fmtDate(isoOf(l - 6))} to ${fmtDate(isoOf(l))}</button>`; };
 const irWeekLbl = () => irBehind() ? `7 days to ${fmtDate(isoOf(irLast()))}, where the log stops` : 'Last 7 days';
-function renderIran() {
-  $('#feedTitle').textContent = 'Events';
-  if (!INC.items) { $('#feed').innerHTML = '<div class="empty">Loading the Iran tracker…</div>'; setStats([['–', 'Events'], ['–', 'US strikes'], ['–', 'Iranian missiles']]); return; }
-  if (ready) M.draw();
-  const L = incFiltered('ir'); S.incList = L;
-  setStats([[L.length, 'Events'], [L.filter(a => a.c === 'us').length, 'US strikes'], [L.filter(a => a.c === 'missile').length, 'Iranian missiles']]);
-  $('#feedCount').textContent = 'S2 Underground';
-  if (INC.err || !INC.ir.length) { $('#feed').innerHTML = '<div class="empty">No events collected yet. The first batch arrives within 30 minutes.</div>'; return; }
-  // where the log stops short of the chosen days, say so and list what the news reported there
-  const r = dayRange(), last = irLast(), gap = irBehind() && (!r || r[1] > last), none = gap && r && r[0] > last,
-    N = gap ? irNews().filter(n => { const d = newsDay(n); return (!r || (d >= r[0] && d <= r[1])) && (!S.q || n.hay.includes(S.q)); }).slice(0, 8) : [];
-  const note = gap ? `<div class="lognote"><b>${!none ? `Events are logged up to ${fmtDate(isoOf(last))}` : `Nothing logged ${{today: 'today', yesterday: 'yesterday', week: 'this week', month: 'this month'}[S.when] || 'for these days'} yet`}</b><span>S2 Underground logs these by hand and has only reached ${fmtDate(isoOf(last))}.${N.length ? ' Until it catches up, here is what the news reported.' : ''}</span></div>` + dayRows(N.map(irNewsRow)) : '';
-  if (!L.length) { $('#feed').innerHTML = note + (none ? '' : `<div class="empty">${S.q ? 'No events match your search in this period.' : 'No events of the kinds switched on in this period.'}</div>`) + (last > -Infinity && !S.q ? irLatestBtn() : ''); return; }
-  $('#feed').innerHTML = note + (S.q ? '' : wireCard(wireLatest(/middle east|iran|gulf|hormuz|israel|saudi|yemen|iraq|kuwait|red sea/i), 'S2 Wire · latest on the region')) + feedRows(L, incLine);
-}
 
 /* ---------- The Wire: S2 Underground's daily report, paragraph by paragraph, pinned by region ---------- */
 const WIRE = {};
