@@ -4,6 +4,6 @@ Al Jazeera: 5
 NPR: 6
 CBS News: 16
 UN News: 6
-The Guardian: 17
+The Guardian: 16
 Cuba Sitrep: 76
 217 items kept
