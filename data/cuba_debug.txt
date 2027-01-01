@@ -1,7 +1,7 @@
 BBC News: 18
 France 24: 25
-Al Jazeera: 5
-NPR: 5
+Al Jazeera: 4
+NPR: 4
 CBS News: 13
 UN News: 6
 The Guardian: 16
