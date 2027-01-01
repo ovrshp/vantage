@@ -1,6 +1,6 @@
-2027-01-01T07:38:00Z
+2027-01-01T13:20:01Z
 P297: 149 rows
-P297 office holders: 90 rows
+P297 office holders: 91 rows
 memberships: 1891 rows
 P300: 103 rows
 P300 office holders: 94 rows
@@ -32,7 +32,7 @@ CA-PE: HoS  | HoG  | runs: None Bloyce Thompson | Progressive Conservative Party
 CA-QC: HoS  | HoG  | runs: None Paul St-Pierre Plamondon | Parti Québécois | [] | gov None | ties 0
 CA-SK: HoS  | HoG  | runs: None Scott Moe | Saskatchewan Party | [] | gov None | ties 0
 CA-YT: HoS  | HoG  | runs: None Currie Dixon | Yukon Party | [] | gov None | ties 0
-CH: HoS  | HoG  | runs: None Guy Parmelin | Swiss People's Party | [] | gov ["Swiss People's Party", 'Social Democratic Party', 'FDP.The Liberals', 'The Centre'] | ties 0
+CH: HoS  | HoG  | runs: None Ignazio Cassis | FDP.The Liberals | ['Renew'] | gov ["Swiss People's Party", 'Social Democratic Party', 'FDP.The Liberals', 'The Centre'] | ties 0
 CY: HoS Nikos Christodoulides | HoG Nikos Christodoulides | runs: hog Nikos Christodoulides | None | [] | gov ['Democratic Party'] | ties 0
 CZ: HoS Petr Pavel | HoG Andrej Babiš | runs: hog Andrej Babiš | ANO 2011 | ['PfE'] | gov None | ties 2
 DE: HoS Frank-Walter Steinmeier | HoG Friedrich Merz | runs: hog Friedrich Merz | Christian Democratic Union | ['EPP'] | gov ['CDU/CSU', 'Social Democratic Party'] | ties 2
