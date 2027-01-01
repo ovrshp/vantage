@@ -2,7 +2,7 @@ BBC News: 19
 France 24: 23
 Al Jazeera: 1
 NPR: 1
-CBS News: 12
+CBS News: 11
 UN News: 6
 The Guardian: 16
 Cuba Sitrep: 76
