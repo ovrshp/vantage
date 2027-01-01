@@ -4,6 +4,6 @@ section /war/: 48 links
 section /europe/: 48 links
 section /military-secrets/: 48 links
 afpost: 29 updates on the feed, 3 important
-live: 14 stories
-live: 2 added
-44 new articles, 876 kept, 28 with an exact place, 118 big enough for the map and the briefing
+live: 13 stories
+live: 1 added
+43 new articles, 877 kept, 28 with an exact place, 118 big enough for the map and the briefing
