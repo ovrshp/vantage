@@ -1,9 +1,9 @@
 BBC News: 18
 France 24: 25
-Al Jazeera: 4
+Al Jazeera: 5
 NPR: 5
 CBS News: 13
-UN News: 6
+UN News: failed ParseError('not well-formed (invalid token): line 1, column 0')
 The Guardian: 16
 Cuba Sitrep: 76
-241 items kept
+242 items kept
