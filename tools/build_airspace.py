@@ -177,11 +177,6 @@ def main():
     # what has run out is dropped even when a source could not be read
     out["tfr"] = [r for r in out["tfr"] if not (r.get("to") and r["to"] < STAMP)]
     out["czib"] = [r for r in out["czib"] if not (r.get("to") and r["to"] < STAMP[:10])]
-    # every commit rebuilds the site, so an unchanged list is only re-stamped every three hours
-    last = max(old.get("at", {}).values(), default="")
-    same = old.get("tfr") == out["tfr"] and old.get("czib") == out["czib"]
-    if same and last > (NOW - datetime.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ"):
-        return print("no change;", "; ".join(log))
     f.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
     (OUT / "airspace_debug.txt").write_text(STAMP + "\n" + "\n".join(log) + "\n", "utf-8")
     print("\n".join(log))

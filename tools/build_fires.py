@@ -33,6 +33,8 @@ def main():
                 t = r["acq_time"].zfill(4)
                 pts.append([k[0], k[1], round(float(r.get("frp") or 0), 1), r.get("confidence", "")[:1], f'{r["acq_date"]}T{t[:2]}:{t[2:]}:00Z', r.get("satellite", ""), r.get("daynight", "")])
             log.append(f"{area} {src}: {n}")
+    if not pts:   # Ukraine and the Gulf always have some: an empty answer is a failed one
+        raise SystemExit("NASA FIRMS gave nothing: " + log[0])
     pts.sort(key=lambda p: p[4], reverse=True)
     out = {"built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "days": DAYS, "log": log, "pts": pts}
     (OUT / "fires.js").write_text("window.GEO_FIRES=" + json.dumps(out, separators=(",", ":")) + ";\n", "utf-8")

@@ -4,6 +4,7 @@
 const CFG = window.VANTAGE_CONFIG || {};
 let D = window.GEO_DATA;   // replaced by loadFront when a newer copy is out
 const ICONS = window.GEO_ICONS || {};
+const FRESH = {v: {}, src: {}, got: {}, at: null, ok: false, read: 0, full: Date.now()}; FRESH.p = freshRead();   // see "fresh data" near the end
 const $ = s => document.querySelector(s);
 // the app font (same stack as --sans in app.css), for text drawn on canvas and by deck.gl
 const FONT = 'Geist,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
@@ -444,7 +445,7 @@ async function liveToggle(k) {
   if (S.layers[k] && k !== 'borders') setLive(k, 'load'); else renderDock();
   const on = S.layers[k], T = LIVE.timers;
   skyToggle(k);
-  if (k === 'fires' && on && !LIVE.fires) { try { await loadScript('data/fires.js?' + Math.floor(Date.now() / 6e5)); LIVE.fires = (window.GEO_FIRES || {}).pts || []; } catch (e) { LIVE.fires = null; setLive('fires', 'err'); } }
+  if (k === 'fires' && on && !LIVE.fires) { try { await loadData('fires.js'); LIVE.fires = (window.GEO_FIRES || {}).pts || []; } catch (e) { LIVE.fires = null; setLive('fires', 'err'); } }
   if (k === 'fires' && LIVE.fires) setLive('fires', 'ok');
   if (k === 'gps' && S.layers.gps) setLive('gps', 'ok');
   if (k === 'air' || k === 'gps') { clearInterval(T.near); if (S.layers.air || S.layers.gps) { LIVE._lastNear = null; LIVE.pollNear(); T.near = setInterval(() => LIVE.pollNear(), 12000); } else LIVE.near = new Map(); }
@@ -722,11 +723,10 @@ $('#dBody').addEventListener('click', e => { const b = e.target.closest('[data-f
 
 /* airspace: closures and warnings. Drone-only limits (up to 400 ft) are left out */
 const NOTE_COL = '#ff6b5e', WARN_COL = '#ffb02e';
-const loadJ = (u, k, every) => fetch(`${u}?${Math.floor(Date.now() / every)}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { SKY[k] = j; if (ready) M.draw(); return j; });
-function loadNotes() { return loadJ('data/airspace.json', 'notes', 6e5).then(() => { SKY.air = SKY.airDot = SKY.czPaths = null; setLive('nota', 'ok'); kpiSoon(); }).catch(() => setLive('nota', 'err')); }
-setInterval(() => { if (S.layers.nota && !document.hidden) loadNotes(); }, 10 * 6e4);
-const suaP = () => { if (!SKY.suaP) SKY.suaP = loadJ('data/sua.json', 'sua', 864e5).catch(() => { SKY.suaP = null; }); };
-const loadBases = () => { if (!SKY.basesP) SKY.basesP = loadJ('data/bases.json', 'bases', 864e5).catch(() => { SKY.basesP = null; }); };
+const loadJ = (f, k) => fetchData(f).then(r => r.json()).then(j => { SKY[k] = j; if (ready) M.draw(); return j; });
+function loadNotes() { return loadJ('airspace.json', 'notes').then(() => { SKY.air = SKY.airDot = SKY.czPaths = null; setLive('nota', 'ok'); kpiSoon(); }).catch(() => setLive('nota', 'err')); }
+const suaP = () => { if (!SKY.suaP) SKY.suaP = loadJ('sua.json', 'sua').catch(() => { SKY.suaP = null; }); };
+const loadBases = () => { if (!SKY.basesP) SKY.basesP = loadJ('bases.json', 'bases').catch(() => { SKY.basesP = null; }); };
 const lowOnly = n => { const m = (n.hi || '').match(/^([\d,]+) ft above ground/); return !!m && +m[1].replace(/,/g, '') <= 400; };
 const noteOn = n => (!n.from || Date.parse(n.from) < Date.now()) && (!n.to || Date.parse(n.to.length > 10 ? n.to : n.to + 'T23:59:59Z') > Date.now());
 const notesNow = () => ((SKY.notes && SKY.notes.tfr) || []).filter(n => !lowOnly(n) && (!n.to || Date.parse(n.to) > Date.now()));
@@ -865,9 +865,9 @@ const s2Def = (k) => { const I = INC.ic.icons[k]; return {id: 's2' + k, url: I.u
 function loadInc() {
   loadS2Icons();
   if (incP) return incP;
-  incP = loadScript('data/s2.js?' + Math.floor(Date.now() / 6e5)).then(() => {
+  incP = loadData('s2.js').then(() => {
     const G = window.GEO_S2 || {items: []}; let i = 0;
-    INC.meta = G;
+    INC.meta = G; INC.err = false;
     INC.items = G.items.map(a => { const id = -710000 - (i++);
       if (a.d && a.d > todayISO) a = {...a, dx: a.d, d: null};
       const x = {...a, id, kind: 'inc', date: a.d, dn: a.d ? dayNum(a.d) : null, at: a.d ? a.d + 'T12:00:00' : null,
@@ -884,7 +884,7 @@ function loadInc() {
     INC.items = INC.items.filter(a => !twin.has(a));
     INC.ir = INC.items.filter(a => a.r === 'ir'); INC.w = INC.items.filter(a => a.r !== 'ir');
     renderLayers(); if (ready) M.draw(); refresh();
-  }).catch(() => { incP = null; INC.items = INC.ir = INC.w = []; INC.err = true; refresh(); });
+  }).catch(() => { incP = null; if (INC.items) return; INC.items = INC.ir = INC.w = []; INC.err = true; refresh(); });
   return incP;
 }
 function incTitle(x) {
@@ -937,7 +937,7 @@ let wireP = null;
 const WIRE_ICON = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7dc"/><stop offset=".5" stop-color="#e9c46f"/><stop offset="1" stop-color="#a77a2c"/></linearGradient></defs><circle cx="32" cy="32" r="27" fill="#141820" fill-opacity=".82" stroke="url(#g)" stroke-width="3"/><path d="M32 13 35.2 28.8 51 32 35.2 35.2 32 51 28.8 35.2 13 32 28.8 28.8Z" fill="url(#g)"/><circle cx="32" cy="32" r="3" fill="#fff"/></svg>');
 function loadWire() {
   if (wireP) return wireP;
-  wireP = loadScript('data/wire.js?' + Math.floor(Date.now() / 6e5)).then(() => {
+  wireP = loadData('wire.js').then(() => {
     const W = window.GEO_WIRE || {reports: []}; let i = 0;
     WIRE.meta = W; WIRE.library = W.library || [];
     WIRE.reports = W.reports.map(r => { const id = -720000 - (i++); const x = {...r, id, kind: 'wirerep', n: r.title, date: r.d, dn: dayNum(r.d), at: r.d + 'T' + r.z.slice(0, 2) + ':' + r.z.slice(2) + ':00Z', lat: 20, lng: 0}; byId.set(id, x); return x; });
@@ -946,7 +946,7 @@ function loadWire() {
       const x = {...it, id, kind: 'wire', rep: r, n: it.place, date: r.d, dn: r.dn, at: r.at, lat: it.loc ? it.loc.lat : 20, lng: it.loc ? it.loc.lng : 0, placed: !!it.loc, hay: (it.place + ' ' + it.text + ' ' + (it.cmt || '')).toLowerCase()};
       byId.set(id, x); WIRE.items.push(x); }
     renderLayers(); if (ready) M.draw(); refresh();
-  }).catch(() => { wireP = null; WIRE.reports = WIRE.items = []; WIRE.library = []; refresh(); });
+  }).catch(() => { wireP = null; if (WIRE.reports) return; WIRE.reports = WIRE.items = []; WIRE.library = []; refresh(); });
   return wireP;
 }
 // on the map: paragraphs of the last 7 days that name an exact place (an air base, a port), the latest for each. "Middle East" is not a place to pin
@@ -1052,15 +1052,15 @@ const NEWS = {};
 let newsP = null;
 function loadNews() {
   if (newsP) return newsP;
-  newsP = loadScript('data/news.js?' + Math.floor(Date.now() / 6e5)).then(() => {
+  newsP = loadData('news.js').then(() => {
     const N = window.GEO_NEWS || {items: []}; let i = 0;
-    NEWS.solid = new Set(N.solid || []);
+    NEWS.err = false; NEWS.solid = new Set(N.solid || []);
     NEWS.items = oneEach(N.items.map(a => { const id = -500000 - (i++); const iso = (a.at || a.seen || '').slice(0, 10);
       const x = {...a, src: a.src || 'disclose', id, kind: 'news', n: a.t, date: iso || null, dn: iso ? dayNum(iso) : null, placed: !!a.loc, lat: a.loc ? a.loc.lat : 20, lng: a.loc ? a.loc.lng : 0, o: a.o || (a.via || '').split(',').map(s => s.trim()).filter(Boolean), keys: [a.key || a.url], hay: (a.t + ' ' + a.d + ' ' + a.places.map(p => p.name).join(' ')).toLowerCase()};
       byId.set(id, x); return x; }));
     NEWS.about = new Map(NEWS.items.flatMap(a => a.places.map(p => [p.k || p.iso, p])));
     buildNewsPlaces(); renderLayers(); if (ready) M.draw(); refresh();
-  }).catch(() => { newsP = null; NEWS.items = []; NEWS.err = true; refresh(); });
+  }).catch(() => { newsP = null; if (NEWS.items) return; NEWS.items = []; NEWS.err = true; refresh(); });
   return newsP;
 }
 // how solid a story is, by who reported it: two proper newsrooms High, one Good, otherwise Mixed. Same rule as rate() in tools/build_alerts.py
@@ -1111,7 +1111,7 @@ const ago = s => { if (!s) return ''; const t = new Date(s).getTime(); if (!Numb
 // the News tab (news-tab.js) shows every story as text; it reads the same merged stories as the World feed
 let NT = null;
 const NONE = [];
-const newsTab = () => NT = NT || NewsTab({$, S, esc, escU, isPhone, domain, rowTime, whenTxt, isoDay, dayLabel, fmtDate, relTag, news: () => NEWS.items || NONE, cuba: () => CUBA.items || NEWS.items ? cubaAll() : NONE, wire: () => WIRE.reports || NONE});
+const newsTab = () => NT = NT || NewsTab({$, S, fetchData, esc, escU, isPhone, domain, rowTime, whenTxt, isoDay, dayLabel, fmtDate, relTag, news: () => NEWS.items || NONE, cuba: () => CUBA.items || NEWS.items ? cubaAll() : NONE, wire: () => WIRE.reports || NONE});
 $('#feed').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
 $('#feedbar').addEventListener('click', e => { if (e.target.closest('#clearPlace')) setNewsPlace(null); });
 
@@ -1200,7 +1200,6 @@ function loadArchive() {
 }
 
 /* ---------- Europe & North America: demographics, who governs, briefings ---------- */
-const BUST = () => Math.floor(Date.now() / 3e5);
 const GEO = {};
 let geoP = null;
 function ringCentre(p) { let sx = 0, sy = 0; const r = p[0]; for (const [x, y] of r) { sx += x; sy += y; } return [sx / r.length, sy / r.length]; }
@@ -1276,7 +1275,7 @@ function newsPinIcon(n, on) {
   NP_CACHE.set(key, ic); return ic;
 }
 function loadDem() {
-  if (!demP) demP = Promise.all([loadScript('data/demog.js?' + BUST()), loadScript('data/politics.js?' + BUST()), loadGeo()]).then(() => {
+  if (!demP) demP = Promise.all([loadData('demog.js'), loadData('politics.js'), loadGeo()]).then(() => {
     DEM.d = window.GEO_DEMOG; POL.d = cleanColours(window.GEO_POL);
     DEM.codes = DEM.d.countries.filter(c => GEO.c[c]);
     let i = 0;
@@ -1464,7 +1463,7 @@ const trustV = c => { const o = tOf(c); return o && o.b ? TBADGE[o.b].v : null; 
 const ESRC = {imf: 'IMF', wb: 'World Bank'};
 const inkOf = (stops, v) => ramp(stops, v).map(x => Math.round(x + (255 - x) * .55));
 function loadEcon() {
-  if (!econP) econP = Promise.all([loadScript('data/econ.js?' + BUST()), loadScript('data/trust.js?' + BUST()).catch(() => null), loadGeo()]).then(() => {
+  if (!econP) econP = Promise.all([loadData('econ.js'), loadData('trust.js').catch(() => null), loadGeo()]).then(() => {
     const d = window.GEO_ECON; ECON.d = d; ECON.s = {}; TRUST.d = window.GEO_TRUST || null;
     for (const [c, o] of Object.entries(d.countries)) {
       const s = {};
@@ -1733,12 +1732,10 @@ function econAnalysis(c, rows, notes) {
 
 /* ---------- North America ---------- */
 function loadNA() {
-  if (!naP) naP = Promise.all([loadScript('data/na.js?' + BUST()), loadScript('data/politics.js?' + BUST()), loadGeo()]).then(() => { NA.d = window.GEO_NA; POL.d = cleanColours(window.GEO_POL); buildNA(); refresh(); if (ready) M.draw(); })
-    .catch(() => { naP = null; toast('Could not load North America.'); });
+  if (!naP) naP = Promise.all([loadData('na.js'), loadData('politics.js'), loadGeo()]).then(() => { NA.d = window.GEO_NA; POL.d = cleanColours(window.GEO_POL); buildNA(); refresh(); if (ready) M.draw(); })
+    .catch(() => { naP = null; if (!NA.d) toast('Could not load North America.'); });
   return naP;
 }
-let naTimer = null;
-function reloadNA() { naP = null; delete window.GEO_NA; loadNA(); }
 const normT = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 70);
 function buildNA() {
   const d = NA.d; let i = 0;
@@ -1762,7 +1759,6 @@ function buildNA() {
   }
   for (const code of Object.keys(GEO.r)) if (!NA.regions[code]) { const [lng, lat] = GEO.centre[code]; NA.regions[code] = reg({kind: 'region', code, n: GEO.r[code].n, lat, lng}, 950000); }
   for (const c of ['US', 'CA']) { const o = POL.d.countries[c]; if (o) { const [lat, lng] = c === 'US' ? [38.8977, -77.0365] : [45.4236, -75.7009]; NA[c] = reg({...o, kind: 'fed', code: c, n: c === 'US' ? 'United States' : 'Canada', lat, lng}, 960000); } }
-  clearInterval(naTimer); naTimer = setInterval(() => { if (S.theatre === 'world' || wall()) reloadNA(); }, 10 * 6e4);
 }
 const BRIEF_SRC = {wh: {lbl: 'White House', c: '#9fc2ff'}, fr: {lbl: 'Federal Register', c: '#c9b6ff'}, pm: {lbl: 'Prime Minister of Canada', c: '#ff9b9b'}};
 function naBrief() {
@@ -2178,23 +2174,41 @@ $('#dBody').addEventListener('pointerout', e => { if (e.pointerType === 'touch')
 document.addEventListener('click', e => { const w = e.target.closest('.wirecard[data-id]'); if (w) { select(+w.dataset.id, true); if (w.closest('#away')) awayClose(); return; } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { if (b.closest('#away')) awayClose(); openItem(+b.dataset.open); } });
 
-/* background loading + periodic refresh of every source (the always-on screen never goes stale) */
+/* background loading, and every source read again when it has something new (the always-on screen never goes stale) */
 function loadAllSources() { loadCuba(); loadInc(); loadWire(); loadNews(); loadNA(); loadDem(); }
-function refreshSources() {
-  incP = null; wireP = null; newsP = null; naP = null; cubaP = null; delete window.GEO_CUBA; delete window.GEO_S2; delete window.GEO_WIRE; delete window.GEO_NEWS; delete window.GEO_NA;
-  loadAllSources(); if (S.theatre === 'news' || wall()) newsTab().load(true);
-  if (S.layers.fires) loadScript('data/fires.js?' + Math.floor(Date.now() / 6e5)).then(() => { LIVE.fires = (window.GEO_FIRES || {}).pts || LIVE.fires; if (ready) M.draw(); kpiSoon(); }).catch(() => {});
-}
+const again = {
+  cuba: () => { cubaP = null; loadCuba(); }, inc: () => { incP = null; loadInc(); }, wire: () => { wireP = null; loadWire(); }, news: () => { newsP = null; loadNews(); }, na: () => { naP = null; loadNA(); },
+  fires: () => loadData('fires.js').then(() => { LIVE.fires = (window.GEO_FIRES || {}).pts || LIVE.fires; if (ready) M.draw(); kpiSoon(); }).catch(() => {}),
+  articles: () => newsTab().load(true), econ: () => { econP = null; loadEcon(); }, dem: () => { demP = null; loadDem(); }, notes: () => loadNotes()
+};
+function refreshSources() { FRESH.full = Date.now(); for (const k of ['cuba', 'inc', 'wire', 'news', 'na']) again[k](); if (S.theatre === 'news' || wall()) again.articles(); if (S.layers.fires) again.fires(); if (S.layers.nota) again.notes(); }
 // Command view waits for the camera to stand still before anything heavy is read
 const whenStill = f => CMDV.busy() ? setTimeout(() => whenStill(f), 1000) : f();
-setInterval(() => whenStill(refreshSources), 10 * 6e4);
-// the Ukraine map: read again every half hour, and swapped in only when it is a newer copy
+// which file feeds what: a file this page has loaded is loaded again once status.json shows another version of it
+const FEEDS = {'cuba.js': 'cuba', 'cuba-ref.json': 'cuba', 's2.js': 'inc', 'wire.js': 'wire', 'news.js': 'news', 'na.js': 'na', 'politics.js': 'na', 'fires.js': 'fires', 'articles.json': 'articles', 'econ.js': 'econ', 'trust.js': 'econ', 'demog.js': 'dem', 'airspace.json': 'notes'};
+function takeFresh() {
+  if (!FRESH.ok) { if (Date.now() - FRESH.full > 10 * 6e4) { FRESH.v = {}; refreshSources(); } }   // no status file to go by: read everything every ten minutes, as before
+  else {
+    const due = Object.keys(FEEDS).filter(f => f in FRESH.got && FRESH.v[f] && FRESH.got[f] !== FRESH.v[f]);
+    if (due.includes('cuba-ref.json')) CUBA.sites = null;
+    for (const k of new Set(due.map(f => FEEDS[f]))) again[k]();
+    if (FRESH.v['data.js'] && FRESH.v['data.js'] !== D.meta.built) loadFront();
+  }
+  syncText();
+}
+// looked at every two minutes, and at once when the app comes back to the front (a phone unlocked in the morning) or back online
+async function freshTick() {
+  if (!ready || document.hidden || Date.now() - FRESH.read < 15e3) return;
+  await (FRESH.p = freshRead()); whenStill(takeFresh);
+}
+setInterval(freshTick, 2 * 6e4); for (const e of ['pageshow', 'online', 'focus']) addEventListener(e, freshTick); document.addEventListener('visibilitychange', freshTick);
+// the Ukraine map: swapped in only when it is another copy than the one on screen
 async function loadFront() {
   const was = [D, events, units, places, lines, zones];
   try {
-    await loadScript('data/data.js?' + Math.floor(Date.now() / 6e5));
+    await loadData('data.js');
     const N = window.GEO_DATA; if (!N || !N.meta || N === D || N.meta.built === D.meta.built || !(N.events || []).length) { window.GEO_DATA = D; syncText(); return; }
-    if (Object.keys(N.meta.icons || {}).some(k => !ICONS[k])) { await loadScript('data/icons.js?' + Math.floor(Date.now() / 6e5)); Object.assign(ICONS, window.GEO_ICONS || {}); }
+    if (Object.keys(N.meta.icons || {}).some(k => !ICONS[k])) { await loadData('icons.js'); Object.assign(ICONS, window.GEO_ICONS || {}); }
     for (const x of [...events, ...units, ...places, ...zones]) byId.delete(x.id);
     D = N; events = readEvents(); readFront(); for (const e of ARCH) events.push(e);
     for (const x of [...events, ...units, ...places, ...zones]) byId.set(x.id, x);
@@ -2202,7 +2216,7 @@ async function loadFront() {
   } catch (_) { [D, events, units, places, lines, zones] = was; window.GEO_DATA = D; for (const x of [...events, ...units, ...places, ...zones]) byId.set(x.id, x); }   // a half-written file: keep what was there
   syncText();
 }
-setInterval(() => whenStill(loadFront), 30 * 6e4); setInterval(syncText, 6e4);
+setInterval(syncText, 6e4);
 // a screen left on overnight: "today" and "yesterday" move on at midnight, and so do the sources that change daily
 function dayTurn() { const d = isoNow(); if (d === todayISO) return; todayISO = d; $('#dFrom').max = $('#dTo').max = d; refreshSources(); if (ECON.d) { econP = null; loadEcon(); } POWER.reload(); refresh(); }
 setInterval(dayTurn, 3e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) dayTurn(); });
@@ -2509,7 +2523,7 @@ function kpiEdges() {
 document.getElementById('kpi').addEventListener('click', e => { const c = e.target.closest('[data-open]'); if (c && c.dataset.open) { const id = +c.dataset.open; if (byId.has(id)) select(id, true); } });
 setInterval(kpiSoon, 60000);
 // NASA heat detections feed the Ukraine strip even when the fire layer is off
-setTimeout(() => { if (!LIVE.fires) loadScript('data/fires.js?' + Math.floor(Date.now() / 6e5)).then(() => { if (!LIVE.fires) LIVE.fires = (window.GEO_FIRES || {}).pts || []; kpiSoon(); }).catch(() => {}); }, 2500);
+setTimeout(() => { if (!LIVE.fires) loadData('fires.js').then(() => { if (!LIVE.fires) LIVE.fires = (window.GEO_FIRES || {}).pts || []; kpiSoon(); }).catch(() => {}); }, 2500);
 
 /* ---------- Cuba crisis (temporary tab): everything it needs lives here; data/cuba.js, data/cuba-ref.json, tools/build_cuba.py ---------- */
 const CUBA = {}; let cubaP = null;
@@ -2524,8 +2538,8 @@ const cuCol = x => x.kind === 'custrike' ? '#ff483a' : x.kind === 'cufaa' ? CU_A
 const cuWhen = s => new Date(s).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 function loadCuba() {
   if (cubaP) return cubaP;
-  const ref = CUBA.sites ? Promise.resolve(null) : fetch('data/cuba-ref.json?' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null);
-  cubaP = Promise.all([loadScript('data/cuba.js?' + Math.floor(Date.now() / 3e5)).catch(() => {}), ref]).then(([, R]) => {
+  const ref = CUBA.sites ? Promise.resolve(null) : fetchData('cuba-ref.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  cubaP = Promise.all([loadData('cuba.js').catch(() => {}), ref]).then(([, R]) => {
     const G = window.GEO_CUBA, reg = x => { byId.set(x.id, x); return x; };
     if (R) {
       CUBA.strike = reg({...R.strike, id: -760000, kind: 'custrike', placed: true});
@@ -2875,7 +2889,7 @@ function renderLayers() {
       + row('fires', 'Fires and heat', dot('#ffd60a'), '', 'NASA satellite detections, last 48 hours'))
       + skySection()
       + section('cul', 'Labels', `<div class="lnote"><b style="color:${CU_REL.confirmed.hex}">Confirmed</b>: the named source was opened and says so.</div><div class="lnote"><b style="color:${CU_REL.reported.hex}">One report</b>: a single named source, not confirmed.</div><div class="lnote"><b style="color:${CU_REL.news.hex}">Headline</b>: straight from the outlet, not checked.</div>`)
-      + section('cus', 'Sources', '<div class="lnote">Event log: <a href="https://cubasitrep.com/log" target="_blank" rel="noopener">Cuba Sitrep</a>, linked to the original source. Headlines: BBC, France 24, Al Jazeera, NPR, CBS, UN News, The Guardian and the World news feed. Sites: CSIS, DoD. Refreshed every 30 minutes. The strike facts and the FAA flight ban are checked by hand. Not for travel or safety decisions.</div>', false);
+      + section('cus', 'Sources', '<div class="lnote">Event log: <a href="https://cubasitrep.com/log" target="_blank" rel="noopener">Cuba Sitrep</a>, linked to the original source. Headlines: BBC, France 24, Al Jazeera, NPR, CBS, UN News, The Guardian and the World news feed. Sites: CSIS, DoD. Collected about every 15 minutes. The strike facts and the FAA flight ban are checked by hand. Not for travel or safety decisions.</div>', false);
     return;
   }
   if (S.theatre === 'news') {
@@ -3273,12 +3287,26 @@ addEventListener('unhandledrejection', e => toast('Error: ' + ((e.reason && e.re
 
 /* ---------- helpers ---------- */
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => { s.remove(); res(); }; s.onerror = () => { s.remove(); rej(new Error('Could not load ' + src)); }; document.head.append(s); }); }
+/* ---------- fresh data ----------
+   data/status.json (tools/collect.py) says when the last round of collecting ended and gives every data file a version that changes only with its content.
+   Files are asked for by that version: a new one always comes from the site, an unchanged one from the browser's own copy. */
+function freshRead() {
+  FRESH.read = Date.now();
+  return fetch('data/status.json?' + Math.floor(Date.now() / 15e3), {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => { FRESH.v = j.v || {}; FRESH.src = j.src || {}; FRESH.at = j.at; FRESH.ok = true; }).catch(() => { FRESH.ok = false; });
+}
+const freshReady = () => Promise.race([FRESH.p, new Promise(r => setTimeout(r, 2500))]);   // a slow status file holds nothing up
+const stampOf = f => FRESH.got[f] = FRESH.v[f] || Math.floor(Date.now() / 6e5);
+const tried = f => e => { FRESH.got[f] = ''; throw e; };   // did not load: asked for again at the next look
+const loadData = f => freshReady().then(() => loadScript(`data/${f}?${stampOf(f)}`)).catch(tried(f));
+const fetchData = f => freshReady().then(() => fetch(`data/${f}?${stampOf(f)}`)).then(r => { if (!r.ok) throw new Error(r.status); return r; }).catch(tried(f));
 function bootError(msg) { const b = $('#boot'); if (!b) return; b.classList.remove('gone'); b.classList.add('err'); $('#bootMsg').textContent = msg; }
+const READ_NAME = {map: 'Ukraine map', news: 'News', wire: 'S2 Wire', s2: 'S2 incidents', cuba: 'Cuba', na: 'White House, orders, borders, markets', airspace: 'Airspace', articles: 'Articles', fires: 'NASA heat detections', alerts: 'Bombshells'};
 function syncText() {
-  const mins = Math.round((Date.now() - new Date(D.meta.built)) / 6e4);
-  const ago = mins < 60 ? `${mins}m ago` : mins < 2880 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
-  $('#syncText').textContent = 'Synced ' + ago;
-  $('#syncText').parentElement.title = `${events.length.toLocaleString()} reports from 2 maps\n${D.meta.title}\n${D.meta.credit}`;
+  const since = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4)); return m < 60 ? `${m}m ago` : m < 2880 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+  const late = Object.entries(FRESH.src).filter(([k, o]) => READ_NAME[k] && (!o.ok || Date.now() - new Date(o.ok) > 36e5));
+  $('#syncText').textContent = 'Synced ' + since(FRESH.at || D.meta.built);
+  $('#syncText').parentElement.title = [`Ukraine map last changed ${since(D.meta.built)}: ${events.length.toLocaleString()} reports from 2 maps`, ...late.map(([k, o]) => `${READ_NAME[k]}: ${o.ok ? 'last read ' + since(o.ok) : 'not read yet'}`), D.meta.title, D.meta.credit].join('\n');
 }
 
 /* ---------- boot ---------- */
@@ -3292,7 +3320,7 @@ const wallBoot = !!LS.get('vantage.cmd', '') && !isPhone();
 const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
 fontsP
   .then(() => M.init())
-  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (!wallBoot) awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net', 'sea', 'nota', 'bases'].forEach(k => S.layers[k] && liveToggle(k)); renderDock();
+  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); freshReady().then(() => whenStill(takeFresh)); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (!wallBoot) awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net', 'sea', 'nota', 'bases'].forEach(k => S.layers[k] && liveToggle(k)); renderDock();
     // a screen left in Command view comes straight back to it, behind the loading screen
     const show = () => $('#boot').classList.add('gone'); if (wallBoot) Promise.race([Promise.allSettled([incP, wireP, newsP, naP]).then(() => CMDV.toggle(true)), new Promise(r => setTimeout(r, 12000))]).then(show); else setTimeout(show, 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'The map failed to load.'); });

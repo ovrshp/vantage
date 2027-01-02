@@ -12,7 +12,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 ## Access for the next chat
 - **GitHub:** attach the repo `ovrshp/vantage` with push access (the add-repo tool), then clone it. Commit as `ovrshp <ovrshp@users.noreply.github.com>`. Before each push, run `git fetch origin main && git rebase --autostash FETCH_HEAD`, because the collectors commit data every few minutes.
 - **Repository secrets** (GitHub → Settings → Secrets; never put them in code):
-  - `FIRMS_KEY`: the NASA FIRMS key, used by `fires.yml`.
+  - `FIRMS_KEY`: the NASA FIRMS key, used by `collect.yml`.
   - `AISSTREAM_KEY`: not used. AISStream closes on 31 Dec 2026; ships come from Open Waters AIS instead, which needs no key.
 - **Google Maps key:** in `config.js`, public by design, now only for the "View in 3D" close-up, which loads Google when it is opened. It is a Maps Demo Key capped at 100 loads a day; the map itself no longer uses Google (30 Dec 2026), so running out only makes 3D say so. Tests should still block `maps.googleapis.com`.
 - **Cloudflare relay for live flights:** `https://vantage-relay.peppethefroggo.workers.dev`. It forwards adsb.lol and only answers requests from ovrshp.github.io.
@@ -28,26 +28,38 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
   - **Credit line:** `#credit`, in the `--foot` strip. It is a condition of both sources: never hide it.
   - **Zoom:** `M.map` is a small wrapper that keeps Google's zoom numbers (MapLibre's are one lower), so every threshold in `app.js` still holds.
 - **Data:** the `data/*.js|json` files, written by GitHub Actions workflows in `.github/workflows` from the scripts in `tools/`.
-  - **Schedules are staggered:** GitHub Pages allows about 10 builds an hour.
+  - **One commit per round:** GitHub Pages asks for at most 10 builds an hour, and every commit is a build.
   - **Push retry:** every workflow uses the same retry loop: `git pull --rebase -X theirs && git push`, up to 5 times.
+
+**Everything that changes during the day is one round, about every 15 minutes** (Pavle, 1 Jan 2027: "update the information and data sets every 15 minutes or every time someone launches North Star"). `tools/collect.py` runs these side by side, and `collect.yml` publishes the result as one commit:
+
+| Script | Output |
+|---|---|
+| build_data.py | data/data.js (Ukraine My Maps) |
+| build_s2.py | data/s2.js, data/s2icons.json |
+| build_wire.py | data/wire.js (S2 "The Wire" + library) |
+| build_news.py | data/news.js (Disclose.tv + AF Post) |
+| build_alerts.py | data/alerts.json (news bombshells, picked from news.js and wire.js) |
+| build_na.py | data/na.js (White House, Federal Register, Canada PM, border waits, markets) |
+| build_cuba.py | data/cuba.js (Cuba Sitrep event log + seven newsroom feeds) |
+| build_airspace.py | data/airspace.json (FAA closures, EASA conflict-zone warnings), data/sua.json (FAA training areas, once a day) |
+| build_articles.py | data/articles.json, data/articles/*.json (whole articles from publishers that allow republishing) |
+| build_fires.py | data/fires.js (NASA FIRMS) |
+
+- **A new source that changes during the day** goes in `JOBS` in `collect.py`, its file in `FEEDS` in `app.js`, and its script in the `push` paths of `collect.yml`. Do not give it a workflow of its own.
+- **One source cannot hurt another:** a collector that fails, hangs or comes back with far fewer entries has its files put back. `data/status.json` records per source when it was last read and, while it fails, why.
+- **The rhythm:** GitHub starts scheduled runs late and skips many (the old half-hourly ones came about once an hour), so the job `next` starts the following round after the wait timer of the `next-round` environment (Settings > Environments, 12 minutes; waiting uses no machine). `clock-1` to `clock-4` start rounds as well, in case that chain breaks or the timer is missing; a round within 9 minutes of the last one ends at once. Do not replace this with a job that sleeps: it would hold a GitHub machine around the clock, which its terms ask not to do.
+- **On a branch** a push that touches a collector runs a full round without publishing it, which is how to test one.
+- **How the page keeps up:** it reads `data/status.json` at launch, every two minutes, and whenever the app comes back to the front, and asks for each file by the version given there (`loadData`, `fetchData`, `takeFresh` in `app.js`). Only files whose content changed are loaded again. Without the status file it reads everything every ten minutes. "Synced" in the top bar is the end of the last round; hovering names any source not read for over an hour.
+- **Nothing to gain from 15 minutes:** the sources below publish daily, monthly or yearly, so they keep their own slower workflows.
 
 | Workflow | Script | Output | Schedule |
 |---|---|---|---|
-| sync-map | build_data.py | data/data.js (Ukraine My Maps) | frequent |
-| s2 | build_s2.py | data/s2.js, data/s2icons.json | every 30 min |
 | s2ref | build_s2.py ref | data/ref-iran/world/us.json | weekly (Mon) |
-| wire | build_wire.py | data/wire.js (S2 "The Wire" + library) | every 2 h |
-| news | build_news.py | data/news.js (Disclose.tv + AF Post) | every 30 min |
-| news | build_alerts.py | data/alerts.json (news bombshells, picked from news.js and wire.js) | right after build_news.py |
-| na | build_na.py | data/na.js (White House, Federal Register, Canada PM, border waits, markets) | :02/:32 |
 | politics | build_politics.py | data/politics.js (who governs) | 6 h |
 | demog | build_demog.py | data/demog.js (Eurostat, UN/World Bank) | daily-ish |
 | census | build_census.py | data/census.js (UK Census 2021) | rarely |
-| cuba | build_cuba.py | data/cuba.js (Cuba Sitrep event log + seven newsroom feeds) | :27/:57 |
-| airspace | build_airspace.py | data/airspace.json (FAA closures, EASA conflict-zone warnings), data/sua.json (FAA training areas, once a day) | :12/:42 |
 | bases | build_bases.py | data/bases.json (positions for the hand-picked list in tools/bases.txt) | monthly |
-| articles | build_articles.py | data/articles.json, data/articles/*.json (whole articles from publishers that allow republishing) | every 2 h at :47 |
-| fires | build_fires.py | data/fires.js (NASA FIRMS) | frequent |
 | econ | build_econ.py | data/econ.js (IMF WEO, World Bank fallback, US Treasury) | daily 14:23 UTC |
 | trust | build_trust.py | data/trust.js (GDP trust check: night lights vs reported growth, V-Dem, World Bank SPI; reads data/econ.js) | Mondays 15:41 UTC |
 
@@ -145,7 +157,7 @@ By itself it plays one thing, over and over: **the briefing**, a news report tha
 - **Where something happened** (`Briefing.where`): a pin only when the source gave an exact spot. A headline that names a city, region, sea or country gets a dashed ring or the country's outline and the words "Exact spot not given". Only headlines about an event count, not talk, plans or background after "after"; a country counts only when the event is in it. When unsure it returns null and the story is left out. After changing the word lists or place lists run `node tools/test_briefing.js`.
 - **Which places** (`reelStops`): last 24 hours, at most 12 places and 3 from the Ukraine map; when there are fewer than 8, the days before fill it up with their own dates. One story once (`SameStory.group`), one stop per place ("Also here"), and the next stop is preferably far away. Each kind of report keeps its own pin.
 - **Changing to another scene:** `turn()` fades the drawing (`body.cut`), holds the map (`M.hold`), swaps the data, moves the camera, then fades in once the layers are ready. Scenes without a map sit on a veil (`body.veil`). Satellite tiles for the next stop are fetched ahead (`warm`), and a coarse world picture lies under the sharp one (`under`), so the ground is never black. A scene that throws is skipped, never left hanging.
-- **Fresh data without a reload:** `loadFront()` re-reads the Ukraine data every 30 minutes in place; the other sources keep their own timers. The page reloads by itself only when a newer app version is out and the browser is not in full screen (a reload would drop full screen); otherwise an Update button appears. It also reloads if the graphics card drops the map, at most every 10 minutes.
+- **Fresh data without a reload:** `takeFresh()` swaps in whatever the last round brought, in place, once the camera stands still. The page reloads by itself only when a newer app version is out and the browser is not in full screen (a reload would drop full screen); otherwise an Update button appears. It also reloads if the graphics card drops the map, at most every 10 minutes.
 - **Bombshells:** a new one is told at once as a shot of its own with a red label, then the briefing goes on with the next place. Its bar waits at the top left for 5 minutes.
 - **Hands on:** a click or scroll holds the scene for 90 seconds; Space pauses; arrow keys change place; Exit leaves. Controls hide after 5 seconds.
 - **Leaving** puts back the tab, lens, panel and filters the reader had. Nothing the wall shows is saved over them.

@@ -456,7 +456,7 @@ def main():
     if uacm:
         payload["geos"] = uacm["geos"]; payload["front"] = uacm["front"]; meta["second"] = uacm["meta"]
         (OUT / "archive.js").write_text("window.GEO_ARCHIVE=" + json.dumps(uacm["archive"], ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
-    # keep the old timestamp when nothing changed, so the hourly sync doesn't commit no-op updates
+    # keep the old timestamp when nothing changed, so a sync doesn't commit no-op updates
     old = OUT / "data.js"
     if old.exists():
         try:

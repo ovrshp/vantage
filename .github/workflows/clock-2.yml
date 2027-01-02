@@ -1,0 +1,12 @@
+# Starts a round of collect.yml when one is due. Four of these, because GitHub skips many scheduled runs of any one workflow.
+name: Clock 2
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+permissions:
+  contents: write
+  actions: write
+jobs:
+  round:
+    uses: ./.github/workflows/collect.yml
+    secrets: inherit
