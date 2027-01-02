@@ -173,15 +173,16 @@ Live incidents from open sources as one GeoJSON FeatureCollection (Pavle, 1 Jan 
 - **Use:** `createIncidentFeed({onUpdate: c => …}).start()`. `c.features` is the merged list, newest first; `c.sources` says per source when it was last read, how many incidents, and why it failed. Read in the browser, kept in memory only. A new source needs its host in `connect-src`, its `credit` shown, and a line in `LI_SRC`. `tools/bump.sh` stamps the module files.
 - **Files:** `types.js` (the schema and its check), `feed.js` (pace, memory, failures, merging), `adapters/*.js` (one per source: `read` fetches, `normalize` only converts). A new source is a new adapter in the list in `index.js`. Test: `node tools/test_incidents.mjs` (`--live` also reads the real sources).
 - **Schema:** `properties` has exactly the nine fields Pavle set. What they cannot say sits beside them: `where.precision` (`intersection`, `area`, `city`), `area` (the outline of a weather alert) and `until`. A `city` is not an exact place: never an ordinary pin.
+- **No wildfires for now** (Pavle, 2 Jan 2027: "I dont actually really want to track any wildifres for the time being"; also no San Francisco or Seattle feeds). Fire-weather alerts and wildfire evacuations are left out, wildfire stories get no pin or front-page place (still in the News tab), and the NASA heat layer shows only in the Ukraine and Iran tabs, where it is a trace of strikes. To bring them back set `WILDFIRES` to true in `app.js`, `incidents/adapters/nws.js` and `tools/headline.py`. Toronto fire calls are city fires and stay.
 - **Pace:** police and weather every 2 minutes, GDELT every 15, only while the page is in view. A source that fails waits longer each time and keeps its last good answer for a while (`dropAfter`).
 
 | Source | State | What to know |
 |---|---|---|
-| Toronto Police | built | About the last 4 hours of calls, nearest crossing. Browser can read it. The ArcGIS layer `C4S_Public_NoGO` is the live one; `..._TPS_Website` stopped in 2022. Row numbers change at every refresh, so the id is time + type + place. |
+| Toronto Police | built | About the last 4 hours of calls, nearest crossing. Republished about every 20 minutes. Browser can read it. The ArcGIS layer `C4S_Public_NoGO` is the live one; `..._TPS_Website` stopped in 2022. Row numbers change at every refresh, so the id is time + type + place. |
 | US weather service | built | Extreme and Severe alerts plus civil emergencies. Most have no outline: the point comes from `data/nws-zones.json` (`build_nws_zones.py`, monthly). Child abduction alerts are linked, names are not copied. |
 | GDELT | built | The GEO 2.0 API is gone (404) and DOC 2.0 gives no places, so it reads the 15-minute event files from GDELT's bucket. Single entries are often wrong: an event needs 3 outlets with 3 different articles in one town. |
-| San Francisco police | possible | `data.sf.gov/resource/gnap-fj3t` (the old data.sfgov.org address redirects and fails in browsers). About 10 to 20 minutes behind, nearest crossing. |
-| Seattle fire and medical | possible | `data.seattle.gov/resource/kzjm-xkqj`, live. |
+| San Francisco police | declined by Pavle | `data.sf.gov/resource/gnap-fj3t` (the old data.sfgov.org address redirects and fails in browsers). About 10 to 20 minutes behind, nearest crossing. |
+| Seattle fire and medical | declined by Pavle | `data.seattle.gov/resource/kzjm-xkqj`, live. |
 | Chicago, New York police | not live | Chicago is about a week behind, New York about three months. |
 | Toronto fire calls | needs work | `toronto.ca/data/fire/livecad.xml`, live, but closed to browsers and without coordinates (street names, or only a postal area for medical calls). |
 | Toronto road closures | needs the collector or the relay | `secure.toronto.ca/opendata/cart/road_restrictions/v3`, has coordinates, closed to browsers. |

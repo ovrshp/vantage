@@ -10,6 +10,9 @@ import datetime, json, re, sys
 from pathlib import Path
 
 PER_DAY, LEAST = 6, 4
+# Pavle, 2 Jan 2027: no wildfires "for the time being". A fire lit by an attack is still an attack. They stay readable in the News tab.
+WILDFIRES = False
+WILD = re.compile(r"\b(?:wild|bush|forest) ?fires?\b", re.I)
 
 WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
 NUM = r"(\d{1,3}(?:,\d{3})+|\d+|" + "|".join(WORDS) + r"|dozens|scores|hundreds|thousands)"
@@ -42,6 +45,8 @@ SMALL = re.compile(r"\b(stud(?:y|ies)|flaws?|vulnerabilit\w+|report finds|survey
 IDIOM = re.compile(r"\b(?:strikes? (?:an? )?(?:\w+ )?deals?|(?:nationwide|general|hunger|labou?r|doctors'?|workers'?) strikes?|strike action|on strike|trade truce|oil holds?.*|two-day rally|supply risks?)\b", re.I)
 CRIME = re.compile(r"\b(shooting|stabb\w+|gunman|gunmen|police officer|mall|school|car ramming)\b", re.I)
 
+ATTACK = re.compile(r"\b(air ?strikes?|strikes|struck|attack\w*|bomb\w*|missiles?|drones?|rockets?|shelling|arson)\b", re.I)
+
 
 def toll(t):
     best = 0
@@ -56,6 +61,7 @@ def toll(t):
 def score(a, solid, alerted):
     t = IDIOM.sub(" ", a["t"])
     if a.get("key") in alerted or a.get("url") in alerted: return 20.0
+    if not WILDFIRES and WILD.search(t) and not ATTACK.search(t): return 0.0
     k, move = toll(t), max([p for p, rx in MOVES if rx.search(t)] or [0])
     if not k and not move: return 0.0
     n = len({o.lower() for o in a.get("o") or []} & solid)

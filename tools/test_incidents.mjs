@@ -47,6 +47,8 @@ const zones = {forecast: {UTZ122: [-113, 37], UTZ123: [-112, 37], UTZ124: [-110.
 {
   const L = fits(nws().normalize({zones, alerts: [alert('High Wind Warning', 'Severe'), alert('Flash Flood Warning', 'Extreme', {}, SQUARE), alert('Child Abduction Emergency', 'Unknown', {description: 'Jane Doe, 7, taken by John Doe', affectedZones: ['https://api.weather.gov/zones/county/KYC001']}), alert('Hydrologic Outlook', 'Unknown'), alert('Winter Storm Warning', 'Severe', {expires: '2027-01-01T20:00:00-07:00'}), alert('Flood Watch', 'Severe', {affectedZones: ['https://api.weather.gov/zones/forecast/XXZ999']})]}, NOW));
   assert.deepEqual(L.map(f => f.properties.title), ['High Wind Warning, Southwest Utah and 1 more', 'Flash Flood Warning, Southwest Utah and 1 more', 'Child Abduction Emergency, Southwest Utah and 1 more'], 'outlooks, expired alerts and alerts without a place are left out');
+  const put = (e, sev, description) => alert(e, sev, {description}, SQUARE), kept = nws().normalize({zones, alerts: [put('Red Flag Warning', 'Severe'), put('Fire Warning', 'Unknown'), put('Evacuation Immediate', 'Unknown', 'A wildfire is moving toward the town'), put('Evacuation Immediate', 'Unknown', 'The dam may fail'), put('Flash Flood Warning', 'Severe', 'Flooding below the scar of a wildfire')]}, NOW);
+  assert.deepEqual(kept.map(f => f.properties.title.split(',')[0]), ['Evacuation Immediate', 'Flash Flood Warning'], 'no wildfires for now');
   assert.deepEqual(L[0].geometry.coordinates, [-112, 37], 'the zone nearest the middle');
   assert.equal(L[0].properties.timestamp, '2027-01-02T03:39:00.000Z');
   assert.equal(L[0].until, '2027-01-02T09:00:00.000Z');
