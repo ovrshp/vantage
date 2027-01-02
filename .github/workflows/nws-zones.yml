@@ -1,0 +1,26 @@
+name: US weather zones
+on:
+  push:
+    paths: ["tools/build_nws_zones.py", ".github/workflows/nws-zones.yml"]
+  schedule:
+    - cron: "34 6 2 * *"   # monthly
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: "nws-zones-${{ github.ref }}", cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Read the zone files
+        run: python tools/build_nws_zones.py
+      - name: Commit if changed
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/nws-zones.json
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Weather zones $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi
