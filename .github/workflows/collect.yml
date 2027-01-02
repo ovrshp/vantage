@@ -23,6 +23,7 @@ on:
       - "tools/build_airspace.py"
       - "tools/build_articles.py"
       - "tools/build_fires.py"
+      - "tools/build_wars.py"
       - "tools/places.py"
       - "tools/sites.json"
       - "tools/headline.py"

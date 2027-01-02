@@ -1,6 +1,6 @@
 // Toronto Police Service, Calls for Service: the calls of about the last four hours, at the nearest crossing.
-import {feature, MIN} from '../types.js?v=1798867124';
-import {get} from '../http.js?v=1798867124';
+import {feature, MIN} from '../types.js?v=1798870829';
+import {get} from '../http.js?v=1798870829';
 
 const URL_ = 'https://services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/C4S_Public_NoGO/FeatureServer/0/query?where=1%3D1&outFields=OCCURRENCE_TIME,DIVISION,CALL_TYPE_CODE,CALL_TYPE,CROSS_STREETS&outSR=4326&f=geojson';
 const PAGE = 'https://www.tps.ca/data-maps/';

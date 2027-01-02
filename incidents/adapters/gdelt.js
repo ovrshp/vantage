@@ -3,9 +3,9 @@
 //
 // A single GDELT entry is often wrong: a firefighter "fights", a novel's killer is an attack, Geneva in New York lands in Switzerland.
 // So an entry counts only when several outlets, each in its own article, report the same kind of event in the same town. Even then it is a lead, never an exact place.
-import {feature, MIN} from '../types.js?v=1798867124';
-import {get, SourceError} from '../http.js?v=1798867124';
-import {unzip} from '../unzip.js?v=1798867124';
+import {feature, MIN} from '../types.js?v=1798870829';
+import {get, SourceError} from '../http.js?v=1798870829';
+import {unzip} from '../unzip.js?v=1798870829';
 
 const BUCKET = 'https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/';
 const WINDOW = 12;          // files kept in memory: three hours
