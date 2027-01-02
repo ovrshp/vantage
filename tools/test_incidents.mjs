@@ -116,7 +116,7 @@ const inc = (id, timestamp, o = {}) => ({type: 'Feature', geometry: {type: 'Poin
   t += 60 * MIN; assert.equal(feed.collection().features.length, 0, 'an answer that is too old leaves the map');
   console.warn = warn;
 }
-// --- emojis
+// --- symbols
 {
   const k = (title, source = 'TPS_CAD') => kindOf({properties: {title, source}});
   for (const [t, want] of Object.entries({'Shooting': 'gun', 'Sound of gunshots': 'gun', 'Person with a gun': 'gun', 'Person with a knife': 'knife', 'Stabbing': 'knife', 'Explosion': 'boom', 'Bomb threat': 'bomb', 'Fire': 'fire', 'Fire alarm': 'fire', 'Personal injury collision': 'crash', 'Impaired driver': 'crash', 'Break & enter in progress': 'door', 'Robbery': 'theft', 'Assault just occurred': 'fist', 'Fight': 'fist', 'Dispute': 'anger', 'Missing vulnerable person': 'search', 'Demonstration': 'protest', 'Hazard': 'works', 'Unknown trouble': 'question', 'Check well-being': 'police'})) assert.equal(k(t), want, t);

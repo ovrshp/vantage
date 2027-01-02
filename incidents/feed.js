@@ -1,5 +1,5 @@
 // Reads every source at its own pace, keeps the last good answer in memory, and merges them into one collection.
-import {problem} from './types.js?v=1798865008';
+import {problem} from './types.js?v=1798867124';
 
 /** One entry per id. The later one wins: sources correct their own entries. Newest first. */
 export function merge(lists) {
