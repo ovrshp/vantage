@@ -184,6 +184,9 @@ def main():
         if m and m.group(1) in MONTHS:
             wires.append((datetime.date(int(m.group(3)), MONTHS[m.group(1)], int(m.group(2))), k))
     wires.sort(reverse=True)
+    f = OUT / "wire.js"
+    try: had = {r["d"]: r for r in json.loads(f.read_text("utf-8")[len("window.GEO_WIRE="):].rstrip().rstrip(";"))["reports"]}
+    except (OSError, ValueError, KeyError): had = {}
     reports = []
     for d, k in wires[:KEEP]:
         try:
@@ -192,6 +195,7 @@ def main():
                 reports.append(r)
         except Exception as e:
             print("skip", k, e)
+            if d.isoformat() in had: reports.append(had[d.isoformat()])   # one page that would not load: keep the copy from last time
     # a pin only when the paragraph itself names an exact place; its heading ("Middle East", "Cuba") is not one
     P = Places()
     for r in reports:
@@ -209,7 +213,6 @@ def main():
             lib.append({"t": name, "u": pub_url(k) if k.endswith(".md") else PUB + "/".join(urllib.parse.quote(s) for s in k.split("/")), "pdf": k.endswith(".pdf"),
                         "kind": "Field manual" if re.search(r"ATP|FM |TC ", name) else "Guide" if "GhostNet" in k else "Briefing" if "Rapid Intelligence" in k else "Tools" if "/Links/" in k else "Template"})
     out = {"source": "S2 Underground · The Wire", "home": PUB, "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "reports": reports, "library": lib}
-    f = OUT / "wire.js"
     if f.exists():
         try:
             prev = json.loads(f.read_text("utf-8")[len("window.GEO_WIRE="):].rstrip().rstrip(";"))

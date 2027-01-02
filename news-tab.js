@@ -13,7 +13,7 @@ root.NewsTab = function (A) {
   /* ---------- loading ---------- */
   function load(fresh) {
     if (fresh) N.artP = null;
-    N.artP = N.artP || json('data/articles.json' + stamp()).then(d => { N.arts = d; N.all = null; render(); }).catch(() => { N.artP = null; N.arts = N.arts || {pubs: {}, items: []}; render(); });
+    N.artP = N.artP || A.fetchData('articles.json').then(r => r.json()).then(d => { N.arts = d; N.all = null; render(); }).catch(() => { N.artP = null; N.arts = N.arts || {pubs: {}, items: []}; render(); });
     N.pubP = N.pubP || json('data/publishers.json' + stamp()).then(d => { N.pubs = book(d); N.all = null; render(); }).catch(() => { N.pubP = null; N.pubs = N.pubs || book({publishers: {}}); render(); });
   }
   // look an outlet up by its web address first, then by any name it goes under
