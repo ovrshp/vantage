@@ -173,7 +173,8 @@ World > **Wars**, beside Events, Economy and Power (Pavle, 2 Jan 2027: three mor
 - **Source:** each war is one Google My Map, read every round by `tools/build_wars.py`, which keeps its layers, colours and icons. `WARS` there says which folder, and which names in it, make one switch; a folder nobody listed comes through under its own name. The viewer page tells when the author last changed the map.
 - **To add a war:** an entry in `WARS` (build_wars.py) and one in `TEXT` (wars.js). `TEXT` has the two-line summary, which is written by hand from the linked reports and carries its date: check it when the situation changes.
 - **Age is shown:** a map unchanged for more than 30 days gets an amber line with its date. The maps are one person's drawing, so every card says Mixed reliability.
-- **Left out on purpose:** pins in another country (the Haiti map also holds six in Havana) and, in Yemen's older town list, the places already in the newer one. That older list starts switched off.
+- **Left out on purpose:** pins in another country and, in Yemen's older town list, the places already in the newer one. That older list starts switched off.
+- **Havana pins:** the Haiti map also holds pins in the Port of Havana. `build_wars.py` writes them to `data/cuba-pins.json` and the Cuba tab draws them (Pavle, 2 Jan 2027): switch `cu_map`, visible from zoom 14 because they stand metres apart, and listed in the strike's card.
 - **Names follow what is happening:** El Salvador's soldiers are in Haiti by agreement with its government, and Ethiopia and Eritrea are not in open war, so neither is called a war between the two.
 - Nothing else from World is drawn here; the air, sea, fires and bases switches still work. Test: `node tools/test_wars.js`.
 

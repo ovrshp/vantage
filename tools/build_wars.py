@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The wars under World > Wars, each a Google My Map kept by a volunteer -> ../data/wars.json
+The Haiti map also holds pins in Havana, for the Cuba tab -> ../data/cuba-pins.json
 
   python3 tools/build_wars.py                    downloads every map (KMZ) from Google
   python3 tools/build_wars.py haiti=map.kmz ...  or local files, only those wars
@@ -13,6 +14,7 @@ from pathlib import Path
 from build_data import NS, clean_desc, coords, kml_color, parse_date, simplify, text
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "wars.json"
+CUBA_OUT, CUBA_BOX = OUT.with_name("cuba-pins.json"), (19.5, -85.2, 24, -79.5)   # the Haiti map's pins in Cuba
 VIEW = "https://www.google.com/maps/d/viewer?mid="
 # a layer: (key, name in the app, folder, names in that folder, [off = starts switched off])
 WARS = {
@@ -103,9 +105,9 @@ def read_map(raw, conf, icons, today):
     if zf: raw = zf.read(next(n for n in zf.namelist() if n.lower().endswith(".kml")))
     doc = ET.fromstring(raw).find("k:Document", NS)
     st, layers, box = styles_of(doc), list(conf["layers"]), conf.get("box")
-    areas, lines, points, seen, away = [], [], [], {}, 0
+    areas, lines, points, seen, away = [], [], [], {}, []
 
-    def icon(href):
+    def icon(href, icons=icons):
         if not zf or not href.startswith("images/"): return None
         from PIL import Image
         im = Image.open(io.BytesIO(zf.read(href))).convert("RGBA")
@@ -124,7 +126,7 @@ def read_map(raw, conf, icons, today):
             if pt is not None:
                 lng, lat = coords(pt.text, 5)[0]
                 if box and not (box[0] <= lat <= box[2] and box[1] <= lng <= box[3]):   # another country's pins on the same map
-                    away += 1; continue
+                    away.append((lng, lat, name, pm, s, surl)); continue
             g = pick(layers, fname, name)
             if not g:
                 g = f"f{fi}"; layers.append((g, fname, "^" + re.escape(fname) + "$", ""))
@@ -158,8 +160,14 @@ def read_map(raw, conf, icons, today):
     if not areas: raise ValueError("the map came back without areas")
     areas.sort(key=lambda a: -a["km"])   # small areas on top, so each can be seen and clicked
     used = {x["g"] for x in areas + lines + points}
-    if away: print(f"  {away} pins outside the country left out")
-    return {"title": text(doc, "k:name"), "layers": [{"k": l[0], "n": l[1], **({"off": 1} if "off" in l[4:] else {})} for l in layers if l[0] in used], "areas": areas, "lines": lines, "points": points}
+    cuba, cicons = [], []
+    for lng, lat, name, pm, s, surl in away:
+        if not (CUBA_BOX[0] <= lat <= CUBA_BOX[2] and CUBA_BOX[1] <= lng <= CUBA_BOX[3]): continue
+        desc, links, imgs = clean_desc(text(pm, "k:description"))
+        cuba.append({"n": name, "lat": lat, "lng": lng, "ic": icon(s.get("href") or "", cicons), "s": (re.match(r"icon-(\d+)", surl) or [0, ""])[1],
+                     **{k: v for k, v in (("d", desc[:900]), ("l", links[:4]), ("img", imgs[:3])) if v}})
+    if away: print(f"  {len(away)} pins outside the country, {len(cuba)} of them in Cuba")
+    return {"cuba": {"icons": cicons, "pins": cuba}, "title": text(doc, "k:name"), "layers": [{"k": l[0], "n": l[1], **({"off": 1} if "off" in l[4:] else {})} for l in layers if l[0] in used], "areas": areas, "lines": lines, "points": points}
 
 
 def main(args):
@@ -178,7 +186,10 @@ def main(args):
             w = read_map(Path(local[k]).read_bytes() if local else get("https://www.google.com/maps/d/kml?mid=" + conf["mid"]), conf, icons, today)
             try: when = None if local else edited(get(VIEW + conf["mid"]).decode("utf-8", "replace"))
             except OSError as e: when = None; print("  no edit time:", e)
+            cuba = w.pop("cuba")
             w = {"k": k, "by": conf["by"], "src": VIEW + conf["mid"], "edited": when or was.get("edited"), **w, "icons": icons}
+            if k == "haiti":   # written even when empty: pins their author took down must go here too
+                CUBA_OUT.write_text(json.dumps({"by": w["by"], "src": w["src"], "edited": w["edited"], **cuba}, ensure_ascii=False, separators=(",", ":")), "utf-8")
             print(f"{k}: {w['title']!r}, edited {w['edited']}, {len(w['areas'])} areas, {len(w['lines'])} lines, {len(w['points'])} points, {len(icons)} icons; "
                   + ", ".join(f"{l['n']} {sum(x['g'] == l['k'] for x in w['areas'] + w['lines'] + w['points'])}" for l in w["layers"]))
         except Exception as e:   # one map gone or private must not take the others with it

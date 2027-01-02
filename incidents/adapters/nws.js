@@ -1,7 +1,7 @@
 // US National Weather Service: active severe weather and civil emergency alerts.
-import {feature, MIN} from '../types.js?v=1798870913';
-import {get} from '../http.js?v=1798870913';
-import {inside} from '../geometry.js?v=1798870913';
+import {feature, MIN} from '../types.js?v=1798871298';
+import {get} from '../http.js?v=1798871298';
+import {inside} from '../geometry.js?v=1798871298';
 
 const URL_ = 'https://api.weather.gov/alerts/active?status=actual&severity=Extreme,Severe,Unknown';
 const ZONES = 'data/nws-zones.json';     // tools/build_nws_zones.py
