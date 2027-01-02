@@ -62,7 +62,7 @@ const byId = new Map([...events, ...units, ...places, ...zones].map(x => [x.id, 
 /* ---------- state ---------- */
 const S = {
   theatre: 'ua', asyMode: 'wb', basemap: (() => { try { return localStorage.getItem('northstar.basemap') || 'sat'; } catch (_) { return 'sat'; } })(), q: '', when: 'week', custom: [null, null], selected: null, feedLimit: 120, list: [],
-  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_news: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true, cu_strike: true, cu_pins: true, cu_faa: true, cu_sites: true, sea: false, ships: true, nota: false, bases: false},
+  layers: {strike: true, ground: true, other: true, unit: true, infra: true, z_ru: true, z_occ2014: true, z_ua: true, z_contested: true, z_site: true, z_adv_ru: true, z_adv_ua: true, forts: false, lines: true, belt: true, front: true, geo: true, archive: false, unit2: true, asylum: false, wx: false, borders: true, fires: false, air: false, mil: false, gps: false, net: false, n_disclose: true, n_afpost: true, w_inc: true, w_wire: true, w_news: true, w_cab: false, w_pla: false, w_sau: false, us_pow: false, us_grid: false, us_pipe: false, us_mil: false, i_sites: true, i_infra: false, i_pipes: false, i_mines: true, cu_strike: true, cu_pins: true, cu_faa: true, cu_sites: true, cu_map: true, sea: false, ships: true, nota: false, bases: false},
 };
 try { const s = JSON.parse(localStorage.getItem('vantage.layers.v6') || 'null'); if (s) Object.assign(S.layers, s); S.theatre = localStorage.getItem('vantage.theatre') || 'ua'; } catch (_) {}
 S.layers.asylum = S.theatre === 'uk';
@@ -315,7 +315,7 @@ const M = {
   renderStatic() { if (S.layers.forts) this.loadForts(); this.draw(); },
   restyle() { this.draw(); },
   render(f) { this.setPoints(f); },
-  flyTo(x) { if (x.kind === 'war' && x.wt !== 'pt') { const wide = innerWidth > 1200; this.map.gl.fitBounds(WARS.box(x), {padding: isPhone() ? {top: 110, left: 30, right: 30, bottom: innerHeight * .5} : {top: 120, bottom: 130, left: 470, right: wide ? 470 : 60}, maxZoom: 12, duration: 1200}); return; } if (isCu(x)) { if (!x.placed && x.kind !== 'cufaa') return; this.map.panTo({lat: x.lat, lng: x.lng}); const z = {custrike: 13, cusite: 10, cufaa: 6.5, cuba: 8.5}[x.kind]; if (x.kind === 'cufaa' || this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); return; } if (x.kind === 'brief' || x.kind === 'wirerep' || ((x.kind === 'wire' || x.kind === 'news') && !x.placed)) return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); const zin = z => { if (this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); }; if (x.kind === 'wire' || x.kind === 'news') { zin(8.5); return; } if (x.kind === 'inc') { zin(8.5); return; } if (x.kind === 'ref') { zin(['cable', 'tx', 'pipe', 'mine'].includes(x.rk) ? 6.5 : 9.5); return; } if (x.kind === 'fire') { zin(9.5); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
+  flyTo(x) { if (x.kind === 'war' && x.wt !== 'pt') { const wide = innerWidth > 1200; this.map.gl.fitBounds(WARS.box(x), {padding: isPhone() ? {top: 110, left: 30, right: 30, bottom: innerHeight * .5} : {top: 120, bottom: 130, left: 470, right: wide ? 470 : 60}, maxZoom: 12, duration: 1200}); return; } if (isCu(x)) { if (!x.placed && x.kind !== 'cufaa') return; this.map.panTo({lat: x.lat, lng: x.lng}); const z = {custrike: cuMapPins() ? 15.5 : 13, cupin: 16, cusite: 10, cufaa: 6.5, cuba: 8.5}[x.kind]; if (x.kind === 'cufaa' || this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); return; } if (x.kind === 'brief' || x.kind === 'wirerep' || ((x.kind === 'wire' || x.kind === 'news') && !x.placed)) return; if (['ctry', 'fed', 'region', 'quake', 'bwt'].includes(x.kind)) { this.map.panTo({lat: x.lat, lng: x.lng}); const z = x.kind === 'quake' ? 6 : x.kind === 'bwt' ? 9 : ['RU', 'US', 'CA'].includes(x.code) || x.kind === 'fed' ? 3.4 : x.kind === 'region' ? 5 : 5.2; if (Math.abs(this.map.getZoom() - z) > 1.2) setTimeout(() => this.map.setZoom(z), 300); return; } this.map.panTo({lat: x.lat, lng: x.lng}); const zin = z => { if (this.map.getZoom() < z - .3) setTimeout(() => this.map.setZoom(z), 320); }; if (x.kind === 'wire' || x.kind === 'news') { zin(8.5); return; } if (x.kind === 'inc') { zin(8.5); return; } if (x.kind === 'ref') { zin(['cable', 'tx', 'pipe', 'mine'].includes(x.rk) ? 6.5 : 9.5); return; } if (x.kind === 'fire') { zin(9.5); return; } const z = x.kind === 'asylum' ? 8 : 11; if (this.map.getZoom() < z - 1) setTimeout(() => this.map.setZoom(z), 300); },
   // the left column covers part of the map, so the view is centred in what is left of it
   jump(lat, lng, zoom) { this.map.jumpTo({lat, lng, zoom}, !isPhone() && !document.body.classList.contains('bare') ? -210 : 0); },
   setBasemap(b) { this.map.setLook({sat: 'sat', map: 'map'}[b] || 'dark'); document.body.dataset.basemap = b; this.draw(); },
@@ -806,7 +806,7 @@ const TORONTO = [-79.38, 43.7];
 const liOn = () => S.layers.li && S.theatre === 'world' && !econOn();
 const liSub = f => [f.where.precision === 'intersection' ? f.where.name : '', LI_NAME[f.properties.source], ago(f.properties.timestamp)].filter(Boolean).join(' · ');
 function liToggle() {
-  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798870913').then(m => {
+  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798871236').then(m => {
     LI.kindOf = m.kindOf; LI.ART = m.ART; LI.feed = m.createIncidentFeed({awake: () => !document.hidden && liOn(), onUpdate: c => { LI.c = c; if (S.pane === 'layers' && S.theatre === 'world') renderLayers(); if (ready && liOn()) M.draw(); }}); LI.feed.start();
   }).catch(() => { LI.loading = null; toast('Live incidents could not be loaded.'); });
   else if (S.layers.li && LI.feed) LI.feed.refresh();
@@ -2232,7 +2232,7 @@ function geoDetail(x) {
 }
 
 /* ---------- Top of the day, Command view, While you were away ---------- */
-const THEATRE_OF = {event: 'ua', inc: 'world', wire: 'world', wirerep: 'world', news: 'world', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world', cuba: 'cuba', custrike: 'cuba', cusite: 'cuba', cufaa: 'cuba'};
+const THEATRE_OF = {event: 'ua', inc: 'world', wire: 'world', wirerep: 'world', news: 'world', brief: 'world', quake: 'world', bwt: 'world', region: 'world', fed: 'world', ctry: 'world', cuba: 'cuba', custrike: 'cuba', cusite: 'cuba', cufaa: 'cuba', cupin: 'cuba'};
 const KEYW = /captur|liberat|advanc|entered|encircl|killed|dead|casualt|ballistic|missile|kinzhal|iskander|kalibr|energy|power plant|substation|refinery|oil depot|kyiv|kharkiv|odesa|zaporizh|dnipro|pokrovsk|kostiantyniv|kramatorsk|sloviansk/i;
 function topItems(sinceMs, limit = 8) {
   const now = Date.now(), since = sinceMs || now - 1.5 * 864e5, out = [], t = dayNum(todayISO), sinceDay = dayNum(new Date(since).toISOString().slice(0, 10));
@@ -2279,7 +2279,7 @@ function refreshSources() { FRESH.full = Date.now(); for (const k of ['cuba', 'i
 // Command view waits for the camera to stand still before anything heavy is read
 const whenStill = f => CMDV.busy() ? setTimeout(() => whenStill(f), 1000) : f();
 // which file feeds what: a file this page has loaded is loaded again once status.json shows another version of it
-const FEEDS = {'cuba.js': 'cuba', 'cuba-ref.json': 'cuba', 's2.js': 'inc', 'wire.js': 'wire', 'news.js': 'news', 'na.js': 'na', 'politics.js': 'na', 'fires.js': 'fires', 'articles.json': 'articles', 'econ.js': 'econ', 'trust.js': 'econ', 'demog.js': 'dem', 'airspace.json': 'notes', 'wars.json': 'wars'};
+const FEEDS = {'cuba.js': 'cuba', 'cuba-ref.json': 'cuba', 'cuba-pins.json': 'cuba', 's2.js': 'inc', 'wire.js': 'wire', 'news.js': 'news', 'na.js': 'na', 'politics.js': 'na', 'fires.js': 'fires', 'articles.json': 'articles', 'econ.js': 'econ', 'trust.js': 'econ', 'demog.js': 'dem', 'airspace.json': 'notes', 'wars.json': 'wars'};
 function takeFresh() {
   if (!FRESH.ok) { if (Date.now() - FRESH.full > 10 * 6e4) { FRESH.v = {}; refreshSources(); } }   // no status file to go by: read everything every ten minutes, as before
   else {
@@ -2627,14 +2627,16 @@ const CU_CAT = {strike: ['Strike', '#ff483a'], mil: ['Military', '#5aa9ff'], air
 const CU_FILT = [['all', 'All'], ['confirmed', 'Confirmed'], ['mil', 'Military'], ['dip', 'Diplomacy'], ['life', 'Power & flights'], ['news', 'Headlines']];
 const CU_RX = /\b(cuba|cubans?|havana|guant[aá]namo|d[ií]az-canel)\b/i;
 const CU_AMBER = '#ffb02e', CU_SIDE = {cu: ['Cuba', '#ff7a6b'], us: ['United States', '#5aa9ff']};
-const isCu = x => /^cu(ba|strike|site|faa)$/.test(x.kind);
-const cuCol = x => x.kind === 'custrike' ? '#ff483a' : x.kind === 'cufaa' ? CU_AMBER : x.kind === 'cusite' ? CU_SIDE[x.side][1] : (CU_CAT[x.c] || CU_CAT.pol)[1];
+const isCu = x => /^cu(ba|strike|site|faa|pin)$/.test(x.kind);
+const cuCol = x => x.kind === 'cupin' ? '#79d8ee' : x.kind === 'custrike' ? '#ff483a' : x.kind === 'cufaa' ? CU_AMBER : x.kind === 'cusite' ? CU_SIDE[x.side][1] : (CU_CAT[x.c] || CU_CAT.pol)[1];
 const cuWhen = s => new Date(s).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 function loadCuba() {
   if (cubaP) return cubaP;
   const ref = CUBA.sites ? Promise.resolve(null) : fetchData('cuba-ref.json').then(r => r.ok ? r.json() : null).catch(() => null);
-  cubaP = Promise.all([loadData('cuba.js').catch(() => {}), ref]).then(([, R]) => {
+  const pins = fetchData('cuba-pins.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  cubaP = Promise.all([loadData('cuba.js').catch(() => {}), ref, pins]).then(([, R, P]) => {
     const G = window.GEO_CUBA, reg = x => { byId.set(x.id, x); return x; };
+    if (P) CUBA.map = {...P, pins: P.pins.map((p, i) => reg({...p, id: -761000 - i, kind: 'cupin', placed: true}))};
     if (R) {
       CUBA.strike = reg({...R.strike, id: -760000, kind: 'custrike', placed: true});
       const f = R.faa;
@@ -2653,6 +2655,8 @@ function loadCuba() {
 }
 // a flight-ban report newer than the hand-checked notice, from the log
 const faaNews = () => CUBA.faa && !faaOn() ? (CUBA.items || []).find(x => x.via && x.date > CUBA.faa.asof && /\bfaa\b|airspace/i.test(x.t) && !/routes?\b/i.test(x.t)) : null;
+// the volunteer map's pins stand metres apart in the port: they come in once the map is close enough to tell them apart
+const cuMapPins = () => S.layers.cu_map && CUBA.map ? CUBA.map.pins : null, cuMapOn = () => !!cuMapPins() && M.zoom >= 14;
 const faaOn = () => !!(CUBA.faa && (!CUBA.faa.end || new Date(CUBA.faa.end) > Date.now()));
 // the tracker's items plus the Cuba stories the World news feed already holds, each story once
 function cubaAll() {
@@ -2693,7 +2697,11 @@ function cubaLayers(sel) {
     out.push(new deck.IconLayer({id: 'cuba-pins', data: cubaPins(), pickable: true, sizeUnits: 'pixels', getPosition: d => [d.lng, d.lat], getPixelOffset: d => d.off, getIcon: d => newsPinIcon(d.n, d.k === act), getSize: d => newsPinIcon(d.n, d.k === act).height / NP_SCALE, updateTriggers: {getIcon: act, getSize: act}})); }
   if (L.cu_strike && CUBA.strike) {
     out.push(new deck.IconLayer({id: 'cuba-halo', data: [CUBA.strike], getPosition: d => [d.lng, d.lat], sizeUnits: 'pixels', getIcon: () => ({id: 'glow', url: GLOW, width: 128, height: 128, mask: true}), getSize: 84, getColor: hex('#ff3b30', 210)}));
-    out.push(new deck.IconLayer({id: 'cuba-strike', data: [CUBA.strike], pickable: true, sizeUnits: 'pixels', getPosition: d => [d.lng, d.lat], getIcon: () => ({id: 'cubastrike', url: badgeUri('strike', 'blast', ''), width: 64, height: 64}), getSize: 32}));
+    const shared = cuMapOn();   // one map pin points at the very same warehouse: the badge stands below it then
+    out.push(new deck.IconLayer({id: 'cuba-strike', data: [CUBA.strike], pickable: true, sizeUnits: 'pixels', getPosition: d => [d.lng, d.lat], getIcon: () => ({id: 'cubastrike', url: badgeUri('strike', 'blast', ''), width: 64, height: 64}), getSize: 32, getPixelOffset: shared ? [0, 20] : [0, 0], updateTriggers: {getPixelOffset: shared}}));
+  }
+  if (cuMapOn()) { const I = CUBA.map.icons;
+    out.push(new deck.IconLayer({id: 'cuba-map', data: CUBA.map.pins.filter(d => d.ic != null), pickable: true, sizeUnits: 'pixels', alphaCutoff: .05, getPosition: d => [d.lng, d.lat], getIcon: d => { const i = I[d.ic]; return {id: 'cm' + d.ic, url: i[0], width: i[1], height: i[2], anchorY: d.s === '1899' ? i[2] : i[2] / 2}; }, getSize: d => d.id === sel ? 46 : 32, updateTriggers: {getSize: sel}}));
   }
   return out;
 }
@@ -2701,6 +2709,7 @@ function cubaTip(id, o) {
   if (id === 'cuba-pins') return {n: o.names.slice(0, 3).join(', '), kind: 'live', sub: `${plural(o.n, 'report')} · click to filter`};
   if (id === 'cuba-faa') return {n: `US flight ban · ${o.where}`, kind: 'live', sub: `FAA notice ${o.num}${o.end ? ' · until ' + cuWhen(o.end) : ''}`};
   if (id === 'cuba-strike') return {n: o.n, kind: 'live', sub: 'US strike · ' + fmtDate(o.date)};
+  if (id === 'cuba-map') return {n: o.n, kind: 'live', sub: 'Volunteer map · ' + CUBA.map.by};
   return {n: o.n, kind: 'live', sub: o.seen ? `${o.where}, reported ${fmtDate(o.seen)}` : o.sub};
 }
 function setCubaPlace(k) { S.cuPlace = S.cuPlace === k ? null : k; S.feedLimit = 120; if (S.cuPlace) setPanel(true); if (S.pane !== 'feed') setPane('feed'); refresh(); if (ready) M.draw(); }
@@ -2740,11 +2749,15 @@ function kpiCuba() {
     + group('Reports', [card({l: 'Confirmed, last 7 days', dot: CU_REL.confirmed.hex, v: conf.filter(o => o.x.dn > T - 7).length, s: 'checked against the source'}),
       card({l: 'Headlines, 24 h', v: n1, d: delta(n1, n0, '', 'vs day before'), viz: spark(Array.from({length: 7}, (_, i) => news.filter(o => o.x.dn === T - 6 + i).length), '#ff6b5e')})]);
 }
+const cuMapIcon = (p, c = '') => p.ic != null ? `<img class="${c}" src="${CUBA.map.icons[p.ic][0]}" alt="">` : '<i style="--c:#79d8ee;--l:#79d8ee;--a:60%"></i>';
 function cubaDetail(x) {
   const cta = (u, b, s) => `<a class="cta" href="${escU(u)}" target="_blank" rel="noopener noreferrer"><span class="pi link">${BRAND.link}</span><span class="ct"><b>${esc(b)}</b><small>${esc(s)}</small></span>${ARROW}</a>`;
   const day = (iso, sub) => { const d = new Date(iso.length > 10 ? iso : iso + 'T12:00:00'); return `<div class="dhero"><div class="dday">${d.getDate()}</div><div><div class="dmon">${d.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</div><div class="dwk">${esc(sub)}</div></div></div>`; };
   if (x.kind === 'custrike') return {tag: 'US strike', hero: day(x.date, 'Casablanca, Regla, Havana'), title: x.n,
-    bars: `<div class="dsec">What is known</div><div class="cufacts">${x.facts.map(f => `<a href="${escU(f.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(f.k)}</span><b>${esc(f.v)}</b><small>${esc(f.s)}</small></a>`).join('')}</div>` + relHTML('good', `Both governments confirm the strike. What the buildings held is disputed. Facts as of ${fmtDate(x.asof)}.`), chips: ''};
+    bars: `<div class="dsec">What is known</div><div class="cufacts">${x.facts.map(f => `<a href="${escU(f.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(f.k)}</span><b>${esc(f.v)}</b><small>${esc(f.s)}</small></a>`).join('')}</div>` + relHTML('good', `Both governments confirm the strike. What the buildings held is disputed. Facts as of ${fmtDate(x.asof)}.`)
+      + (CUBA.map && CUBA.map.pins.length ? `<div class="dsec">Pinned in the port</div>${CUBA.map.pins.map(p => `<button class="warrow" data-open="${p.id}">${cuMapIcon(p)}<span><b>${esc(p.n)}</b></span></button>`).join('')}<div class="lnote">From a volunteer's map, ${esc(CUBA.map.by)}. Not confirmed.</div>` : ''), chips: ''};
+  if (x.kind === 'cupin') return {tag: 'Map pin', hero: `<div class="dhero">${cuMapIcon(x, 'dsym')}<div><div class="dmon">${esc(x.n)}</div><div class="dwk">Port of Havana</div></div></div>`, body: x.d || '',
+    bars: relHTML('mixed', `Placed by hand by one volunteer, map last changed ${fmtDate(CUBA.map.edited.slice(0, 10))}. Not checked independently.`) + (x.l || []).map((u, i) => srcCard(u, i > 0)).join('') + (x.img ? `<div class="dimgs">${x.img.map(s => `<img src="${escU(s)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm">`).join('')}</div>` : '') + cta(CUBA.map.src, 'Open the source map', CUBA.map.by), chips: ''};
   if (x.kind === 'cusite' && x.seen) return {tag: 'US forces, reported', hero: day(x.seen, `Last reported ${ago(x.seen + 'T12:00:00')}`), title: x.n, body: x.sub,
     bars: `<div class="kv">${kvRow('Where', x.where)}</div>` + relHTML(x.rel || 'good', x.why) + cta(x.u, 'Read the report', x.s), chips: ''};
   if (x.kind === 'cusite') return {tag: x.side === 'us' ? 'US base' : 'Cuban site', hero: `<div class="dhero"><span class="zbig" style="background:${cuCol(x)}"></span><div><div class="dmon">${esc(x.n)}</div><div class="dwk">${esc(x.sub)}</div></div></div>`,
@@ -2920,9 +2933,9 @@ const PRESETS = {
       on: ['w_news', 'w_wire', 'w_inc', 'na_bwt', 'w_cab', 'w_pla', 'w_sau', 'us_pow', 'us_grid', 'us_pipe', 'us_mil', 'mil', 'sea', 'ships', 'nota', 'bases', ...W_CATS], off: ['w_ctry']},
   ],
   cuba: [
-    {k: 'sit', lbl: 'Situation', sub: 'Strike, reports, airspace', ic: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', on: ['cu_strike', 'cu_pins', 'cu_faa', 'nota'], off: ['cu_sites', 'mil', 'sea', 'bases']},
-    {k: 'forces', lbl: 'Forces', sub: 'Aircraft, ships, bases', ic: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>', on: ['cu_strike', 'cu_faa', 'cu_sites', 'mil', 'sea', 'ships', 'nota', 'bases'], off: ['cu_pins']},
-    {k: 'all', lbl: 'Everything', sub: 'Reports and forces', ic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', on: ['cu_strike', 'cu_pins', 'cu_faa', 'cu_sites', 'mil', 'sea', 'ships', 'nota', 'bases'], off: []},
+    {k: 'sit', lbl: 'Situation', sub: 'Strike, reports, airspace', ic: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', on: ['cu_strike', 'cu_map', 'cu_pins', 'cu_faa', 'nota'], off: ['cu_sites', 'mil', 'sea', 'bases']},
+    {k: 'forces', lbl: 'Forces', sub: 'Aircraft, ships, bases', ic: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>', on: ['cu_strike', 'cu_map', 'cu_faa', 'cu_sites', 'mil', 'sea', 'ships', 'nota', 'bases'], off: ['cu_pins']},
+    {k: 'all', lbl: 'Everything', sub: 'Reports and forces', ic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', on: ['cu_strike', 'cu_map', 'cu_pins', 'cu_faa', 'cu_sites', 'mil', 'sea', 'ships', 'nota', 'bases'], off: []},
   ],
   iran: [
     {k: 'strikes', lbl: 'Strikes', sub: 'Events only', ic: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', on: I_CATS, off: ['i_sites', 'i_infra', 'i_pipes', 'i_mines']},
@@ -2979,6 +2992,7 @@ function renderLayers() {
     $('#layerList').innerHTML = presetBar() + '<div class="custhead">Customize</div>' + section('cu', 'On the map',
       row('cu_strike', 'US strike', `<img class="pinsw" src="${badgeUri('strike', 'blast', '')}" alt="">`, '', 'The Port of Havana shipyard hit on 28 December')
       + row('cu_pins', 'Reports by place', dot('#ff6b5e'), '', 'Reports pinned to the place they name; click a pin to filter')
+      + (CUBA.map && CUBA.map.pins.length ? row('cu_map', 'Port of Havana pins', `<img class="pinsw" src="${CUBA.map.icons[0][0]}" alt="">`, CUBA.map.pins.length, 'Damaged warehouses and sea drones, from the THETI Mapping volunteer map. They appear when you zoom in on the port') : '')
       + row('cu_faa', 'US flight ban area', lsw(CU_AMBER), '', 'The area the FAA closed to US airlines, shown until its notice runs out')
       + row('cu_sites', 'Bases and sites', multi([CU_SIDE.cu[1], CU_SIDE.us[1]]), CUBA.sites ? CUBA.sites.filter(cuSiteOn).length : '', 'Red: Cuban sites. Blue: US bases. A ring marks US ships and units at the exact place news reports last put them')
       + (heatTab() ? row('fires', 'Fires and heat', dot('#ffd60a'), '', 'NASA satellite detections, last 48 hours') : ''))

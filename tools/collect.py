@@ -32,7 +32,7 @@ JOBS = {
     "airspace": (["build_airspace.py"], ["airspace.json", "airspace_debug.txt", "sua.json"], None),
     "articles": (["build_articles.py"], ["articles.json", "articles_debug.txt", "articles"], None),
     "fires": (["build_fires.py"], ["fires.js"], None),
-    "wars": (["build_wars.py"], ["wars.json"], "wars"),
+    "wars": (["build_wars.py"], ["wars.json", "cuba-pins.json"], "wars"),
 }
 AFTER = {"alerts": (["test_alerts.py", "build_alerts.py"], ["alerts.json", "alerts_debug.txt"], None)}   # reads what news and wire just wrote
 STAMPS = {"built", "log", "border_at"}   # top-level fields that say when, not what
