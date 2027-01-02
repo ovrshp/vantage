@@ -805,7 +805,7 @@ const TORONTO = [-79.38, 43.7];
 const liOn = () => S.layers.li && S.theatre === 'world' && !econOn();
 const liSub = f => [f.where.precision === 'intersection' ? f.where.name : '', LI_NAME[f.properties.source], ago(f.properties.timestamp)].filter(Boolean).join(' · ');
 function liToggle() {
-  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798870532').then(m => {
+  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798870665').then(m => {
     LI.kindOf = m.kindOf; LI.ART = m.ART; LI.feed = m.createIncidentFeed({awake: () => !document.hidden && liOn(), onUpdate: c => { LI.c = c; if (S.pane === 'layers' && S.theatre === 'world') renderLayers(); if (ready && liOn()) M.draw(); }}); LI.feed.start();
   }).catch(() => { LI.loading = null; toast('Live incidents could not be loaded.'); });
   else if (S.layers.li && LI.feed) LI.feed.refresh();
@@ -3153,6 +3153,20 @@ function relatedHTML(x) {
   }
   return rows.length ? `<div class="dsec">${esc(head)}</div><div class="rels">${rows.join('')}</div>` : '';
 }
+/* Recent satellite photos (satphoto.js): for reports of something that leaves a mark on the ground, and only when the source
+   gives a place. A town is not an exact spot, so its photo carries no ring and says so. */
+const SAT_MARK = /\b(air ?strikes?|strikes?|struck|hit|missiles?|drones?|bomb\w*|shell(ed|ing)|blasts?|explo\w+|fires?|blaze|burn\w*|destroy\w*|damag\w*|collaps\w*|flood\w*|landslide|crash\w*|derail\w*)\b/i;
+function satSpot(x) {
+  const o = {id: x.id, lat: x.lat, lng: x.lng, date: x.date || null, what: 'event', ring: 300, title: x.n};
+  if (x.kind === 'fire') return {...o, date: isoOf(Math.floor(Date.parse(x.at) / 864e5)), at: x.at, what: 'detection', ring: 375, title: 'Heat detected', note: 'The ring is the 375 m area the heat sensor reads.'};
+  if (x.kind === 'event') return {...o, what: x.cat === 'strike' ? 'strike' : 'report', title: splitTitle(x.n).t, note: x.src === 'uacm' ? 'Spot geolocated by UA Control Map.' : 'Spot placed by hand on the source map, so it can be off.'};
+  if (x.kind === 'inc') return {...o, note: 'Spot placed by hand by S2 Underground, so it can be off.'};
+  if (x.kind === 'custrike') return {...o, what: 'strike', at: x.hit};
+  const p = (x.kind === 'news' || x.kind === 'wire' || x.kind === 'cuba') && x.placed && SAT_MARK.test(x.kind === 'wire' ? x.text : x.n);
+  if (!p) return null;
+  const place = x.loc ? x.loc.n : x.p ? x.p[0] : x.n;
+  return {...o, what: 'report', place};
+}
 function renderDetail(x) {
   const orig = x;
   if (x.kind !== 'ac') LIVE.sel = null; if (x.kind !== 'ship') SEA.sel = null; if (x.kind !== 'ac' && x.kind !== 'ship') SKY.follow = false;
@@ -3285,12 +3299,13 @@ function renderDetail(x) {
     hero = `<div class="dhero">${x.ic ? `<img src="${iconUri(x.ic)}" height="48" alt="">` : ''}<div><div class="dmon">${esc(x.n)}</div><div class="dwk">${esc(x.type)}${x.date ? ' · ' + fmtDate(x.date) : ''}</div></div></div>`;
     body = x.d || '';
   }
-  const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [];
+  const ll = `${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}`, links = x.l || [], imgs = x.img || [], sat = satSpot(orig);
   $('#dTag').className = 'tag ' + (x.cat || x.kind); $('#dTag').style.cssText = x.kind === 'inc' || x.kind === 'ref' ? `--tc:${x.kind === 'inc' ? incT(x).hex : x.col}` : x.kind === 'event' && REP[x.cat] ? `--tc:${REP[x.cat].c}` : isCu(x) ? `--tc:${cuCol(x)}` : x._col ? `--tc:${x._col}` : ''; $('#dTag').textContent = tag;
   if (orig.id !== $('#dBody').dataset.id) { $('#dBody').scrollTop = 0; $('#dBody').dataset.id = orig.id; }   // a new item opens at its top
   $('#dBody').innerHTML = `${hero}
     ${title ? `<h2 class="dtitle">${esc(title)}</h2>` : ''}
     ${body ? `<p class="ddesc">${esc(body)}</p>` : ''}
+    ${sat ? '<div class="dsec">Satellite photos</div><div id="satp"></div>' : ''}
     ${analysisHTML(orig)}
     ${x._bars || ''}
     ${links.length ? srcCard(links[0]) + links.slice(1).map(u => srcCard(u, true)).join('') : ''}
@@ -3298,10 +3313,11 @@ function renderDetail(x) {
     ${imgs.length ? `<div class="dimgs">${imgs.map(s => `<img src="${escU(s)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err="rm">`).join('')}</div>` : ''}
     <div class="dfoot">
       <button class="chip mono" id="copyLL"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${ll}</button>
-      ${['event', 'inc', 'ref', 'fire', 'unit', 'infra', 'belt'].includes(x.kind) || ((x.kind === 'wire' || isCu(x)) && x.placed) ? `<a class="chip sat" href="https://browser.dataspace.copernicus.eu/?zoom=14&lat=${x.lat}&lng=${x.lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&fromTime=${isoOf(dayNum(todayISO) - 30)}T00%3A00%3A00.000Z&toTime=${todayISO}T23%3A59%3A59.999Z&layerId=1_TRUE_COLOR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg>Latest satellite image</a>` : ''}
+      ${['event', 'inc', 'ref', 'fire', 'unit', 'infra', 'belt'].includes(x.kind) || ((x.kind === 'wire' || isCu(x)) && x.placed) ? `<a class="chip sat" href="https://browser.dataspace.copernicus.eu/?zoom=14&lat=${x.lat}&lng=${x.lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&fromTime=${isoOf(dayNum(todayISO) - 30)}T00%3A00%3A00.000Z&toTime=${todayISO}T23%3A59%3A59.999Z&layerId=1_TRUE_COLOR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 10l6-6 4 4-6 6zM14 14l6-6M9 15l-3 3 3 3 3-3M17 3l4 4"/></svg>${sat ? 'Copernicus Browser' : 'Latest satellite image'}</a>` : ''}
       <a class="chip" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}" target="_blank" rel="noopener">Google Maps</a>
       ${x._chips != null ? x._chips : x.kind === 'asylum' ? `<a class="chip" href="https://www.ons.gov.uk/datasets/TS021/editions/2021/versions/3" target="_blank" rel="noopener">ONS Census data</a>` : x.kind === 'fire' ? `<a class="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>` : x.kind === 'ac' || x.kind === 'net' || x.kind === 'gps' ? '' : x.kind === 'wire' || x.kind === 'wirerep' ? `<a class="chip" href="https://publish.obsidian.md/s2underground" target="_blank" rel="noopener">S2 GhostNotes</a>` : x.kind === 'inc' ? `<a class="chip" href="${REF_SRC.s2[1]}" target="_blank" rel="noopener">S2 Underground CIP</a>` : x.kind === 'ref' ? `<a class="chip" href="${REF_SRC[x.src][1]}" target="_blank" rel="noopener">${esc(REF_SRC[x.src][0])}</a>` : x.kind === 'wx' ? `<a class="chip" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>` : x.kind === 'asylum' ? `<a class="chip" href="https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-regional-and-local-authority-data" target="_blank" rel="noopener">Home Office data</a>` : `<a class="chip" href="${escU(src.url)}" target="_blank" rel="noopener" title="${esc(src.name)}">${x.src === 'uacm' ? 'UA Control Map' : 'Source map'}</a>`}
     </div>`;
+  if (sat) SatPhotos.mount($('#satp'), sat, (lite => ({auto: !lite, lite}))(isPhone() || !!(navigator.connection || {}).saveData));   // on a phone it waits for a tap and reads the small pictures, since a sharp pair can be over 10 MB
   // long text folds to a few lines with a toggle, so the card stays compact
   document.querySelectorAll('#dBody p.ddesc').forEach(dd => { if (dd.textContent.length > 1100 && !dd.querySelector('small')) { dd.classList.add('clamp'); const b = document.createElement('button'); b.className = 'more'; b.textContent = 'Show more'; b.onclick = () => { const c = dd.classList.toggle('clamp'); b.textContent = c ? 'Show more' : 'Show less'; }; dd.after(b); } });
   document.querySelectorAll('#dBody [data-place]').forEach(b => b.onclick = () => { if (S.theatre === 'cuba') setTheatre('world', false); const p = placeOf(b.dataset.place); setNewsPlace(b.dataset.place); if (p && ready) { M.map.panTo({lat: p.lat, lng: p.lng}); M.map.setZoom(p.lvl === 'country' ? 4.5 : 7); } });

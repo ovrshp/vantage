@@ -1,6 +1,6 @@
 {
  "strike": {
-  "n": "Granma naval shipyard, Port of Havana", "lat": 23.1433, "lng": -82.3357, "date": "2026-12-28", "asof": "2026-12-29",
+  "n": "Granma naval shipyard, Port of Havana", "lat": 23.1433, "lng": -82.3357, "date": "2026-12-28", "hit": "2026-12-28T08:10:00Z", "asof": "2026-12-29",
   "facts": [
    {"k": "When", "v": "28 Dec, 2:00 am ET per US officials; 3:10 am per Cuba", "s": "CBS News", "u": "https://www.cbsnews.com/news/cuba-us-military-strikes/"},
    {"k": "US says", "v": "F-35s hit four warehouses holding drones", "s": "CBS News Miami", "u": "https://www.cbsnews.com/miami/live-updates/cuba-military-strike-updates-south-florida-reactions"},

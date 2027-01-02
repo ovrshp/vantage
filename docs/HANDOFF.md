@@ -166,6 +166,16 @@ By itself it plays one thing, over and over: **the briefing**, a news report tha
 - **Leaving** puts back the tab, lens, panel and filters the reader had. Nothing the wall shows is saved over them.
 - **Rules that hold here too:** a tie keeps its label and is never shown as control, the map credit shows whenever a map does, the ships credit and "not for navigation" stay in Air and sea, the AllSides credit stays in News, ship positions are never stored. Planes and ships are shown only in Air and sea, so the reports stay readable.
 
+### Satellite photos (`satphoto.js`)
+Opening a strike, fire or blast shows recent satellite photos of the spot in its detail panel (Pavle, 2 Jan 2027, from the God's Eye View list): before and after with a slider, and a strip of every day a satellite passed. `satSpot()` in `app.js` decides which items get one.
+
+- **Source:** Copernicus Sentinel-2, 10 m per pixel, read straight from the public AWS bucket `sentinel-cogs` (Element 84): no key, open to browsers, usually there about three hours after the pass. Chosen over NASA GIBS HLS, which is 30 m and two to four days behind. The credit "Contains modified Copernicus Sentinel data [year]" is a condition: keep it visible.
+- **How:** one folder listing per month gives the passes, `SCL.tif` says whether the 2 km around the spot were under cloud or snow, `TCI.tif` is the picture. The reader is our own small GeoTIFF code and only fetches the blocks it needs. Nothing is stored in the repo.
+- **Which two:** the first clear day after the event and the last clear one before it, at least two days earlier because reports run late, up to 120 days back. The reader can pick any other day. A pass on the day itself is never called "after" unless the exact time is known (NASA heat detections).
+- **Honesty:** when cloud hid every pass, or no satellite has passed yet, the panel says so and gives the likely next pass (each satellite returns after ten days). A news or Wire report names a town or a site, so its photo has no ring and says the exact spot is not given. Items without a place get no photo. Live incidents (police calls, alerts) get none either: nothing would show at 10 m.
+- **Download:** the 20 m picture comes first, then the 10 m one; phones wait for a tap and get 10 m only when enlarged.
+- **Test:** `node tools/test_satphoto.js` (`--live` also reads the real archive).
+
 ### Incident feeds (`incidents/`)
 Live incidents from open sources as one GeoJSON FeatureCollection (Pavle, 1 Jan 2027: "track more incidents across Toronto/Canada, the United States, and globally"). On the map as **Live incidents** in the World tab's Layers (`LI`, `liLayers`, `liDetail` in `app.js`), off until the reader switches it on; while it is off nothing is read. It is apart from the headline pins and no preset switches it.
 
