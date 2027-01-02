@@ -18,6 +18,10 @@ class Headlines(unittest.TestCase):
                   "Expert warns US cannot rule out Iran using Cuba for terror plots", "Israeli doctors announce nationwide strike over violence", "Democrats renew calls to impeach Trump over Cuba strike"):
             self.assertLess(s(t), LEAST, t)
 
+    def test_wildfires_off(self):
+        self.assertLess(s("Wildfire kills 60 in Chile"), LEAST)
+        self.assertGreaterEqual(s("Drone attack sparks forest fire, killing 12"), LEAST)
+
     def test_weak_source(self):
         self.assertLess(s("Explosion hits bridge in Ukraine", ["Disclose.tv"]), s("Explosion hits bridge in Ukraine"))
 

@@ -1,7 +1,7 @@
 // US National Weather Service: active severe weather and civil emergency alerts.
-import {feature, MIN} from '../types.js?v=1798870829';
-import {get} from '../http.js?v=1798870829';
-import {inside} from '../geometry.js?v=1798870829';
+import {feature, MIN} from '../types.js?v=1798870913';
+import {get} from '../http.js?v=1798870913';
+import {inside} from '../geometry.js?v=1798870913';
 
 const URL_ = 'https://api.weather.gov/alerts/active?status=actual&severity=Extreme,Severe,Unknown';
 const ZONES = 'data/nws-zones.json';     // tools/build_nws_zones.py
@@ -11,6 +11,9 @@ const UNRATED = {
   'Civil Emergency Message': 'HIGH', 'Local Area Emergency': 'HIGH', 'Fire Warning': 'HIGH', 'Hazardous Materials Warning': 'HIGH', '911 Telephone Outage': 'MEDIUM', '911 Telephone Outage Emergency': 'MEDIUM',
   'Civil Danger Warning': 'CRITICAL', 'Evacuation Immediate': 'CRITICAL', 'Shelter In Place Warning': 'CRITICAL', 'Nuclear Power Plant Warning': 'CRITICAL', 'Radiological Hazard Warning': 'CRITICAL',
 };
+// Pavle, 2 Jan 2027: no wildfires "for the time being". Floods on old burn scars are floods and stay.
+const WILDFIRES = false;
+const wild = p => /^(Red Flag|Fire Weather|Extreme Fire|Fire Warning)/.test(p.event) || (CIVIL.has(p.event) && /\b(wild|brush|forest|grass) ?fires?\b/i.test([p.headline, p.description].join(' ')));
 const RATED = {Extreme: 'CRITICAL', Severe: 'HIGH', Moderate: 'MEDIUM', Minor: 'LOW'};
 const CIVIL = new Set(Object.keys(UNRATED).filter(e => !/^(Avalanche|911)/.test(e)));
 const iso = s => new Date(s).toISOString();
@@ -33,7 +36,7 @@ function zonePoint(urls, zones) {
 function one(a, zones) {
   const p = a.properties, severity = RATED[p.severity] || UNRATED[p.event];
   const at = a.geometry ? inside(a.geometry) : zonePoint(p.affectedZones, zones);
-  if (!severity || !at) return null;
+  if (!severity || !at || (!WILDFIRES && wild(p))) return null;
   const areas = (p.areaDesc || '').split(';').map(s => s.trim()).filter(Boolean);
   const name = areas.length > 1 ? `${areas[0]} and ${areas.length - 1} more` : areas[0] || '';
   // these name children and suspects: link to the alert, keep no names here
