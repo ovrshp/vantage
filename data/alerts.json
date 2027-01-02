@@ -1,6 +1,44 @@
 {
  "alerts": [
   {
+   "id": "c00e1742ae",
+   "kind": "leader",
+   "label": "Change at the top",
+   "t": "Israel says it believes Iran's Supreme Leader Khamenei was killed in strike",
+   "d": "Israel has told the United States it believes Iran's Supreme Leader Mojtaba Khamenei was killed in an overnight airstrike on a compound in Mashad, a senior US official said. Iran has not confirmed his death. President Trump put the odds…",
+   "at": "2027-01-02T03:52:07Z",
+   "url": "https://www.aljazeera.com/news/2027/1/2/us-israel-strikes-target-irans-supreme-leader-and-other-officials-reports?traffic_source=rss",
+   "key": "dlive:236980",
+   "img": "",
+   "places": [
+    {
+     "iso": "IR",
+     "name": "Mashhad",
+     "lat": 36.29807,
+     "lng": 59.60567
+    },
+    {
+     "iso": "IL",
+     "name": "Israel",
+     "lat": 31.76904,
+     "lng": 35.21633
+    }
+   ],
+   "loc": null,
+   "isos": [
+    "IL",
+    "IR"
+   ],
+   "outlets": [
+    "Al Jazeera",
+    "AF Post"
+   ],
+   "n": 2,
+   "rel": "good",
+   "wire": false,
+   "seen": "2027-01-02T04:27:07Z"
+  },
+  {
    "id": "ecdcdb5134",
    "kind": "ties",
    "label": "Diplomatic break",
