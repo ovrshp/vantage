@@ -403,6 +403,9 @@ async function showForecast(lat, lng) {
 
 /* ---------- live overlays: fires (NASA FIRMS), aircraft (adsb.lol via relay), GPS interference, internet outages (IODA) ---------- */
 const RELAY = 'https://vantage-relay.peppethefroggo.workers.dev';
+// Pavle, 2 Jan 2027: no wildfires "for the time being". The satellites see heat, not its cause, so the heat layer stays only in the two war tabs, where it is a trace of strikes.
+// To bring wildfires back: true here, in incidents/adapters/nws.js and in tools/headline.py.
+const WILDFIRES = false, heatTab = () => WILDFIRES || S.theatre === 'ua' || S.theatre === 'iran';
 const LIVE = {fires: null, near: new Map(), mil: new Map(), net: null, countries: null, timers: {}};
 const isMil = a => (a.dbFlags & 1) === 1;
 LIVE.pollNear = async function () {
@@ -482,7 +485,7 @@ function liveLayers(sel, b) {
     getFillColor: c => c.pct > 10 ? [255, 59, 48, 110] : c.pct > 2 ? [255, 196, 0, 95] : [52, 199, 89, 60], getLineColor: [255, 255, 255, 60], getLineWidth: .6, lineWidthUnits: 'pixels'}));
   if (L.net && LIVE.net) out.push(new deck.ScatterplotLayer({id: 'net-dots', data: LIVE.net, pickable: true, getPosition: d => [d.lng, d.lat], radiusUnits: 'pixels',
     getRadius: d => 8 + Math.min(22, Math.log10(1 + d.score) * 3.2), getFillColor: [175, 82, 222, 150], stroked: true, getLineColor: [230, 200, 255, 255], getLineWidth: 1.6, lineWidthUnits: 'pixels'}));
-  if (L.fires && LIVE.fires) {
+  if (L.fires && LIVE.fires && heatTab()) {
     const now = Date.now();
     out.push(new deck.ScatterplotLayer({id: 'fires', data: LIVE.fires, pickable: true, getPosition: p => [p[1], p[0]], radiusUnits: 'pixels',
       getRadius: p => Math.min(14, 2.5 + Math.sqrt(p[2]) * .7) * (b >= 3 ? 1.3 : 1),
@@ -802,7 +805,7 @@ const TORONTO = [-79.38, 43.7];
 const liOn = () => S.layers.li && S.theatre === 'world' && !econOn();
 const liSub = f => [f.where.precision === 'intersection' ? f.where.name : '', LI_NAME[f.properties.source], ago(f.properties.timestamp)].filter(Boolean).join(' · ');
 function liToggle() {
-  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798867356').then(m => {
+  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798870665').then(m => {
     LI.kindOf = m.kindOf; LI.ART = m.ART; LI.feed = m.createIncidentFeed({awake: () => !document.hidden && liOn(), onUpdate: c => { LI.c = c; if (S.pane === 'layers' && S.theatre === 'world') renderLayers(); if (ready && liOn()) M.draw(); }}); LI.feed.start();
   }).catch(() => { LI.loading = null; toast('Live incidents could not be loaded.'); });
   else if (S.layers.li && LI.feed) LI.feed.refresh();
@@ -2836,7 +2839,7 @@ function setTheatre(t, fly = true) {
   if (!wall()) try { localStorage.setItem('vantage.theatre', t); } catch (_) {}
   S.layers.asylum = t === 'uk';
   document.querySelectorAll('#theatre button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  document.body.dataset.theatre = t;
+  document.body.dataset.theatre = t; document.body.classList.toggle('noheat', !heatTab());
   $('#q').title = t === 'world' ? 'Search news, reports, incidents, countries' : t === 'eu' ? 'Search countries and leaders' : t === 'na' ? 'Search orders and statements' : t === 'uk' ? 'Search councils' : t === 'news' ? 'Search every story, outlet or place' : t === 'iran' ? 'Search strikes, ships, places' : t === 'cuba' ? 'Search Cuba reports' : 'Search reports, places, units';
   $('#asyLegend').hidden = t !== 'uk';
   closeDetail();
@@ -2959,7 +2962,7 @@ function renderLayers() {
       + row('cu_pins', 'Reports by place', dot('#ff6b5e'), '', 'Reports pinned to the place they name; click a pin to filter')
       + row('cu_faa', 'US flight ban area', lsw(CU_AMBER), '', 'The area the FAA closed to US airlines, shown until its notice runs out')
       + row('cu_sites', 'Bases and sites', multi([CU_SIDE.cu[1], CU_SIDE.us[1]]), CUBA.sites ? CUBA.sites.filter(cuSiteOn).length : '', 'Red: Cuban sites. Blue: US bases. A ring marks US ships and units at the exact place news reports last put them')
-      + row('fires', 'Fires and heat', dot('#ffd60a'), '', 'NASA satellite detections, last 48 hours'))
+      + (heatTab() ? row('fires', 'Fires and heat', dot('#ffd60a'), '', 'NASA satellite detections, last 48 hours') : ''))
       + skySection()
       + section('cul', 'Labels', `<div class="lnote"><b style="color:${CU_REL.confirmed.hex}">Confirmed</b>: the named source was opened and says so.</div><div class="lnote"><b style="color:${CU_REL.reported.hex}">One report</b>: a single named source, not confirmed.</div><div class="lnote"><b style="color:${CU_REL.news.hex}">Headline</b>: straight from the outlet, not checked.</div>`)
       + section('cus', 'Sources', '<div class="lnote">Event log: <a href="https://cubasitrep.com/log" target="_blank" rel="noopener">Cuba Sitrep</a>, linked to the original source. Headlines: BBC, France 24, Al Jazeera, NPR, CBS, UN News, The Guardian and the World news feed. Sites: CSIS, DoD. Collected about every 15 minutes. The strike facts and the FAA flight ban are checked by hand. Not for travel or safety decisions.</div>', false);
