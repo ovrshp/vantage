@@ -183,8 +183,8 @@ const M = {
     await this.map.styled;
     this.overlay = new deck.MapboxOverlay({interleaved: false, layers: [],
       getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-      onClick: info => { if (info.object && info.layer && info.layer.id === 'brief-pins') { if (info.object.id != null) select(info.object.id, false); return; } if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { if (info.layer.id === 'cuba-pins') setCubaPlace(info.object.k); else select(info.object.id, true); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry && !econOn()) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells|sea-ships|base-pins|as-.*|li-.*)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
-      onHover: info => { if (info.layer && info.layer.id === 'brief-pins') return; if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { showTip(cubaTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry && !econOn()) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: DEM.d && DEM.d.data[x.code] ? 'Click for economy, population and government' : 'Click for the economy'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells|sea-ships|base-pins|as-.*|li-.*)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
+      onClick: info => { if (info.object && info.layer && info.layer.id === 'brief-pins') { if (info.object.id != null) select(info.object.id, false); return; } if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { if (info.layer.id === 'cuba-pins') setCubaPlace(info.object.k); else select(info.object.id, true); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { const x = geoPick(info.layer.id, info.object); if (x) { if (x.kind === 'ctry' && S.theatre === 'world' && S.pane !== 'countries' && !S.layers.w_ctry && !econOn()) { S.selected = x.id; renderDetail(x); M.draw(); return; } select(x.id); } return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells|sea-ships|base-pins|as-.*|li-.*|cam-.*)$/.test(info.layer.id)) { openLive(info.layer.id, info.object); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { openRef(info.layer.id, info.object); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { setNewsPlace(info.object.k === S.newsPlace ? null : info.object.k); return; } if (info.object && info.object.properties && info.object.properties.id) select(info.object.properties.id, true); else if (info.object && info.object.id !== undefined) select(info.object.id, !['zone'].includes((byId.get(info.object.id) || {}).kind)); else if (info.object && info.layer && info.layer.id === 'front') toast(info.object.n + ': ' + (info.object.d || '')); },
+      onHover: info => { if (info.layer && info.layer.id === 'brief-pins') return; if (info.object && info.layer && /^cuba-/.test(info.layer.id)) { showTip(cubaTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(geo-fill|reg-fill|quakes|bwt)$/.test(info.layer.id)) { if (info.layer.id === 'geo-fill' && !S.layers.w_ctry && !econOn()) { const x = geoPick(info.layer.id, info.object); if (x) showTip({n: x.n, kind: 'live', sub: DEM.d && DEM.d.data[x.code] ? 'Click for economy, population and government' : 'Click for the economy'}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } const t = geoTip(info.layer.id, info.object); if (t) showTip(t, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^(fires|aircraft|net-dots|gps-cells|sea-ships|base-pins|as-.*|li-.*|cam-.*)$/.test(info.layer.id)) { showTip(liveTip(info.layer.id, info.object), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && /^ref-/.test(info.layer.id)) { const r = refObj(info.layer.id, info.object); if (r) showTip({n: r.n, kind: 'live', sub: [r.tag, r.sub].filter(Boolean).join(' · ')}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.layer && info.layer.id === 'news-dots') { showTip({n: info.object.names.length > 1 ? info.object.names.slice(0, 4).join(', ') : info.object.names[0], kind: 'newsplace', cnt: info.object.n}, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); return; } if (info.object && info.object.properties && info.object.properties.id) showTip(byId.get(info.object.properties.id), {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else if (info.object) showTip(info.object, {clientX: info.x + this.offset().x, clientY: info.y + this.offset().y}); else hideTip(); },
     });
     this.map.gl.addControl(this.overlay);
     fetch('data/borders.json').then(r => r.json()).then(b => { this.borders = b; this.draw(); }).catch(() => {});
@@ -290,7 +290,7 @@ const M = {
     // and its Economy scene: only the coloured countries
     else if (wallScene() === 'econ') layers.splice(0, layers.length, ...layers.filter(l => l && /^(geo-|ctry|lead|econ)/.test(l.id)));
     // areas under places, places under what happened, so a pin always takes its own click
-    { const pr = l => !l ? 9 : l.id === 'geo-veil' ? 0 : l.id === 'geo-fill' ? 1 : /^geo-sel/.test(l.id) ? 2 : /^(as-|li-area)/.test(l.id) ? 2.4 : l.id === 'li-pins' ? 2.5 : l.id === 'base-pins' ? 2.6 : 3; layers.sort((a, b) => pr(a) - pr(b)); }
+    { const pr = l => !l ? 9 : l.id === 'geo-veil' ? 0 : l.id === 'geo-fill' ? 1 : /^geo-sel/.test(l.id) ? 2 : /^(as-|li-area)/.test(l.id) ? 2.4 : /^cam-/.test(l.id) ? 2.45 : l.id === 'li-pins' ? 2.5 : l.id === 'base-pins' ? 2.6 : 3; layers.sort((a, b) => pr(a) - pr(b)); }
     if (S.layers.borders && this.borders) {
       const bl = [
         new deck.PathLayer({id: 'borders-shadow', data: this.borders, getPath: d => d, getColor: [6, 8, 11, S.theatre === 'world' ? 70 : 150], getWidth: S.theatre === 'world' ? 2 : 3.4, widthUnits: 'pixels', jointRounded: true, capRounded: true}),
@@ -506,7 +506,7 @@ function openLive(id, o) {
   if (id === 'aircraft') { LIVE.sel = o.hex; x = {id: -800002, kind: 'ac', lat: o.lat, lng: o.lon, a: o, typed: !!SKY.types, owned: !!SKY.owner.get(o.hex), n: acName(o)}; }
   if (id === 'net-dots') x = {id: -800003, kind: 'net', lat: o.lat, lng: o.lng, o};
   if (id === 'gps-cells') x = {id: -800004, kind: 'gps', lat: o.lat + .5, lng: o.lng + .5, o};
-  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) { M.draw(); if (x.kind === 'fire') M.flyTo(x); else if (!['notam', 'base', 'ship', 'ac', 'li'].includes(x.kind)) M.map.panTo({lat: x.lat, lng: x.lng}); }
+  byId.set(x.id, x); S.selected = x.id; renderDetail(x); if (ready) { M.draw(); if (x.kind === 'fire') M.flyTo(x); else if (!['notam', 'base', 'ship', 'ac', 'li', 'cam'].includes(x.kind)) M.map.panTo({lat: x.lat, lng: x.lng}); }
 }
 
 /* ---------- air, sea, airspace and forces ----------
@@ -522,7 +522,7 @@ function viewBox() {
 }
 function viewCentre() { const c = M.map.getCenter(); return [Math.max(-85, Math.min(85, oneOf(c, 'lat'))), ((oneOf(c, 'lng') + 540) % 360 + 360) % 360 - 180]; }
 const inBox = (b, lat, lng) => lat >= b[0] && lat <= b[2] && lng >= b[1] && lng <= b[3];
-const SKY_ID = /^(sea-ships|base-pins|as-|li-)/;
+const SKY_ID = /^(sea-ships|base-pins|as-|li-|cam-)/;
 const SKY = {types: null, owner: new Map(), photo: new Map(), notes: null, sua: null, bases: null, follow: false};
 const countryName = c => c ? ctryName(c) || c : '';
 
@@ -793,7 +793,7 @@ function baseDetail(x) {
 }
 
 /* live incidents: Toronto Police calls, US weather alerts and GDELT (incidents/). World tab only, off until switched on.
-   The emoji says what happened (incidents/icons.js), its outline how serious it is. A dashed ring means only the town is known. */
+   The symbol says what happened (incidents/icons.js), its colour how serious it is. A dashed ring means only the town is known. */
 const LI = {feed: null, c: null, loading: null, kindOf: null, ART: null};
 const LI_SRC = {TPS_CAD: ['li_tps', 'Toronto Police calls'], NWS: ['li_nws', 'US weather and emergency alerts'], GDELT: ['li_gdelt', 'Conflict and protest in the news']};
 const LI_COL = {CRITICAL: '#ff483a', HIGH: '#ff8a4c', MEDIUM: '#f7c84a', LOW: '#b9c6dc'}, LI_RANK = {LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3};
@@ -802,7 +802,7 @@ const TORONTO = [-79.38, 43.7];
 const liOn = () => S.layers.li && S.theatre === 'world' && !econOn();
 const liSub = f => [f.where.precision === 'intersection' ? f.where.name : '', LI_NAME[f.properties.source], ago(f.properties.timestamp)].filter(Boolean).join(' · ');
 function liToggle() {
-  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798866795').then(m => {
+  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798867356').then(m => {
     LI.kindOf = m.kindOf; LI.ART = m.ART; LI.feed = m.createIncidentFeed({awake: () => !document.hidden && liOn(), onUpdate: c => { LI.c = c; if (S.pane === 'layers' && S.theatre === 'world') renderLayers(); if (ready && liOn()) M.draw(); }}); LI.feed.start();
   }).catch(() => { LI.loading = null; toast('Live incidents could not be loaded.'); });
   else if (S.layers.li && LI.feed) LI.feed.refresh();
@@ -810,9 +810,9 @@ function liToggle() {
 }
 const LI_ICON = {};
 function liMark(kind, severity, town, on) {
-  const c = LI_COL[severity], k = kind + severity + town + on, art = LI.ART[kind], z = town ? .68 : .93;
-  // outline: the emoji's own shape, grown twice, dark outside and the severity colour inside
-  return LI_ICON[k] || (LI_ICON[k] = {id: 'li' + k, width: 112, height: 112, url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 56 56"><filter id="o" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.4" result="a"/><feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="b"/><feFlood flood-color="#0a1226"/><feComposite in2="a" operator="in" result="d"/><feFlood flood-color="${on ? '#f8dea0' : c}"/><feComposite in2="b" operator="in" result="e"/><feMerge><feMergeNode in="d"/><feMergeNode in="e"/><feMergeNode in="SourceGraphic"/></feMerge></filter>${town ? `<circle cx="28" cy="28" r="25" fill="#0a1226" fill-opacity=".45" stroke="#0a1226" stroke-width="5" stroke-opacity=".6"/><circle cx="28" cy="28" r="25" fill="none" stroke="${on ? '#f8dea0' : c}" stroke-width="2.6" stroke-dasharray="7 4.2"/>` : ''}<g filter="url(#o)"><g transform="translate(28 28) scale(${z}) translate(-22.5 -22.5)">${art}</g></g></svg>`)});
+  const k = kind + severity + town + on; if (LI_ICON[k]) return LI_ICON[k];
+  const c = LI_COL[severity], [w, h, d] = LI.ART[kind], r = town ? 18 : 24, z = r * 1.16 / Math.max(w, h), edge = on ? '#f8dea0' : '#0a1226';
+  return LI_ICON[k] = {id: 'li' + k, width: 112, height: 112, url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 56 56">${town ? `<circle cx="28" cy="28" r="25" fill="#0a1226" fill-opacity=".45" stroke="#0a1226" stroke-width="5" stroke-opacity=".6"/><circle cx="28" cy="28" r="25" fill="none" stroke="${on ? '#f8dea0' : c}" stroke-width="2.6" stroke-dasharray="7 4.2"/>` : ''}<circle cx="28" cy="28" r="${r}" fill="${c}" stroke="${edge}" stroke-width="3"/><path transform="translate(28 28) scale(${z}) translate(${-w / 2} ${-h / 2})" fill="#0a1226" d="${d}"/></svg>`)};
 }
 const liIcon = (f, on) => liMark(LI.kindOf(f), f.properties.severity, f.where.precision === 'city', on);
 function liShown() {
@@ -845,25 +845,31 @@ function liDetail(x) {
     hero: `<div class="dhero"><img class="dsym" src="${liIcon(f, false).url}" alt=""><div><div class="dmon">${esc(p.title)}</div><div class="dwk">${esc(LI_NAME[p.source])} · ${ago(p.timestamp)}</div></div></div>`,
     body: p.source === 'NWS' ? p.description : p.source === 'GDELT' ? p.description.split('. ')[0] + '.' : '',
     bars: `<div class="kv">${kvRow('Severity', LI_WORD[p.severity])}${kvRow({intersection: 'Nearest crossing', area: 'Area', city: 'Town'}[w], f.where.name.length > 160 ? f.where.name.slice(0, 160) + '…' : f.where.name)}${kvRow('Exact place', w === 'city' ? 'Not given' : '')}${kvRow('Until', f.until ? cuWhen(f.until) : '')}</div>`
-      + relHTML({TPS_CAD: 'good', NWS: 'high', GDELT: 'mixed'}[p.source], why) + (p.url ? lvCta(p.url, {TPS_CAD: 'Toronto Police maps and data', NWS: 'Open the alert', GDELT: 'Read one of the reports'}[p.source], host) : '') + (src ? `<div class="srcl">${esc(src.credit)}</div>` : '')};
+      + CAMS.slot(f) + relHTML({TPS_CAD: 'good', NWS: 'high', GDELT: 'mixed'}[p.source], why) + (p.url ? lvCta(p.url, {TPS_CAD: 'Toronto Police maps and data', NWS: 'Open the alert', GDELT: 'Read one of the reports'}[p.source], host) : '') + (src ? `<div class="srcl">${esc(src.credit)}</div>` : '')};
 }
 function liSection() {
   const s = LI.c ? LI.c.sources : {}, sample = (kind, severity, town) => LI.ART ? `<img class="pinsw" style="width:24px" src="${liMark(kind, severity, !!town, false).url}" alt="">` : '';
   const line = (src, icon, hint) => row(LI_SRC[src][0], LI_SRC[src][1], icon, S.layers.li && s[src] ? s[src].at ? s[src].count : s[src].error ? 'no answer' : '…' : '', hint);
   return section('wlive', 'Live incidents', row('li', 'Show live incidents', '<span class="pinsw"><span class="zsw"><i style="background:#f7c84a"></i><i style="background:#ff8a4c"></i><i style="background:#ff483a"></i></span></span>', S.layers.li && LI.c ? liShown().length : '', 'Police calls, weather alerts and conflict reports as they come in. Separate from the headlines')
     + (S.layers.li ? line('TPS_CAD', sample('police', 'MEDIUM'), 'Calls of about the last four hours, at the nearest crossing. Police publish them in batches') + line('NWS', sample('snow', 'HIGH'), 'Severe and extreme weather and civil emergencies. The pin is a point inside the area') + line('GDELT', sample('boom', 'CRITICAL', true), 'Reported by at least three outlets. Only the town is known')
-      + `<div class="lnote">The outline shows how serious it is: grey low, yellow medium, orange high, red critical. A dashed ring means only the town is known. Contains information licensed under the <a href="https://www.ontario.ca/page/open-government-licence-ontario" target="_blank" rel="noopener noreferrer">Open Government Licence – Ontario</a> (Toronto Police Service). Also US National Weather Service and the <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">GDELT Project</a>. Emojis: <a href="https://github.com/twitter/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, outline added.</div>` : ''));
+      + `<div class="lnote">The colour shows how serious it is: grey low, yellow medium, orange high, red critical. A dashed ring means only the town is known. Contains information licensed under the <a href="https://www.ontario.ca/page/open-government-licence-ontario" target="_blank" rel="noopener noreferrer">Open Government Licence – Ontario</a> (Toronto Police Service). Also US National Weather Service and the <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">GDELT Project</a>. Symbols: <a href="https://fontawesome.com/license/free" target="_blank" rel="noopener noreferrer">Font Awesome Free</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</div>` : ''));
 }
 
+/* public traffic cameras (cameras.js): World tab only, off until switched on; a live incident shows the nearest one */
+const CAMS = PublicCams({S, esc, escU, ago: s => ago(s), here: () => S.theatre === 'world' && !econOn(), ready: () => ready, draw: () => M.draw(), zoom: () => M.zoom, rel: (...a) => relHTML(...a), cta: lvCta, row: (...a) => row(...a), section: (...a) => section(...a),
+  changed: () => { if (S.pane === 'layers' && S.theatre === 'world') renderLayers(); }});
+
 /* opening, hover text and switches for all of the above */
-const LV_KIND = {ac: acDetail, ship: shipDetail, notam: noteDetail, base: baseDetail, li: liDetail};
+const LV_KIND = {ac: acDetail, ship: shipDetail, notam: noteDetail, base: baseDetail, li: liDetail, cam: x => CAMS.detail(x.c)};
 function skyOpen(id, o) {
+  if (/^cam-/.test(id)) return {id: -800020, kind: 'cam', lng: o.lng, lat: o.lat, c: o, key: o.k, n: o.n};
   if (/^li-/.test(id)) return {id: -800008, kind: 'li', lng: o.p[0], lat: o.p[1], f: o.f, key: o.f.properties.id, n: o.f.properties.title};
   if (/^sea-/.test(id)) { SEA.sel = o.mmsi; return {id: -800005, kind: 'ship', lat: o.lat, lng: o.lng, s: o, n: shipName(o)}; }
   if (id === 'base-pins') return {id: -800007, kind: 'base', lat: o.lat, lng: o.lng, b: o, key: o.n, n: o.n};
   const m = ringMid(Array.isArray(o.p[0]) ? o.p : [o.p]); return {id: -800006, kind: 'notam', w: id === 'as-warn' ? 'warn' : /^as-tfr/.test(id) ? 'tfr' : 'sua', lat: m[1], lng: m[0], n_: o.n, key: o.n.n, n: o.n.n};
 }
 function skyTip(id, o) {
+  if (/^cam-/.test(id)) return CAMS.tip(o);
   if (/^li-/.test(id)) return o.f ? {n: o.f.properties.title, kind: 'live', sub: liSub(o.f)} : {n: 'Toronto: ' + plural(o.n, 'police call'), kind: 'live', sub: 'Click to zoom in'};
   if (/^sea-/.test(id)) return {n: shipName(o), kind: 'live', sub: [shipLbl(o), countryName(o.flag), shipMoving(o) ? Math.round(o.sog) + ' knots' : 'not moving'].filter(Boolean).join(' · ')};
   if (id === 'base-pins') return {n: o.n, kind: 'live', sub: o.d};
@@ -881,7 +887,7 @@ function skyLayers(sel) {
   const L = S.layers, out = [], tr = [];
   if (L.nota) out.push(...airLayers(sel));
   if (L.bases) out.push(...baseLayers());
-  out.push(...liLayers());
+  out.push(...CAMS.layers(S.selected === -800020 ? (byId.get(-800020) || {}).key : null, S.selected === -800008), ...liLayers());
   const sh = shipsOnMap(), ac = acOnMap();
   if (LIVE.sel && TRAIL.has('a' + LIVE.sel)) tr.push({...TRAIL.get('a' + LIVE.sel), c: [255, 214, 130, 255], w: 3});
   if (SEA.sel && TRAIL.has('s' + SEA.sel)) tr.push({...TRAIL.get('s' + SEA.sel), c: [170, 210, 255, 255], w: 3});
@@ -2973,6 +2979,7 @@ function renderLayers() {
       + row('w_inc', 'Incidents', dot('#ff483a'), (INC.w || []).length || '', 'Attacks, violent crime and unrest in Europe, the US and elsewhere, logged by S2 Underground')
       + row('na_bwt', 'US–Canada border waits', dot('#34c759'), (NA.border || []).length || '', 'Green under 20 min, amber 20–45, red over 45'))
       + liSection()
+      + CAMS.section()
       + skySection()
       + section('winc', 'Incident types', Object.entries(W_T).filter(([k]) => c(k)).map(([k, t]) => row('wc_' + k, t.lbl, dot(t.hex), c(k))).join('')
         + '<div class="lnote">Ukraine war strikes are left out here; they are in the Ukraine view. US locations are rounded to about 100 m and no names or addresses are shown.</div>', false)
@@ -3039,7 +3046,7 @@ function renderLayers() {
 }
 $('#layerList').addEventListener('click', e => { const b = e.target.closest('#asyMode button'); if (b && b.dataset.m !== S.asyMode) setAsyMode(b.dataset.m); });
 $('#layerList').addEventListener('toggle', e => { const d = e.target.closest('details.lsec'); if (d) { OPEN[d.dataset.sec] = d.open; try { localStorage.setItem('vantage.sections', JSON.stringify(OPEN)); } catch (_) {} } }, true);
-$('#layerList').addEventListener('click', e => { const pr = e.target.closest('[data-preset]'); if (pr) { applyPreset(pr.dataset.preset); return; } const b = e.target.closest('.lrow[data-k]'); if (b) toggleLayer(b.dataset.k); });
+$('#layerList').addEventListener('click', e => { const pr = e.target.closest('[data-preset]'); if (pr) { applyPreset(pr.dataset.preset); return; } const go = e.target.closest('[data-camgo]'); if (go) { const a = CAMS.go(go.dataset.camgo); if (ready && a) { if (matchMedia('(max-width:900px)').matches) setPanel(false); M.map.gl.flyTo({center: [a[0], a[1]], zoom: a[2], duration: 1800}); } return; } const b = e.target.closest('.lrow[data-k]'); if (b) toggleLayer(b.dataset.k); });
 $('#dock').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) toggleLayer(b.dataset.k); });
 function toggleLayer(k) {
   S.layers[k] = !lOn(k);
@@ -3049,6 +3056,7 @@ function toggleLayer(k) {
   if (k === 'asylum') $('#asyLegend').hidden = !S.layers.asylum;
   if (['fires', 'air', 'mil', 'gps', 'net', 'borders', 'sea', 'nota', 'bases'].includes(k)) liveToggle(k);
   if (/^li(_|$)/.test(k)) liToggle();
+  if (k === 'cam') CAMS.toggle();
   if (k.startsWith('n_')) { renderLayers(); }
   if (k.startsWith('na_') || k.startsWith('w_')) { renderLayers(); }
   if (k === 'w_ctry') { demLegend(); renderDock(); toast(S.layers.w_ctry ? 'Country colours on' : 'Country colours off', 1600); }
@@ -3405,7 +3413,7 @@ const wallBoot = !!LS.get('vantage.cmd', '') && !isPhone();
 const fontsP = Promise.race([document.fonts.load('600 13px Geist'), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
 fontsP
   .then(() => M.init())
-  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); if (S.layers.li) liToggle(); freshReady().then(() => whenStill(takeFresh)); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (!wallBoot) awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net', 'sea', 'nota', 'bases'].forEach(k => S.layers[k] && liveToggle(k)); renderDock();
+  .then(() => { ready = true; M.setBasemap(S.basemap); setTheatre(S.theatre); loadAllSources(); if (S.layers.li) liToggle(); if (S.layers.cam) CAMS.toggle(); freshReady().then(() => whenStill(takeFresh)); const bombP = bombPoll(); Promise.allSettled([incP, wireP, newsP, naP, bombP]).then(() => setTimeout(() => { if (!wallBoot) awayOpen(false); }, 1200)); ['fires', 'air', 'mil', 'gps', 'net', 'sea', 'nota', 'bases'].forEach(k => S.layers[k] && liveToggle(k)); renderDock();
     // a screen left in Command view comes straight back to it, behind the loading screen
     const show = () => $('#boot').classList.add('gone'); if (wallBoot) Promise.race([Promise.allSettled([incP, wireP, newsP, naP]).then(() => CMDV.toggle(true)), new Promise(r => setTimeout(r, 12000))]).then(show); else setTimeout(show, 300); })
   .catch(err => { console.error(err); bootError((err && err.message) || 'The map failed to load.'); });
