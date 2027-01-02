@@ -1,0 +1,5 @@
+yemen: 'Guerra civil Yemen', edited 2027-01-01T22:02:22Z, 61 areas, 0 lines, 1243 points, 23 icons; Houthis (Ansar Allah) 30, Government forces (PLC) 23, Southern forces 5, AQAP (al-Qaeda) presence 2, Marked separately, east of Taiz 1, Towns and villages 535, Mountains, camps and sites 308, More villages, older list 400
+ethiopia: 'Ethiopian Civil War', edited 2026-11-16T23:22:43Z, 16 areas, 18 lines, 16 points, 5 icons; Ethiopian government and allies 1, TPLF 1, ANUFR and ARDUF 1, Fano 11, Eritrea (EDF) 1, Eritrean bases and army zones 15, Sudan and Al-Fashaga 2, Renaissance Dam (GERD) 1, Tigray border 1, Main roads 16
+  6 pins outside the country left out
+haiti: 'Haitian Gang Conflict & Salvadoran Intervention', edited 2026-12-28T21:58:17Z, 44 areas, 0 lines, 4 points, 2 icons; Gang areas 30, Salvadoran operation zones 2, Reports and places 4, Other marked areas 3, Haiti outline 9
+wars.json 523 KB
