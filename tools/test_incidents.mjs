@@ -11,6 +11,7 @@ import {tps} from '../incidents/adapters/tps.js';
 import {nws} from '../incidents/adapters/nws.js';
 import {gdelt, parse} from '../incidents/adapters/gdelt.js';
 import {createIncidentFeed} from '../incidents/index.js';
+import {kindOf, ART} from '../incidents/icons.js';
 
 const NOW = Date.UTC(2027, 0, 2, 4, 15), fits = L => { for (const f of L) assert.equal(problem(f), '', JSON.stringify(f)); return L; };
 const answer = (body, status = 200, headers = {}) => new Response(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body), {status, headers});
@@ -114,6 +115,14 @@ const inc = (id, timestamp, o = {}) => ({type: 'Feature', geometry: {type: 'Poin
   assert.equal((await feed.refresh()).length, 0, 'waits before trying a failed source again');
   t += 60 * MIN; assert.equal(feed.collection().features.length, 0, 'an answer that is too old leaves the map');
   console.warn = warn;
+}
+// --- emojis
+{
+  const k = (title, source = 'TPS_CAD') => kindOf({properties: {title, source}});
+  for (const [t, want] of Object.entries({'Shooting': 'gun', 'Sound of gunshots': 'gun', 'Person with a gun': 'gun', 'Person with a knife': 'knife', 'Stabbing': 'knife', 'Explosion': 'boom', 'Bomb threat': 'bomb', 'Fire': 'fire', 'Fire alarm': 'fire', 'Personal injury collision': 'crash', 'Impaired driver': 'crash', 'Break & enter in progress': 'door', 'Robbery': 'theft', 'Assault just occurred': 'fist', 'Fight': 'fist', 'Dispute': 'anger', 'Missing vulnerable person': 'search', 'Demonstration': 'protest', 'Hazard': 'works', 'Unknown trouble': 'question', 'Check well-being': 'police'})) assert.equal(k(t), want, t);
+  for (const [t, want] of Object.entries({'Bombing reported, Kyiv, Ukraine': 'boom', 'Air strike reported, Gaza, Israel': 'boom', 'Shelling or rocket fire reported, Kherson, Ukraine': 'boom', 'Shooting or small-arms fighting reported, Lagos, Nigeria': 'gun', 'Fighting reported, Goma, Congo': 'swords', 'Violent attack reported, Winterthur, Switzerland': 'fist', 'Strike or boycott reported, Bombay, India': 'protest'})) assert.equal(k(t, 'GDELT'), want, t);
+  for (const [t, want] of Object.entries({'Winter Storm Warning': 'snow', 'High Wind Warning': 'wind', 'Flash Flood Warning': 'wave', 'Severe Thunderstorm Warning': 'bolt', 'Tornado Warning': 'tornado', 'Child Abduction Emergency': 'search', 'Fire Warning': 'fire', 'Civil Danger Warning': 'warning', 'Ice Storm Warning': 'snow', 'Police note': 'warning'})) assert.equal(k(t, 'NWS'), want, t);
+  for (const f of ['gun', 'police', 'warning']) assert.ok(ART[f]);
 }
 console.log('incidents: all checks passed');
 
