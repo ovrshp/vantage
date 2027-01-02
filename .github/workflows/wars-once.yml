@@ -1,0 +1,17 @@
+name: Wars once
+on:
+  push:
+    paths: ["tools/build_wars.py", ".github/workflows/wars-once.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -q pillow && python tools/build_wars.py 2>&1 | tee data/wars_debug.txt
+      - run: |
+          git config user.name "vantage-sync"; git config user.email "actions@users.noreply.github.com"
+          git add data && git commit -qm "Wars" && git pull --rebase -X theirs && git push
