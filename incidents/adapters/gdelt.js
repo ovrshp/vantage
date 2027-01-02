@@ -42,7 +42,7 @@ export function parse(events, mentions) {
 const article = u => u.replace(/[?#].*$/, '').split('/').filter(Boolean).pop() || u;
 const many = (L, f) => { const c = new Map(); for (const x of L) c.set(f(x), (c.get(f(x)) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0][0]; };
 
-function one(group, capitals) {
+function one(group, capitals, now) {
   // A capital's name often stands for its government, so there a report counts only when it says what happened
   // (shelling, a riot) and the one doing it is not that country itself ("Washington launches air strikes").
   const capital = capitals.some(([lat, lon]) => Math.abs(lat - group[0].lat) < .2 && Math.abs(lon - group[0].lon) < .2);
@@ -60,7 +60,7 @@ function one(group, capitals) {
     category: 'CONFLICT',
     severity,
     source: 'GDELT',
-    timestamp: group.reduce((a, e) => e.at > a ? e.at : a, ''),      // the latest report, not the moment it happened
+    timestamp: new Date(Math.min(now, Math.max(...group.map(e => Date.parse(e.at))))).toISOString(),      // the latest report, not the moment it happened; files carry the end of their quarter, which can lie ahead
     region: country === 'CA' ? 'CANADA' : country === 'US' ? 'US' : 'GLOBAL',
     url: /^https?:\/\//.test(best.url) ? best.url : null,
   }, {precision: 'city', name});
@@ -89,7 +89,7 @@ export function gdelt() {
       if (!files.size) throw error;      // a gap is normal: GDELT skips a quarter now and then
       return {parsed: [...files.values()], capitals};
     },
-    normalize({parsed, capitals}) {
+    normalize({parsed, capitals}, now) {
       const reports = new Map(), groups = new Map();
       for (const m of parsed.flatMap(p => p.mentions)) { if (!reports.has(m.id)) reports.set(m.id, []); reports.get(m.id).push(m); }
       for (const e of parsed.flatMap(p => p.events)) {
@@ -98,7 +98,7 @@ export function gdelt() {
         if (!groups.has(k)) groups.set(k, []);
         groups.get(k).push({...e, reports: r});
       }
-      return [...groups.values()].map(g => one(g, capitals)).filter(Boolean);
+      return [...groups.values()].map(g => one(g, capitals, now)).filter(Boolean);
     },
   };
 }

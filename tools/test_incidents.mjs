@@ -72,13 +72,14 @@ function zip(text) {
   const E2 = [V('8', '-4.32', '15.31', '190'), V('9', '-6', '20', '190'), V('10', '-4.31', '15.3', '194'), event('11', {58: 'DC', 52: 'Washington, United States', 53: 'US', 27: '195', 56: '38.9', 57: '-77.03', 7: 'USA'}), event('12', {58: 'v12'})].join('\n'), M2 = ['8', '9', '10', '11'].flatMap(id => ['a', 'b', 'c'].map(o => mention(id, o + '.example'))).concat(['a', 'b', 'c'].map(o => mention('12', o + '.example', {5: `https://${o}.example/news/same-copy`}))).join('\n');
   const M = ['1 a', '1 b', '2 c', '2 d', '2 e', '3 a', '3 b', '3 c', '4 a', '4 b', '4 c', '5 a', '5 b', '6 a', '6 b', '6 c', '7 a', '7 b', '7 c'].map(s => mention(s[0], s[2] + '.example')).concat(mention('5', 'unsure.example', {11: '20'})).join('\n');
   const asked = [], g = gdelt(), fetch = async u => { asked.push(u); return u === 'data/countries.json' ? answer({CD: [-4.325, 15.322, 'Congo']}) : u.endsWith('lastupdate.txt') ? answer('1 x http://data.gdeltproject.org/gdeltv2/20270102041500.export.CSV.zip\n') : u.includes('20270102041500') ? answer(zip(u.includes('export') ? E : M)) : answer('', 404); };
-  const L = fits(g.normalize(await g.read({fetch, now: NOW}), NOW));
+  const L = fits(g.normalize(await g.read({fetch, now: NOW}), NOW - 6 * MIN));
+  assert.equal(L[0].properties.timestamp, '2027-01-02T04:09:00.000Z', 'never in the future');
   assert.equal(L.length, 1, 'only the event that several outlets place in one town: ' + L.map(f => f.properties.title));
   assert.equal(L[0].properties.title, 'Air strike reported, Goma, Congo', 'named after what most outlets report');
   assert.match(L[0].properties.description, /^5 outlets: /);
   assert.deepEqual([L[0].properties.id, L[0].properties.severity, L[0].where.precision], ['GDELT_-2_19_20270102', 'CRITICAL', 'city']);
   assert.ok(asked.some(u => u.includes('20270102013000')), 'reads back three hours');
-  const cap = g.normalize({parsed: [parse(E2, M2)], capitals: [[-4.325, 15.322], [38.895, -77.037]]});
+  const cap = g.normalize({parsed: [parse(E2, M2)], capitals: [[-4.325, 15.322], [38.895, -77.037]]}, NOW);
   assert.deepEqual(cap.map(f => f.properties.id), ['GDELT_v9_19_20270102', 'GDELT_v10_19_20270102'], 'in a capital, vague reports and what its own government does elsewhere do not count; one article on three sites is one');
   asked.length = 0; await g.read({fetch, now: NOW});
   assert.ok(!asked.some(u => u.includes('20270102041500')), 'a file is fetched once');
