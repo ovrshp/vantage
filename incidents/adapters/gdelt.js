@@ -3,9 +3,9 @@
 //
 // A single GDELT entry is often wrong: a firefighter "fights", a novel's killer is an attack, Geneva in New York lands in Switzerland.
 // So an entry counts only when several outlets, each in its own article, report the same kind of event in the same town. Even then it is a lead, never an exact place.
-import {feature, MIN} from '../types.js';
-import {get, SourceError} from '../http.js';
-import {unzip} from '../unzip.js';
+import {feature, MIN} from '../types.js?v=1798864278';
+import {get, SourceError} from '../http.js?v=1798864278';
+import {unzip} from '../unzip.js?v=1798864278';
 
 const BUCKET = 'https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/';
 const WINDOW = 12;          // files kept in memory: three hours
@@ -78,7 +78,7 @@ export function gdelt() {
     source: 'GDELT', every: 15 * MIN, dropAfter: 3 * 60 * MIN,
     credit: 'The GDELT Project (gdeltproject.org)',
     async read({fetch}) {
-      capitals ||= Object.values(await get(fetch, CAPITALS));
+      capitals ||= Object.values(await get(fetch, CAPITALS, 'json', {cache: 'default'}));
       const last = /\/(\d{14})\.export/.exec(await get(fetch, BUCKET + 'lastupdate.txt', 'text'))?.[1];
       if (!last) throw new SourceError('no newest file named');
       const want = Array.from({length: WINDOW}, (_, i) => stamp(Date.parse(utc(last)) - i * 15 * MIN));

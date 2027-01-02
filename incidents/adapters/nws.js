@@ -1,7 +1,7 @@
 // US National Weather Service: active severe weather and civil emergency alerts.
-import {feature, MIN} from '../types.js';
-import {get} from '../http.js';
-import {inside} from '../geometry.js';
+import {feature, MIN} from '../types.js?v=1798864278';
+import {get} from '../http.js?v=1798864278';
+import {inside} from '../geometry.js?v=1798864278';
 
 const URL_ = 'https://api.weather.gov/alerts/active?status=actual&severity=Extreme,Severe,Unknown';
 const ZONES = 'data/nws-zones.json';     // tools/build_nws_zones.py
@@ -60,7 +60,7 @@ export function nws({zonesUrl = ZONES} = {}) {
     async read({fetch}) {
       const [d] = await Promise.all([
         get(fetch, URL_, 'json', {headers: {Accept: 'application/geo+json'}}),
-        zones || get(fetch, zonesUrl).then(z => { zones = z; }, e => console.warn('NWS zones: ' + e.message)),   // without it, alerts that have an outline still show
+        zones || get(fetch, zonesUrl, 'json', {cache: 'default'}).then(z => { zones = z; }, e => console.warn('NWS zones: ' + e.message)),   // without it, alerts that have an outline still show
       ]);
       if (!Array.isArray(d.features)) throw new Error('no list of alerts in the answer');
       return {alerts: d.features, zones};

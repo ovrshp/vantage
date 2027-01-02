@@ -29,6 +29,10 @@ const call = (type, code, streets, o = {}) => ({type: 'Feature', geometry: {type
   assert.equal(c.properties.category, 'INFRASTRUCTURE');
   assert.equal(d.where.name, "O'Connor Dr and St Clair Ave E");
   assert.deepEqual([d, e].map(f => f.properties.severity), ['LOW', 'HIGH']);
+  const twice = (div, min, o = {}) => call('PERSONAL INJURY COLLISION', 'PIACC', 'X ST - 4315 KINGSTON RD', {DIVISION: div, OCCURRENCE_TIME: 1798858327000 + min * MIN, ...o});
+  const one = tps().normalize({features: [twice('HP', 50), twice('D43', 0)]});
+  assert.deepEqual([one.length, one[0].properties.timestamp, one[0].where.name], [1, '2027-01-02T02:52:07.000Z', 'X St and Kingston Rd'], 'highway patrol logs the same collision again; no house numbers');
+  assert.equal(tps().normalize({features: [twice('D43', 0), twice('D43', 50)]}).length, 2, 'two calls to one division are two calls');
   const again = tps().normalize({features: [{...call('THEFT', 'THE', 'BELLAMY RD N - CONFEDERATION PARK TRL'), id: 99}]})[0];
   assert.equal(again.properties.id, a.properties.id, 'same call, same id, after the source renumbers its rows');
   await assert.rejects(tps().read({fetch: async () => answer({error: {message: 'Service down'}})}), /Service down/);

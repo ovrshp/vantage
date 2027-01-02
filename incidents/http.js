@@ -4,10 +4,10 @@ export class SourceError extends Error {
 }
 
 /** @param {'json'|'text'|'arrayBuffer'} as */
-export async function get(fetch, url, as = 'json', {limit = 20e3, headers} = {}) {
+export async function get(fetch, url, as = 'json', {limit = 20e3, headers, cache = 'no-store'} = {}) {
   let r;
   try {
-    r = await fetch(url, {headers, signal: AbortSignal.timeout(limit), cache: 'no-store', credentials: 'omit'});
+    r = await fetch(url, {headers, signal: AbortSignal.timeout(limit), cache, credentials: 'omit'});
     if (r.ok) return await r[as]();
   } catch (e) {
     throw new SourceError(e.name === 'TimeoutError' ? `no answer in ${limit / 1000} seconds` : e instanceof SyntaxError ? 'unreadable answer' : `could not be reached (${e.message})`);

@@ -1,6 +1,6 @@
 // Toronto Police Service, Calls for Service: the calls of about the last four hours, at the nearest crossing.
-import {feature, MIN} from '../types.js';
-import {get} from '../http.js';
+import {feature, MIN} from '../types.js?v=1798864278';
+import {get} from '../http.js?v=1798864278';
 
 const URL_ = 'https://services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/C4S_Public_NoGO/FeatureServer/0/query?where=1%3D1&outFields=OCCURRENCE_TIME,DIVISION,CALL_TYPE_CODE,CALL_TYPE,CROSS_STREETS&outSR=4326&f=geojson';
 const PAGE = 'https://www.tps.ca/data-maps/';
@@ -17,7 +17,7 @@ const street = s => s.trim().toLowerCase().replace(/(^|[\s'(-])[a-z]/g, c => c.t
 
 function one(f) {
   const p = f.properties, type = (p.CALL_TYPE || '').trim(), [lon, lat] = f.geometry?.coordinates || [];
-  const streets = (p.CROSS_STREETS || '').split(' - ').map(street).filter(Boolean), near = [...new Set(streets)].join(' and ');
+  const streets = (p.CROSS_STREETS || '').split(/\s+-(?:\s+|$)|^-\s+/).map(t => street(t.replace(/^\s*\d+ (?=\D)/, ''))).filter(Boolean), near = [...new Set(streets)].join(' and ');
   const unit = /^D(\d+)$/.exec(p.DIVISION || '');
   return feature([lon, lat], {
     // OBJECTID is handed out again at every refresh, so the id is made of what does not change: time, type and crossing
@@ -42,5 +42,14 @@ export const tps = () => ({
     if (!Array.isArray(d.features)) throw new Error(d.error?.message || 'no list of calls in the answer');   // ArcGIS reports errors with status 200
     return d;
   },
-  normalize: d => d.features.filter(f => f.geometry && f.properties.OCCURRENCE_TIME).map(one),
+  normalize(d) {
+    // a collision is often logged twice, by the local division and by highway patrol: one entry, the first
+    const calls = d.features.filter(f => f.geometry && f.properties.OCCURRENCE_TIME).sort((a, b) => a.properties.OCCURRENCE_TIME - b.properties.OCCURRENCE_TIME), first = new Map();
+    return calls.filter(f => {
+      const p = f.properties, k = p.CALL_TYPE_CODE + f.geometry.coordinates.map(n => n.toFixed(4)), local = /^D\d+$/.test(p.DIVISION || '');
+      if (!first.has(k)) first.set(k, local);
+      else if (first.get(k) !== local) return false;
+      return true;
+    }).map(one);
+  },
 });
