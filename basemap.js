@@ -83,6 +83,7 @@ window.BASEMAP = (() => {
       this.gl.on('moveend', () => { this.to = {}; });
       this.gl.on('dragstart', () => { this.to = {}; });
       this.gl.on('wheel', () => { this.to = {}; });
+      this.mend();
       this.styled = new Promise(res => this.gl.once('style.load', res));
     }
     on(ev, f) { this.gl.on(ev, f); return this; }
@@ -97,6 +98,24 @@ window.BASEMAP = (() => {
     // jump to a view; shift moves the middle that many pixels, for panels that cover one side
     jumpTo({lat, lng, zoom}, shift = 0) { this.to = {}; this.gl.jumpTo({center: [lng, lat], zoom: zoom - 1}); if (shift) this.gl.panBy([shift, 0], {duration: 0}); }
     resize() { this.gl.resize(); }
+    // MapLibre asks for a tile once: one that fails (a busy server, the internet gone for a moment) would stay a hole. Ask again, less and less often
+    mend() {
+      const lost = {}; let timer = 0, pause = 3000, quiet = 0;
+      const again = () => {
+        timer = 0;
+        for (const [id, m] of Object.entries(lost)) {
+          delete lost[id]; const src = this.gl.getSource(id); if (!src) continue;
+          try { if (m.whole) src.setUrl(OFM + '/planet'); else this.gl.refreshTiles(id, [...m.tiles.values()]); } catch (_) {}
+        }
+        clearTimeout(quiet); quiet = setTimeout(() => { pause = 3000; }, 3e4);
+      };
+      this.gl.on('error', e => {
+        if (!e.sourceId) { console.error(e.error); return; }
+        const m = lost[e.sourceId] = lost[e.sourceId] || {tiles: new globalThis.Map(), whole: false}, c = e.tile && e.tile.tileID && e.tile.tileID.canonical;
+        if (c) m.tiles.set(`${c.z}/${c.x}/${c.y}`, {z: c.z, x: c.x, y: c.y}); else if (e.sourceId === 'osm') m.whole = true;
+        clearTimeout(quiet); if (!timer) { timer = setTimeout(again, pause); pause = Math.min(6e4, pause * 2); }
+      });
+    }
     setLook(k) { this.look = k; this.paint(); }
     // our own country names replace the map's while they are shown, so the two never print over each other
     setCountryNames(on) { this.hideNames = !on; this.paint(); }
