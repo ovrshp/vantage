@@ -59,6 +59,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 | politics | build_politics.py | data/politics.js (who governs) | 6 h |
 | demog | build_demog.py | data/demog.js (Eurostat, UN/World Bank) | daily-ish |
 | census | build_census.py | data/census.js (UK Census 2021) | rarely |
+| nws-zones | build_nws_zones.py | data/nws-zones.json (a middle point for every US weather zone, for the incident feeds) | monthly |
 | bases | build_bases.py | data/bases.json (positions for the hand-picked list in tools/bases.txt) | monthly |
 | econ | build_econ.py | data/econ.js (IMF WEO, World Bank fallback, US Treasury) | daily 14:23 UTC |
 | trust | build_trust.py | data/trust.js (GDP trust check: night lights vs reported growth, V-Dem, World Bank SPI; reads data/econ.js) | Mondays 15:41 UTC |
@@ -163,6 +164,28 @@ By itself it plays one thing, over and over: **the briefing**, a news report tha
 - **Hands on:** a click or scroll holds the scene for 90 seconds; Space pauses; arrow keys change place; Exit leaves. Controls hide after 5 seconds.
 - **Leaving** puts back the tab, lens, panel and filters the reader had. Nothing the wall shows is saved over them.
 - **Rules that hold here too:** a tie keeps its label and is never shown as control, the map credit shows whenever a map does, the ships credit and "not for navigation" stay in Air and sea, the AllSides credit stays in News, ship positions are never stored. Planes and ships are shown only in Air and sea, so the reports stay readable.
+
+### Incident feeds (`incidents/`)
+Live incidents from open sources as one GeoJSON FeatureCollection (Pavle, 1 Jan 2027: "track more incidents across Toronto/Canada, the United States, and globally"). On the map as **Live incidents** in the World tab's Layers (`LI`, `liLayers`, `liDetail` in `app.js`), off until the reader switches it on; while it is off nothing is read. It is apart from the headline pins and no preset switches it.
+
+- **Pins:** an emoji says what happened (gun = shooting or gun call, burst = explosion, bombing, shelling or air strike; Pavle, 1 Jan 2027: bigger, with emojis). `incidents/icons.js` holds the title rules (`kindOf`, first match wins, never the town's name) and the pictures (Twemoji 2.5, CC BY 4.0, credit in the Layers note). The outline is the severity: grey, yellow, orange, red = low to critical. A dashed ring = only the town is known. Alert areas are outlined from zoom 6. Below zoom 8.5 Toronto's calls are one number. A town-only pin within 60 km of a headline pin is left out.
+- **Use:** `createIncidentFeed({onUpdate: c => …}).start()`. `c.features` is the merged list, newest first; `c.sources` says per source when it was last read, how many incidents, and why it failed. Read in the browser, kept in memory only. A new source needs its host in `connect-src`, its `credit` shown, and a line in `LI_SRC`. `tools/bump.sh` stamps the module files.
+- **Files:** `types.js` (the schema and its check), `feed.js` (pace, memory, failures, merging), `adapters/*.js` (one per source: `read` fetches, `normalize` only converts). A new source is a new adapter in the list in `index.js`. Test: `node tools/test_incidents.mjs` (`--live` also reads the real sources).
+- **Schema:** `properties` has exactly the nine fields Pavle set. What they cannot say sits beside them: `where.precision` (`intersection`, `area`, `city`), `area` (the outline of a weather alert) and `until`. A `city` is not an exact place: never an ordinary pin.
+- **Pace:** police and weather every 2 minutes, GDELT every 15, only while the page is in view. A source that fails waits longer each time and keeps its last good answer for a while (`dropAfter`).
+
+| Source | State | What to know |
+|---|---|---|
+| Toronto Police | built | About the last 4 hours of calls, nearest crossing. Browser can read it. The ArcGIS layer `C4S_Public_NoGO` is the live one; `..._TPS_Website` stopped in 2022. Row numbers change at every refresh, so the id is time + type + place. |
+| US weather service | built | Extreme and Severe alerts plus civil emergencies. Most have no outline: the point comes from `data/nws-zones.json` (`build_nws_zones.py`, monthly). Child abduction alerts are linked, names are not copied. |
+| GDELT | built | The GEO 2.0 API is gone (404) and DOC 2.0 gives no places, so it reads the 15-minute event files from GDELT's bucket. Single entries are often wrong: an event needs 3 outlets with 3 different articles in one town. |
+| San Francisco police | possible | `data.sf.gov/resource/gnap-fj3t` (the old data.sfgov.org address redirects and fails in browsers). About 10 to 20 minutes behind, nearest crossing. |
+| Seattle fire and medical | possible | `data.seattle.gov/resource/kzjm-xkqj`, live. |
+| Chicago, New York police | not live | Chicago is about a week behind, New York about three months. |
+| Toronto fire calls | needs work | `toronto.ca/data/fire/livecad.xml`, live, but closed to browsers and without coordinates (street names, or only a postal area for medical calls). |
+| Toronto road closures | needs the collector or the relay | `secure.toronto.ca/opendata/cart/road_restrictions/v3`, has coordinates, closed to browsers. |
+| PulsePoint | no | No open API, and its terms forbid storing or re-sharing its incidents. |
+| ACLED | no | A free account with a personal address gets totals only, no API; its terms forbid showing its data on one's own dashboard. |
 
 ### Power lens (`power.js`, `data/power.json`)
 The third lens in the World tab shows documented ties in three views: Map (one G7 leader), Web (one person or body) and Connect two (the chain between two people). It is desktop only: phones hide the button. Command view shows all three views as one scene. `app.js` creates it with `PowerLens({...})`; `powerOn()` says when it owns the page. While its map shows, the map may repeat sideways (world copies on, bounds off) and is restored on leaving.
