@@ -1,0 +1,26 @@
+name: Public cameras
+on:
+  push:
+    paths: ["tools/build_cameras.py", ".github/workflows/cameras.yml"]
+  schedule:
+    - cron: "52 7 * * 3"   # weekly, Wednesdays
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: "cameras-${{ github.ref }}", cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Read the camera lists
+        run: python tools/build_cameras.py
+      - name: Commit if changed
+        run: |
+          git config user.name "vantage-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/cameras.json
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Public cameras $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep $((i*7)); done; fi
