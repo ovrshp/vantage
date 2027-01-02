@@ -45,6 +45,7 @@ Paste or attach this file at the start of a new chat. It describes the app, how 
 | build_airspace.py | data/airspace.json (FAA closures, EASA conflict-zone warnings), data/sua.json (FAA training areas, once a day) |
 | build_articles.py | data/articles.json, data/articles/*.json (whole articles from publishers that allow republishing) |
 | build_fires.py | data/fires.js (NASA FIRMS) |
+| build_wars.py | data/wars.json (three volunteers' Google My Maps: Yemen, Ethiopia and Eritrea, Haiti) |
 
 - **A new source that changes during the day** goes in `JOBS` in `collect.py`, its file in `FEEDS` in `app.js`, and its script in the `push` paths of `collect.yml`. Do not give it a workflow of its own.
 - **One source cannot hurt another:** a collector that fails, hangs or comes back with far fewer entries has its files put back. `data/status.json` records per source when it was last read and, while it fails, why.
@@ -165,6 +166,16 @@ By itself it plays one thing, over and over: **the briefing**, a news report tha
 - **Hands on:** a click or scroll holds the scene for 90 seconds; Space pauses; arrow keys change place; Exit leaves. Controls hide after 5 seconds.
 - **Leaving** puts back the tab, lens, panel and filters the reader had. Nothing the wall shows is saved over them.
 - **Rules that hold here too:** a tie keeps its label and is never shown as control, the map credit shows whenever a map does, the ships credit and "not for navigation" stay in Air and sea, the AllSides credit stays in News, ship positions are never stored. Planes and ships are shown only in Air and sea, so the reports stay readable.
+
+### Wars (`wars.js`)
+World > **Wars**, beside Events, Economy and Power (Pavle, 2 Jan 2027: three more war maps, without three more tabs). One war at a time: Yemen, Ethiopia & Eritrea, Haiti. Ukraine, Iran and Cuba keep their own tabs.
+
+- **Source:** each war is one Google My Map, read every round by `tools/build_wars.py`, which keeps its layers, colours and icons. `WARS` there says which folder, and which names in it, make one switch; a folder nobody listed comes through under its own name. The viewer page tells when the author last changed the map.
+- **To add a war:** an entry in `WARS` (build_wars.py) and one in `TEXT` (wars.js). `TEXT` has the two-line summary, which is written by hand from the linked reports and carries its date: check it when the situation changes.
+- **Age is shown:** a map unchanged for more than 30 days gets an amber line with its date. The maps are one person's drawing, so every card says Mixed reliability.
+- **Left out on purpose:** pins in another country (the Haiti map also holds six in Havana) and, in Yemen's older town list, the places already in the newer one. That older list starts switched off.
+- **Names follow what is happening:** El Salvador's soldiers are in Haiti by agreement with its government, and Ethiopia and Eritrea are not in open war, so neither is called a war between the two.
+- Nothing else from World is drawn here; the air, sea, fires and bases switches still work. Test: `node tools/test_wars.js`.
 
 ### Satellite photos (`satphoto.js`)
 Opening a strike, fire or blast shows recent satellite photos of the spot in its detail panel (Pavle, 2 Jan 2027, from the God's Eye View list): before and after with a slider, and a strip of every day a satellite passed. `satSpot()` in `app.js` decides which items get one.
