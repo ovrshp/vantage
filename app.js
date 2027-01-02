@@ -793,7 +793,7 @@ function baseDetail(x) {
 }
 
 /* live incidents: Toronto Police calls, US weather alerts and GDELT (incidents/). World tab only, off until switched on.
-   The emoji says what happened (incidents/icons.js), its outline how serious it is. A dashed ring means only the town is known. */
+   The symbol says what happened (incidents/icons.js), its colour how serious it is. A dashed ring means only the town is known. */
 const LI = {feed: null, c: null, loading: null, kindOf: null, ART: null};
 const LI_SRC = {TPS_CAD: ['li_tps', 'Toronto Police calls'], NWS: ['li_nws', 'US weather and emergency alerts'], GDELT: ['li_gdelt', 'Conflict and protest in the news']};
 const LI_COL = {CRITICAL: '#ff483a', HIGH: '#ff8a4c', MEDIUM: '#f7c84a', LOW: '#b9c6dc'}, LI_RANK = {LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3};
@@ -802,7 +802,7 @@ const TORONTO = [-79.38, 43.7];
 const liOn = () => S.layers.li && S.theatre === 'world' && !econOn();
 const liSub = f => [f.where.precision === 'intersection' ? f.where.name : '', LI_NAME[f.properties.source], ago(f.properties.timestamp)].filter(Boolean).join(' · ');
 function liToggle() {
-  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798866973').then(m => {
+  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798867124').then(m => {
     LI.kindOf = m.kindOf; LI.ART = m.ART; LI.feed = m.createIncidentFeed({awake: () => !document.hidden && liOn(), onUpdate: c => { LI.c = c; if (S.pane === 'layers' && S.theatre === 'world') renderLayers(); if (ready && liOn()) M.draw(); }}); LI.feed.start();
   }).catch(() => { LI.loading = null; toast('Live incidents could not be loaded.'); });
   else if (S.layers.li && LI.feed) LI.feed.refresh();
@@ -810,9 +810,9 @@ function liToggle() {
 }
 const LI_ICON = {};
 function liMark(kind, severity, town, on) {
-  const c = LI_COL[severity], k = kind + severity + town + on, art = LI.ART[kind], z = town ? .68 : .93;
-  // outline: the emoji's own shape, grown twice, dark outside and the severity colour inside
-  return LI_ICON[k] || (LI_ICON[k] = {id: 'li' + k, width: 112, height: 112, url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 56 56"><filter id="o" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.4" result="a"/><feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="b"/><feFlood flood-color="#0a1226"/><feComposite in2="a" operator="in" result="d"/><feFlood flood-color="${on ? '#f8dea0' : c}"/><feComposite in2="b" operator="in" result="e"/><feMerge><feMergeNode in="d"/><feMergeNode in="e"/><feMergeNode in="SourceGraphic"/></feMerge></filter>${town ? `<circle cx="28" cy="28" r="25" fill="#0a1226" fill-opacity=".45" stroke="#0a1226" stroke-width="5" stroke-opacity=".6"/><circle cx="28" cy="28" r="25" fill="none" stroke="${on ? '#f8dea0' : c}" stroke-width="2.6" stroke-dasharray="7 4.2"/>` : ''}<g filter="url(#o)"><g transform="translate(28 28) scale(${z}) translate(-22.5 -22.5)">${art}</g></g></svg>`)});
+  const k = kind + severity + town + on; if (LI_ICON[k]) return LI_ICON[k];
+  const c = LI_COL[severity], [w, h, d] = LI.ART[kind], r = town ? 18 : 24, z = r * 1.16 / Math.max(w, h), edge = on ? '#f8dea0' : '#0a1226';
+  return LI_ICON[k] = {id: 'li' + k, width: 112, height: 112, url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 56 56">${town ? `<circle cx="28" cy="28" r="25" fill="#0a1226" fill-opacity=".45" stroke="#0a1226" stroke-width="5" stroke-opacity=".6"/><circle cx="28" cy="28" r="25" fill="none" stroke="${on ? '#f8dea0' : c}" stroke-width="2.6" stroke-dasharray="7 4.2"/>` : ''}<circle cx="28" cy="28" r="${r}" fill="${c}" stroke="${edge}" stroke-width="3"/><path transform="translate(28 28) scale(${z}) translate(${-w / 2} ${-h / 2})" fill="#0a1226" d="${d}"/></svg>`)};
 }
 const liIcon = (f, on) => liMark(LI.kindOf(f), f.properties.severity, f.where.precision === 'city', on);
 function liShown() {
@@ -852,7 +852,7 @@ function liSection() {
   const line = (src, icon, hint) => row(LI_SRC[src][0], LI_SRC[src][1], icon, S.layers.li && s[src] ? s[src].at ? s[src].count : s[src].error ? 'no answer' : '…' : '', hint);
   return section('wlive', 'Live incidents', row('li', 'Show live incidents', '<span class="pinsw"><span class="zsw"><i style="background:#f7c84a"></i><i style="background:#ff8a4c"></i><i style="background:#ff483a"></i></span></span>', S.layers.li && LI.c ? liShown().length : '', 'Police calls, weather alerts and conflict reports as they come in. Separate from the headlines')
     + (S.layers.li ? line('TPS_CAD', sample('police', 'MEDIUM'), 'Calls of about the last four hours, at the nearest crossing. Police publish them in batches') + line('NWS', sample('snow', 'HIGH'), 'Severe and extreme weather and civil emergencies. The pin is a point inside the area') + line('GDELT', sample('boom', 'CRITICAL', true), 'Reported by at least three outlets. Only the town is known')
-      + `<div class="lnote">The outline shows how serious it is: grey low, yellow medium, orange high, red critical. A dashed ring means only the town is known. Contains information licensed under the <a href="https://www.ontario.ca/page/open-government-licence-ontario" target="_blank" rel="noopener noreferrer">Open Government Licence – Ontario</a> (Toronto Police Service). Also US National Weather Service and the <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">GDELT Project</a>. Emojis: <a href="https://github.com/twitter/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, outline added.</div>` : ''));
+      + `<div class="lnote">The colour shows how serious it is: grey low, yellow medium, orange high, red critical. A dashed ring means only the town is known. Contains information licensed under the <a href="https://www.ontario.ca/page/open-government-licence-ontario" target="_blank" rel="noopener noreferrer">Open Government Licence – Ontario</a> (Toronto Police Service). Also US National Weather Service and the <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">GDELT Project</a>. Symbols: <a href="https://fontawesome.com/license/free" target="_blank" rel="noopener noreferrer">Font Awesome Free</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</div>` : ''));
 }
 
 /* public traffic cameras (cameras.js): World tab only, off until switched on; a live incident shows the nearest one */
