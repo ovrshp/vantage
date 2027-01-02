@@ -1,5 +1,5 @@
 BBC News: 19
-France 24: 22
+France 24: failed <HTTPError 403: 'Forbidden'>
 Al Jazeera: 1
 NPR: 1
 CBS News: 10
