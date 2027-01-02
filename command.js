@@ -193,16 +193,19 @@ root.CommandView = function (A) {
     const run = ++C.run, stale = () => run !== C.run || !C.on, was = body.dataset.scene, m = gl(), from = pose(s), to = pose(s, 1), o = s.shot(); let t0 = Date.now();
     C.moving = true; C.now = s; C.id = 'brief'; if (S.selected != null) A.closeDetail();
     const say = () => { body.dataset.shot = s.alert ? 'alert' : s.open ? 'open' : 'stop'; scr.shot(o); follow(); };
-    if (was !== 'brief') {
+    // an entrance that something cut short (the window changing size as it goes full screen, a bombshell, a key) is made again from the start:
+    // flying on from it would leave the map under its cover, with only the text on screen
+    const covered = body.classList.contains('veil') || body.classList.contains('cut');
+    if (was !== 'brief' || covered) {
       // coming in from another scene, or starting: the title card covers the map until its pictures are there
-      body.classList.add('cut', 'veil'); if (first || !C.opened) { C.opened = true; scr.title(bigDay.format(), hour.format()); }
-      if (!first) await wait(700); if (stale()) return;
+      body.classList.add('cut', 'veil'); if (!C.opened) { scr.clear(); scr.title(bigDay.format(), hour.format()); }
+      if (!first && !covered) await wait(700); if (stale()) return;
       M.hold(true); body.dataset.scene = 'brief'; stage.innerHTML = ''; stage.hidden = true; C.html = ''; top.innerHTML = '';
       if (S.theatre !== 'world') { S.lens = 'events'; A.setTheatre('world', false); } A.setLens('events'); A.POWER.sync();
       m.setMaxPitch(60); m.jumpTo({...from, center: [...from.center]}); setNow(s); M.hold(false); mark(); await frame();
-      const boot = document.querySelector('#boot'); if (first && boot && !boot.classList.contains('gone')) { for (let i = 0; i < 80 && !boot.classList.contains('gone'); i++) await wait(100); t0 = Date.now(); }
-      await still(5000, stale); if (stale()) return; const left = (first ? 2600 : 600) - (Date.now() - t0); if (left > 0) await wait(left); if (stale()) return;
-      scr.untitle(); body.classList.remove('veil', 'cut', 'cutk'); await wait(500); if (stale()) return; say();
+      const boot = document.querySelector('#boot'); if (!C.opened && boot && !boot.classList.contains('gone')) { for (let i = 0; i < 80 && !boot.classList.contains('gone'); i++) await wait(100); t0 = Date.now(); }
+      await still(5000, stale); if (stale()) return; const left = (C.opened ? 600 : 2600) - (Date.now() - t0); if (left > 0) await wait(left); if (stale()) return;
+      C.opened = true; scr.untitle(); body.classList.remove('veil', 'cut', 'cutk'); await wait(500); if (stale()) return; say();
     } else {
       scr.out(); mark(); await Promise.all([wait(520), Promise.race([warm(s, true) || 0, wait(1500)])]); if (stale()) return;
       body.dataset.shot = 'fly'; if (S.theatre !== 'world') { S.lens = 'events'; A.setTheatre('world', false); A.setLens('events'); }
@@ -326,8 +329,9 @@ root.CommandView = function (A) {
   const mineV = (document.querySelector('script[src*="app.js?v="]') || {src: ''}).src.split('v=')[1];
   async function check() { if (!C.on || !mineV) return; try { const t = await (await fetch('index.html?' + Date.now(), {cache: 'no-store'})).text(), v = (t.match(/app\.js\?v=(\d+)/) || [])[1]; if (v && v !== mineV) { C.stale = true; mark(); } } catch (_) {} }
   setInterval(check, 30 * 6e4);
-  // the graphics card can drop the map after sleep or a driver reset: start again, at most every ten minutes
-  document.addEventListener('webglcontextlost', () => { if (!C.on) return; setTimeout(() => { let t = 0; try { t = +sessionStorage.getItem('northstar.gl') || 0; if (Date.now() - t < 6e5) return; sessionStorage.setItem('northstar.gl', Date.now()); } catch (_) {} location.reload(); }, 4000); }, true);
+  // the graphics card can drop the map after sleep or a driver reset, in Command view or out of it, and the pins do not come back by themselves:
+  // start again, at most every ten minutes
+  document.addEventListener('webglcontextlost', () => { setTimeout(() => { let t = 0; try { t = +sessionStorage.getItem('northstar.gl') || 0; if (Date.now() - t < 6e5) return; sessionStorage.setItem('northstar.gl', Date.now()); } catch (_) {} location.reload(); }, 4000); }, true);
 
   /* ---------- key figures for the scenes that are not one of the four maps ---------- */
   function kpi(card, group) {
