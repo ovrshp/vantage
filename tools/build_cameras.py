@@ -51,7 +51,7 @@ def london():
         m = re.fullmatch(r"https://s3-eu-west-1\.amazonaws\.com/jamcams\.tfl\.gov\.uk/([\d.]+)\.jpg", p.get("imageUrl", ""))
         if m and p.get("available") == "true":
             v = clean(p.get("view")).lower()
-            yield m[1], clean(c["commonName"]), c["lat"], c["lon"], v if v in FACING.values() else ""
+            yield m[1], street(c["commonName"]) if c["commonName"].isupper() else clean(c["commonName"]), c["lat"], c["lon"], v if v in FACING.values() else ""
 
 
 def california():
@@ -63,8 +63,9 @@ def california():
             if not m or c["inService"] != "true": continue
             at = c["location"]
             name = re.sub(r"\s*:\s*", ": ", re.sub(r"^(TV|CCTV|CAM)?[\w-]*\d+\s+-+\s+", "", clean(at["locationName"])))
+            name = re.sub(r"(^|(?<=: ))\([A-Z]?\d+\) ?", "", name)   # their own camera numbers
             town = clean(at.get("nearbyPlace"))
-            yield f"{m[1]}/{m[2]}", name + (f", {town}" if town and town.lower() not in name.lower() else ""), at["latitude"], at["longitude"], clean(at.get("direction")).lower() if clean(at.get("direction")).lower() in FACING.values() else ""
+            yield f"{m[1]}/{m[2]}", name + (f", {town}" if town and town.lower() not in name.lower() else ""), at["latitude"], at["longitude"]   # "direction" is the carriageway's, not where the camera looks
 
 
 old = json.loads(OUT.read_text("utf-8"))["cams"] if OUT.exists() else {}
