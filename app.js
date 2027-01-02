@@ -806,7 +806,7 @@ const TORONTO = [-79.38, 43.7];
 const liOn = () => S.layers.li && S.theatre === 'world' && !econOn();
 const liSub = f => [f.where.precision === 'intersection' ? f.where.name : '', LI_NAME[f.properties.source], ago(f.properties.timestamp)].filter(Boolean).join(' · ');
 function liToggle() {
-  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798871236').then(m => {
+  if (S.layers.li && !LI.loading) LI.loading = import('./incidents/index.js?v=1798871298').then(m => {
     LI.kindOf = m.kindOf; LI.ART = m.ART; LI.feed = m.createIncidentFeed({awake: () => !document.hidden && liOn(), onUpdate: c => { LI.c = c; if (S.pane === 'layers' && S.theatre === 'world') renderLayers(); if (ready && liOn()) M.draw(); }}); LI.feed.start();
   }).catch(() => { LI.loading = null; toast('Live incidents could not be loaded.'); });
   else if (S.layers.li && LI.feed) LI.feed.refresh();

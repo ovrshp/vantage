@@ -14,3 +14,8 @@ assert.deepEqual(areaName('yemen', {n: 'PLC/Islah-Marib'}, 'Government forces (P
 assert.equal(areaName('haiti', {n: 'Gran Grif'}, 'Gang areas').n, 'Gran Grif');
 assert(TEXT.haiti.re.test('Haiti police retake a port') && !TEXT.yemen.re.test('Marina opens in Spain'));
 console.log('ok');
+// the Haiti map's Havana pins, drawn in the Cuba tab
+const cu = require('../data/cuba-pins.json');
+assert(/mid=/.test(cu.src) && !isNaN(new Date(cu.edited)));
+for (const p of cu.pins) assert(p.n && cu.icons[p.ic] && p.lat > 19.5 && p.lat < 24 && p.lng > -85.2 && p.lng < -79.5, p.n);
+console.log('Cuba pins', cu.pins.length);
