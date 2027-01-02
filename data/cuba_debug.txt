@@ -1,5 +1,5 @@
 BBC News: 19
-France 24: 23
+France 24: 22
 Al Jazeera: 1
 NPR: 1
 CBS News: 10
